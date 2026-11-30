@@ -3,7 +3,8 @@ import * as ex from '@excalidraw/excalidraw'
 import { Excalidraw, CaptureUpdateAction, reconcileElements, restoreElements } from '@excalidraw/excalidraw'
 import '@excalidraw/excalidraw/index.css'
 import { makeExcalidrawHelpers } from './excalidraw-helpers.js'
-import { wsUrl } from './net'
+import { wsUrl, api as call, canvasName } from './net'
+import { excalidrawDiagrams } from './diagram.js'
 import { connectRelay, keepThumbnail } from './relay'
 import { CanvasFrame } from './CanvasFrame'
 import { ExcalidrawPulses } from './pulses'
@@ -59,6 +60,7 @@ export function ExcalidrawApp() {
 	useEffect(() => {
 		if (!api) return
 		const toucan = makeExcalidrawHelpers(api, ex)
+		;(toucan as any).diagram = excalidrawDiagrams(toucan, { call, canvas: canvasName })
 		setHelpers({ toucan, subscribe: (f) => api.onChange(f) })
 		;(window as any).editor = api
 		;(window as any).toucan = toucan

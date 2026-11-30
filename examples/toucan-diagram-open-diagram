@@ -1,0 +1,400 @@
+#!/usr/bin/env python3
+"""A diagram engine for toucan, backed by open-diagram (https://open-diagram.dev, `pip install open-diagram`).
+
+Put it on PATH as `toucan-diagram-open-diagram` (see website/content/extending.md, "Diagram engines"), then:
+
+    toucan diagram draw system.json --mode exact      # open-diagram's own drawing, one picture per piece
+    toucan diagram draw system.json --mode native     # ordinary shapes, in the canvas's house style
+
+The protocol: JSON on stdin, JSON on stdout, exit 0; on failure a non-zero exit and {"error", "message"} on stderr.
+
+    describe                                  -> {"name", "description", "version", "formats"}
+    layout   < {"spec", "pictures"?}          -> {"diagram": 1, "title", "description", "problems", "pieces"}
+    edit     < {"spec", "edits"}              -> {"spec", "applied", "skipped"}
+
+A piece is one thing a person can point at: the title, a group, a panel or a link. Its `key` is stable for as long as
+the spec keeps the panel's id (an edit that retitles a panel gives it an id first, so its key survives). `box` is in
+the diagram's own coordinates. `role` says what the piece *means* (its tone, status, step, a link's kind), which is
+what a house style maps to shapes; `svg` is open-diagram's drawing of it, there only when `pictures` is true.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import math
+import re
+import sys
+
+PROTOCOL = 1
+
+
+def fail(code: str, message: str) -> None:
+    print(json.dumps({"error": code, "message": message}), file=sys.stderr)
+    sys.exit(1)
+
+
+try:
+    import open_diagram
+    from open_diagram.blocks import _panel_frame
+    from open_diagram.diagram import _arrowhead, _link_dash
+    from open_diagram.fonts import cap_height, text_width
+    from open_diagram.spec import SpecError, from_spec
+    from open_diagram.svg import Canvas
+except ImportError as e:  # pragma: no cover - depends on the machine
+    if len(sys.argv) > 1 and sys.argv[1] == "describe":
+        print(json.dumps({"name": "open-diagram", "description": f"not ready: {e}; pip install open-diagram"}))
+        sys.exit(0)
+    fail("unavailable", f"open-diagram isn't installed for {sys.executable} ({e}); run: pip install open-diagram")
+
+LAYOUTS = ("columns", "panels", "ring")
+
+
+def slug(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-") or "x"
+
+
+def rnd(v: float) -> float:
+    return round(v, 1)
+
+
+def box(x, y, w, h):
+    return {"x": rnd(x), "y": rnd(y), "w": rnd(w), "h": rnd(h)}
+
+
+def picture(x0, y0, w, h, draw) -> str:
+    """open-diagram's drawing of one piece: a canvas exactly the piece's size, shifted so the piece sits at 0,0."""
+    c = Canvas(math.ceil(w), math.ceil(h))
+    c.open_group(-x0, -y0)
+    draw(c)
+    c.close_group()
+    return c.svg(background=None)
+
+
+def spec_panels(spec):
+    """Every panel object in a spec, with the list it lives in: (obj, container, index)."""
+    out = []
+    for layout in LAYOUTS:
+        items = spec.get(layout)
+        if not isinstance(items, list):
+            continue
+        if layout == "columns":
+            for col in items:
+                col_list = col if isinstance(col, list) else [col]
+                for i, p in enumerate(col_list):
+                    out.append((p, col_list, i))
+        else:
+            for i, p in enumerate(items):
+                out.append((p, items, i))
+    for i, p in enumerate(spec.get("center", []) or []):
+        out.append((p, spec["center"], i))
+    return out
+
+
+def panel_name(obj) -> str:
+    return obj.get("id") or obj["title"]
+
+
+def link_keys(spec):
+    """A key for each link: from->to, numbered when the same pair is linked more than once."""
+    seen, keys = {}, []
+    for link in spec.get("links", []):
+        base = f"link:{link['from']}->{link['to']}"
+        n = seen.get(base, 0)
+        seen[base] = n + 1
+        keys.append(base if n == 0 else f"{base}#{n + 1}")
+    return keys
+
+
+def build(spec):
+    try:
+        d = from_spec(spec)
+    except SpecError as e:
+        fail("invalid", str(e))
+    except (ValueError, KeyError, TypeError, FileNotFoundError) as e:
+        fail("invalid", f"{type(e).__name__}: {e}")
+    return d
+
+
+def layout(req):
+    spec = req.get("spec")
+    if not isinstance(spec, dict):
+        fail("invalid", "layout: give {\"spec\": {...}}, an open-diagram JSON description")
+    pictures = bool(req.get("pictures"))
+    d = build(spec)
+    _, report = d.render()  # lays everything out, routes the lines and runs every check
+    t = d._drawing_theme()
+    problems = list(report.problems)
+    pieces = []
+
+    # d.groups holds the spec's groups, then its enclosures, in the order given: an enclosure's id is its key.
+    declared = list(spec.get("groups", [])) + list(spec.get("enclosures", []))
+    used = set()
+    for n, g in enumerate(d.groups):
+        x, y, w, h = g.rect
+        given = declared[n] if n < len(declared) and isinstance(declared[n], dict) else {}
+        key = f"group:{slug(given.get('id') or g.label)}"
+        if key in used:
+            key = f"{key}-{n + 1}"
+        used.add(key)
+
+        def draw_group(c, g=g):
+            gx, gy, gw, gh = g.rect
+            if g.style == "panel":
+                _panel_frame(c, gx, gy, gw, gh, t, t.tone(g.tone), g.fill if g.fill is not None else t.panel_fill,
+                             g.stroke if g.stroke is not None else t.panel_stroke,
+                             dash=None if g.border == "solid" else g.border)
+                tone = t.tone(g.tone)
+                title_color, sub_color = t.header_colors(tone)
+                ty = gy + t.lid
+                hh = t.header_h_sub if g.sub else t.header_h
+                c.rect(gx, ty, gw, hh, tone)
+                c.text_centered(g.label, gx + t.pad + text_width(g.label, t.panel_title, "semibold") / 2,
+                                ty + (18 if g.sub else hh / 2), t.panel_title, "semibold", title_color)
+                if g.sub:
+                    c.text(g.sub, gx + t.pad, ty + 36 + cap_height(t.panel_sub) / 2, t.panel_sub, "regular", sub_color)
+                return
+            c.rect(gx, gy, gw, gh, g.fill if g.fill is not None else t.group_fill,
+                   g.stroke if g.stroke is not None else t.group_stroke, 1.1, t.radius + 4,
+                   None if g.border == "solid" else g.border)
+            c.text(g.label, gx + 14, gy + 12 + cap_height(12.5, "semibold"), 12.5, "semibold", t.ink)
+            if g.sub:
+                c.text(g.sub, gx + 14, gy + 12 + t.line_h + cap_height(t.small), t.small, "regular", t.muted)
+
+        piece = {"key": key, "kind": "group", "box": box(x, y, w, h), "text": g.label,
+                 "role": {"style": g.style, "border": g.border, "tone": getattr(g, "tone", None) or "default"},
+                 "members": [f"panel:{m.name}" for m in g.members]}
+        if g.sub:
+            piece["sub"] = g.sub
+        if pictures:
+            piece["svg"] = picture(x, y, w, h, draw_group)
+        pieces.append(piece)
+
+    for p in d.placed:
+        b = p.block
+        tiles = []
+        for section in getattr(b, "body", None) or getattr(b, "sections", None) or []:
+            for tile in getattr(section, "items", None) or getattr(section, "tiles", None) or []:
+                tiles.append(getattr(tile, "label", str(tile)))
+        piece = {"key": f"panel:{p.name}", "kind": "panel", "box": box(p.x, p.y, p.w, p.h),
+                 "text": getattr(b, "title", None) or getattr(b, "label", None) or p.name,
+                 "role": {"tone": getattr(b, "tone", None) or "default", "status": getattr(b, "status", None),
+                          "step": getattr(b, "step", None), "type": type(b).__name__.lower()}}
+        if getattr(b, "sub", None):
+            piece["sub"] = b.sub
+        if tiles:
+            piece["detail"] = tiles
+        if pictures:
+            piece["svg"] = picture(p.x, p.y, p.w, p.h,
+                                   lambda c, p=p: p.block.draw(c, p.x, p.y, p.w, p.h, t, problems.append))
+        pieces.append(piece)
+
+    keys = link_keys(spec)
+    for line, key in zip(d.links, keys):
+        pts = [(float(x), float(y)) for x, y in line.samples]
+        label_box = d._label_box(line) if line.label else None
+        xs = [x for x, _ in pts] + ([label_box[0], label_box[0] + label_box[2]] if label_box else [])
+        ys = [y for _, y in pts] + ([label_box[1], label_box[1] + label_box[3]] if label_box else [])
+        pad = 6
+        x0, y0 = min(xs) - pad, min(ys) - pad
+        w, h = max(xs) - x0 + pad, max(ys) - y0 + pad
+
+        def draw_link(c, line=line, label_box=label_box):
+            dotted = line.kind == "planned"
+            c.path(line.d, stroke=t.line, width=1.6 if dotted else 1.3, dash=_link_dash(line))
+            c.path(_arrowhead(line.tip, line.direction), fill=t.line)
+            if label_box:
+                lx, ly, lw, lh = label_box
+                c.rect(lx, ly, lw, lh, t.paper, t.line, 0.8, lh / 2)
+                c.text_centered(line.label, lx + lw / 2, ly + lh / 2, t.small, "medium", t.ink)
+
+        piece = {"key": key, "kind": "link", "box": box(x0, y0, w, h), "from": f"panel:{line.a.name}",
+                 "to": f"panel:{line.b.name}", "role": {"kind": line.kind, "dash": line.dash},
+                 "points": [[rnd(x), rnd(y)] for x, y in (line.points or pts)]}
+        if line.label:
+            piece["text"] = line.label
+        if pictures:
+            piece["svg"] = picture(x0, y0, w, h, draw_link)
+        pieces.append(piece)
+
+    return {"diagram": PROTOCOL, "title": d.title, "subtitle": d.subtitle, "description": d.describe(),
+            "problems": problems, "pieces": pieces}
+
+
+# ---- edits: what a person did to the drawing, made into a change to the spec --------------------------------------
+
+def edit(req):
+    spec = req.get("spec")
+    edits = req.get("edits")
+    if not isinstance(spec, dict) or not isinstance(edits, list):
+        fail("invalid", "edit: give {\"spec\": {...}, \"edits\": [...]}")
+    spec = copy.deepcopy(spec)
+    applied, skipped = [], []
+    for e in edits:
+        try:
+            why = apply_edit(spec, e)
+        except (KeyError, ValueError, TypeError) as err:
+            why = f"{type(err).__name__}: {err}"
+        (skipped.append({"edit": e, "why": why}) if why else applied.append(e))
+    build(spec)  # refuse to hand back a spec that open-diagram can't draw
+    return {"spec": spec, "applied": applied, "skipped": skipped}
+
+
+def find_panel(spec, key):
+    name = key.split(":", 1)[1] if key.startswith("panel:") else key
+    for obj, container, i in spec_panels(spec):
+        if isinstance(obj, dict) and panel_name(obj) == name:
+            return obj, container, i
+    return None
+
+
+def rename_refs(spec, old, new):
+    for link in spec.get("links", []):
+        for end in ("from", "to"):
+            if link.get(end) == old:
+                link[end] = new
+    for g in spec.get("groups", []) + spec.get("enclosures", []):
+        g["members"] = [new if m == old else m for m in g.get("members", [])]
+
+
+def apply_edit(spec, e):
+    op, key = e.get("op"), e.get("key", "")
+    if op == "relabel":
+        lines = [l.strip() for l in str(e.get("text", "")).split("\n") if l.strip()]
+        if not lines:
+            return "empty text"
+        if key.startswith("panel:"):
+            found = find_panel(spec, key)
+            if not found:
+                return f"no panel {key}"
+            obj = found[0]
+            obj.setdefault("id", panel_name(obj))  # the key stays put when the title changes
+            obj["title"] = lines[0]
+            if len(lines) > 1:
+                obj["sub"] = lines[1]
+            return None
+        if key.startswith("link:"):
+            i = link_keys(spec).index(key)
+            spec["links"][i]["label"] = lines[0]
+            return None
+        return f"can't relabel {key}"
+    if op == "remove":
+        if key.startswith("link:"):
+            i = link_keys(spec).index(key)
+            del spec["links"][i]
+            return None
+        found = find_panel(spec, key)
+        if not found:
+            return f"no panel {key}"
+        obj, container, i = found
+        name = panel_name(obj)
+        if len([p for p in spec_panels(spec)]) <= 1:
+            return "a diagram needs at least one panel"
+        del container[i]
+        if "columns" in spec:
+            spec["columns"] = [c for c in spec["columns"] if not (isinstance(c, list) and not c)]
+        spec["links"] = [l for l in spec.get("links", []) if name not in (l.get("from"), l.get("to"))]
+        for g in spec.get("groups", []):
+            g["members"] = [m for m in g.get("members", []) if m != name]
+        spec["groups"] = [g for g in spec.get("groups", []) if g["members"]]
+        if not spec["groups"]:
+            spec.pop("groups")
+        return None
+    if op == "link":
+        a, b = find_panel(spec, e.get("from", "")), find_panel(spec, e.get("to", ""))
+        if not a or not b:
+            return "a link joins two panels of this diagram"
+        link = {"from": panel_name(a[0]), "to": panel_name(b[0])}
+        if "columns" in spec:  # columns default to right-to-left sides, which only suit a link to the next column
+            link.update(start="auto", end="auto")
+        if e.get("text"):
+            link["label"] = str(e["text"]).split("\n")[0]
+        spec.setdefault("links", []).append(link)
+        return None
+    if op == "move":
+        return move(spec, key, e.get("box") or {}, e.get("layout") or {})
+    return f"unknown edit {op!r}"
+
+
+def move(spec, key, to, now):
+    """A panel dragged to `to` ({x, y, w, h}, diagram coordinates). `now` is the last layout: {key: box}.
+
+    In `panels` the panel simply goes there. In `columns` it joins the column it was dropped nearest to, in the order
+    its top edge says, and the layout does the rest: the drawing stays tidy, and the move means what it looked like.
+    In `ring` it takes the place around the circle nearest the angle it was dropped at."""
+    found = find_panel(spec, key)
+    if not found:
+        return f"no panel {key}"
+    obj, container, i = found
+    cx, cy = to.get("x", 0) + to.get("w", 0) / 2, to.get("y", 0) + to.get("h", 0) / 2
+    # Sides chosen for where the panel was would be wrong where it's going: let the router choose again.
+    for link in spec.get("links", []):
+        if panel_name(obj) in (link.get("from"), link.get("to")) and "lane" not in link:
+            for k in ("start", "end", "via_x", "via_y"):
+                link.pop(k, None)
+    if "panels" in spec:
+        obj["x"], obj["y"] = round(to.get("x", obj.get("x", 0))), round(to.get("y", obj.get("y", 0)))
+        return None
+    def centre(k):
+        b = now.get(k)
+        return (b["x"] + b["w"] / 2, b["y"] + b["h"] / 2) if b else None
+    if "columns" in spec:
+        cols = [c if isinstance(c, list) else [c] for c in spec["columns"]]
+        spec["columns"] = cols
+        xs = []
+        for col in cols:
+            cs = [centre(f"panel:{panel_name(p)}") for p in col if p is not obj]
+            cs = [c for c in cs if c]
+            xs.append(sum(c[0] for c in cs) / len(cs) if cs else None)
+        container.pop(i)
+        # Dropped well past either end: a new column there.
+        known = [x for x in xs if x is not None]
+        gap = 160
+        if known and cx < min(known) - gap:
+            cols.insert(0, [obj])
+        elif known and cx > max(known) + gap:
+            cols.append([obj])
+        else:
+            j = min((k for k, x in enumerate(xs) if x is not None), key=lambda k: abs(xs[k] - cx), default=0)
+            col = cols[j]
+            order = [(centre(f"panel:{panel_name(p)}") or (0, 0))[1] for p in col]
+            pos = sum(1 for y in order if y < cy)
+            col.insert(pos, obj)
+        spec["columns"] = [c for c in cols if c]
+        return None
+    if "ring" in spec:
+        others = [p for p in spec["ring"] if p is not obj]
+        cs = [centre(f"panel:{panel_name(p)}") for p in spec["ring"]]
+        cs = [c for c in cs if c]
+        if not cs:
+            return "no layout to compare with"
+        mx, my = sum(c[0] for c in cs) / len(cs), sum(c[1] for c in cs) / len(cs)
+        start = math.radians(spec.get("start_angle", -90.0))
+        def angle(x, y):
+            return (math.atan2(y - my, x - mx) - start) % (2 * math.pi)
+        a = angle(cx, cy)
+        order = [angle(*(centre(f"panel:{panel_name(p)}") or (mx, my))) for p in others]
+        pos = sum(1 for o in order if o < a)
+        others.insert(pos, obj)
+        spec["ring"] = others
+        return None
+    return "this layout can't be rearranged by dragging"
+
+
+def main():
+    verb = sys.argv[1] if len(sys.argv) > 1 else ""
+    if verb == "describe":
+        print(json.dumps({"name": "open-diagram", "version": getattr(open_diagram, "__version__", "?"),
+                          "description": "Self-checking architecture diagrams: columns, panels and rings, with routed lines",
+                          "formats": ["json"], "protocol": PROTOCOL}))
+        return
+    if verb not in ("layout", "edit"):
+        fail("invalid", f"unknown verb {verb!r}; this engine answers describe, layout and edit")
+    try:
+        req = json.loads(sys.stdin.read() or "{}")
+    except json.JSONDecodeError as e:
+        fail("invalid", f"stdin isn't JSON: {e}")
+    print(json.dumps(layout(req) if verb == "layout" else edit(req)))
+
+
+if __name__ == "__main__":
+    main()
