@@ -1,3 +1,13 @@
+// Reserve the film's intrinsic space and fetch its cover as the reader approaches.
+const covers = new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue
+    target.poster = target.dataset.poster
+    covers.unobserve(target)
+  }
+}, { rootMargin: '320px' })
+for (const video of document.querySelectorAll('video[data-poster]')) covers.observe(video)
+
 // Loop silent demos in view. Keep a viewer's manual pause when they return.
 const demos = [...document.querySelectorAll('video[data-demo]')]
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')

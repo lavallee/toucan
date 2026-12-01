@@ -10,6 +10,32 @@ description: Review a checkout spec, trace an order through a system, compare an
 <script defer src="assets/site-footer.js"></script>
 :::
 
+## Specify Undo on a shared board
+
+An engineer moves a task from **In progress** to **In review**. A producer approves it. Then the engineer presses Undo. An early spec that simply says “restore the previous column” would erase the producer’s approval.
+
+On the canvas, start with the move and its ordinary undo. Ask an agent to trace what gets written to the source plan. Add the producer’s approval between those two actions and follow the new branch. The decision depends on who last changed the task.
+
+::: html
+<figure class="article-breakout case-capture">
+  <link rel="stylesheet" href="assets/use-cases.css">
+  <picture><source media="(max-width: 600px)" srcset="assets/use-cases/undo-compact.png" width="392" height="421"><img src="assets/use-cases/undo-admiralty.png" width="829" height="314" alt="Move to review leads to Undo. No later edit restores In progress. A later approval keeps Approved."></picture>
+  <figcaption>Editable shapes and bound arrows, exported from the sample in Toucan’s Admiralty palette.</figcaption>
+</figure>
+:::
+
+| At the moment of Undo | Expected result |
+| --- | --- |
+| The move is still the latest edit | Write **In progress** back to the plan. |
+| The producer has since approved the task | Keep **Approved** in the plan. Redraw the card and explain why its status stayed put. |
+
+These cases follow [Toucan’s plan-sync rules](https://github.com/lavallee/toucan/blob/6586da04758e570e6712ee1fe04651aa21a7ff0a/docs/agents/plans.md). To reuse the diagram, [download the editable spec](assets/use-cases/undo-review.tg.json), then run the following from the download directory.
+
+```sh
+toucan new undo-spec --palette admiralty --from undo-review.tg.json
+toucan open undo-spec
+```
+
 ## Art-direct a photograph for two screen sizes
 
 A feature about drummer Max Roach opens with the band at the Three Deuces. On a small screen, the horn players dominate the picture. The editor places a portrait beside the desktop and phone layouts in Toucan, then moves the crop over Roach at the drums.
@@ -17,7 +43,7 @@ A feature about drummer Max Roach opens with the band at the Three Deuces. On a 
 ::: html
 <figure class="article-breakout case-capture">
   <link rel="stylesheet" href="assets/use-cases.css">
-  <video data-demo loop muted playsinline preload="none" width="1280" height="800" poster="assets/use-cases/photo-edit.jpg" src="assets/use-cases/photo-edit.mp4" aria-label="Setting a phone crop in Toucan and checking the result in the responsive photo feature"></video><noscript><a href="assets/use-cases/photo-edit.mp4">Play the photo edit</a></noscript>
+  <video data-demo loop muted playsinline preload="none" width="1280" height="800" data-poster="assets/use-cases/photo-edit.jpg" src="assets/use-cases/photo-edit.mp4" aria-label="Setting a phone crop in Toucan and checking the result in the responsive photo feature"></video><noscript><a href="assets/use-cases/photo-edit.mp4">Play the photo edit</a></noscript>
   <figcaption>A scripted pointer drag in the live editor. The CLI reads the crop bounds from the canvas, and the resulting image appears in the page below 601 pixels.</figcaption>
 </figure>
 :::
@@ -31,7 +57,7 @@ The proposed checkout treats a missing reply from the bank as a failed payment. 
 ::: html
 <figure class="article-breakout case-capture">
   <link rel="stylesheet" href="assets/use-cases.css">
-  <video data-demo loop muted playsinline preload="none" width="1280" height="800" poster="assets/use-cases/checkout-review.jpg" src="assets/use-cases/checkout-review.mp4" aria-label="An engineer corrects the checkout diagram and Codex revises the payment retry path"></video><noscript><a href="assets/use-cases/checkout-review.mp4">Play the checkout review</a></noscript>
+  <video data-demo loop muted playsinline preload="none" width="1280" height="800" data-poster="assets/use-cases/checkout-review.jpg" src="assets/use-cases/checkout-review.mp4" aria-label="An engineer corrects the checkout diagram and Codex revises the payment retry path"></video><noscript><a href="assets/use-cases/checkout-review.mp4">Play the checkout review</a></noscript>
   <figcaption>A sample checkout specification, reviewed in Toucan’s live Codex chat. Waiting time is cut.</figcaption>
 </figure>
 :::
@@ -47,7 +73,19 @@ The [reviewed spec](assets/use-cases/checkout-reviewed.tg.json) checks the origi
 
 ## Understand a system before changing it
 
-Where does an order go after payment? [Open the shop architecture at Checkout](explorer.html?map=shop&box=checkout) and follow the links to **Payments** and **Orders**. Then open **Event queue** to see why a delay sending confirmation emails can leave checkout working. The same drawing lets a new engineer trace a request and an on-call engineer narrow down a failure.
+Support has two reports. New orders appear in the staff console, but their confirmation emails never arrive. In this sample shop, the order record and the email take different paths.
+
+[Start at Orders](explorer.html?map=shop&box=orders). Follow **Postgres** to see where the order is recorded. Return to **Orders** and follow **Event queue**, then **Notifications**. A backlog on that branch can delay a receipt after the order is already saved. Fulfilment consumes the same events, so the warehouse is another place to check.
+
+To investigate a change with an agent, [download the system diagram](assets/use-cases/shop-system.json). With the new canvas open, draw the system from the download directory.
+
+```sh
+toucan new shop-system --canvas-format system
+toucan open shop-system
+toucan --canvas shop-system draw shop-system.json
+```
+
+Select the event queue and ask the agent to mark the services that would fall behind if it stopped delivering events. The original map has two outgoing connections there, to Fulfilment and Notifications.
 
 ## Cut a radio episode
 
@@ -56,7 +94,7 @@ Where does an order go after payment? [Open the shop architecture at Checkout](e
 ::: html
 <figure class="article-breakout case-capture">
   <link rel="stylesheet" href="assets/use-cases.css">
-  <video data-demo loop muted playsinline preload="none" width="1280" height="800" poster="assets/use-cases/river-rundown.png" src="assets/use-cases/river-rundown.mp4" aria-label="A two-minute interview cut brings a radio rundown to eighteen minutes"></video><noscript><a href="assets/use-cases/river-rundown.mp4">Play demo</a></noscript>
+  <video data-demo loop muted playsinline preload="none" width="1280" height="800" data-poster="assets/use-cases/river-rundown.png" src="assets/use-cases/river-rundown.mp4" aria-label="A two-minute interview cut brings a radio rundown to eighteen minutes"></video><noscript><a href="assets/use-cases/river-rundown.mp4">Play demo</a></noscript>
   <figcaption>A scripted CLI edit to a real Toucan canvas. The revised rundown moves the final cue from 13:00 to 11:00 and keeps all seven minutes of the closing tape.</figcaption>
 </figure>
 :::
@@ -82,7 +120,7 @@ One audio upload takes two routes through Fieldnote Radio. The archive keeps the
 
 ::: html
 <figure class="article-breakout case-capture">
-  <a href="assets/use-cases/radio-map.png"><img src="assets/use-cases/radio-map.png" width="1440" height="900" alt="Community radio system map with labelled connections from show hosts through ingest to the audio archive, episode catalog, scheduler, player, and podcast feed."></a>
+  <a href="assets/use-cases/radio-map.png"><img loading="lazy" src="assets/use-cases/radio-map.png" width="1440" height="900" alt="Community radio system map with labelled connections from show hosts through ingest to the audio archive, episode catalog, scheduler, player, and podcast feed."></a>
   <figcaption>The example traces recordings, metadata, and release timing through a fictional station.</figcaption>
 </figure>
 :::
@@ -172,7 +210,7 @@ Dinner for eight at six, five recipes, and one oven. Give Codex the recipe links
 
 ::: html
 <figure class="article-breakout case-capture">
-  <video controls playsinline preload="none" width="1600" height="1100" poster="assets/use-cases/thanksgiving-feature.jpg?v=shared-canvas" aria-label="Two rounds of Thanksgiving dinner planning with the Toucan chat agent">
+  <video controls playsinline preload="none" width="1600" height="1100" data-poster="assets/use-cases/thanksgiving-feature.jpg?v=shared-canvas" aria-label="Two rounds of Thanksgiving dinner planning with the Toucan chat agent">
     <source src="assets/use-cases/thanksgiving-dinner.mp4?v=shared-canvas" type="video/mp4">
     <a href="assets/use-cases/thanksgiving-dinner.mp4?v=shared-canvas">Download the Thanksgiving feature video</a>
   </video>

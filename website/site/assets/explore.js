@@ -21,8 +21,10 @@
 	}
 	const room = () => {
 		const r = stage.getBoundingClientRect()
-		const covered = !card.hidden && innerWidth > 720 ? card.offsetWidth + 28 : 0
-		return { w: r.width - covered, h: r.height }
+		if (card.hidden) return { w: r.width, h: r.height }
+		const panel = card.getBoundingClientRect()
+		if (innerWidth <= 720) return { w: r.width, h: Math.max(1, panel.top - r.top) }
+		return { w: Math.max(1, panel.left - r.left - 14), h: r.height }
 	}
 	const fit = () => {
 		const r = room()
@@ -160,7 +162,7 @@
 			const to = (e.key === 'ArrowRight' ? selected.next : selected.prev)[0]
 			if (to) go(to.key)
 		})
-		addEventListener('resize', () => (selected ? apply() : fit()))
+		addEventListener('resize', () => (selected ? centre(selected) : fit()))
 	}
 	const link = links.find(item => item.dataset.map === params.get('map')) || links[0]
 	const id = link.dataset.map

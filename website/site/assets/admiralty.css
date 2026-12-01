@@ -70,3 +70,7 @@ html:has(.site-nav) { --docs-nav-height:3.5rem; scroll-padding-top:var(--docs-na
   }
   .docs-menu > div { margin-inline-start:.75rem; border-width:0 0 0 1px; border-radius:0; }
 }
+
+.palette-proofs details { border-block-start:1px solid var(--line); padding:.65rem 0; }
+.palette-proofs summary { cursor:pointer; font-weight:650; }
+.palette-proofs img { display:block; width:100%; height:auto; }

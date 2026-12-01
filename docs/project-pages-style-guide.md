@@ -54,7 +54,7 @@ If the proof or next step is missing, pick a smaller example that works today. F
 
 | Position | Write and show | Example from Toucan |
 | --- | --- | --- |
-| First screen | Name the project, give it a plain-language promise, show recognizable work, and offer one primary action. Place the released version nearby when the software has versioned releases. | “Share a canvas with your agents.” The photo-edit film ends on the running desktop and phone editions. “Install Toucan” takes the reader to setup. |
+| First screen | Name the project, give it a plain-language promise, show recognizable work, and offer one primary action. Place the released version nearby when the software has versioned releases. | “Share a canvas with your agents.” The editable Undo spec shows how two people changing one task produces two different outcomes. “Install Toucan” takes the reader to setup. |
 | Opening proof | Establish the input, constraint and visible result. Use one coherent specimen that will still make sense next month. | Twenty minutes of tape must fit an eighteen-minute slot. The ferry cut changes the final cue while preserving the closing tape. |
 | Scrolling chapters | Pair a short action heading with one example, its proof, and a link to the next useful destination. Make the sequence understandable when someone simply scrolls. | “Point to what needs fixing.” Show the feedback and revised button. Link to the guided review. |
 | Optional walkthrough | Identify what the viewer will learn and give the runtime. Keep the full narrated video click-to-play. | A 4:45 walkthrough shows editing with an agent, placing images by hand, and exporting the result. The thumbnail can carry the episode artwork. |

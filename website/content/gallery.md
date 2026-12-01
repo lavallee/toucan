@@ -6,7 +6,7 @@
 <script defer src="assets/site-footer.js"></script>
 :::
 
-Choose a starting layout for your own canvas. Each preview includes the command to create an editable copy.
+Choose a starting layout for your own canvas. Each preview includes the command to create an editable copy. [Compare canvas palettes](tour.html#choose-a-canvas-palette) on one diagram.
 
 A canvas *has* diagrams rather than *being* one. Each diagram below is a **block**: start a canvas with one (`toucan new NAME --template ID`, or **Start from** on the index page), or add it beside what is already on a canvas (`toucan --canvas NAME add ID`, or **Add** above the canvas). An agent can read the description behind any of them with `toucan templates show ID`, then draw its own in the same form with `toucan --canvas NAME draw -`.
 

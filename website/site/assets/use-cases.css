@@ -37,10 +37,17 @@ body:has(.toucan-home) .article-title { font-size: clamp(3.5rem, 5.8vw, 6.6rem);
 .toucan-home figure { min-width:0; margin:0; }
 .toucan-home figure :is(img,video) { width:100%; height:auto; display:block; }
 .toucan-home figcaption { margin-top:.75rem; }
-.opening-film { grid-area: 1 / 2 / span 2; align-self: center; }
-.opening-film video { border-radius:.4rem; }
-.opening-film figcaption { color:var(--chart-white); }
-.opening-film figcaption strong { display:block; font-size:1.1rem; }
+.spec-plate { grid-area:1 / 2 / span 2; align-self:center; padding:clamp(1.25rem,3vw,3rem); background:var(--chart-white); color:var(--navy); border-radius:.4rem; }
+.toucan-home .spec-plate figcaption { margin:0; }
+.spec-plate figcaption span { font:600 .9rem var(--font-ui); color:var(--slate); }
+.spec-plate h2 { margin:.4rem 0 0; font-size:clamp(2rem,3.4vw,4.25rem); }
+.spec-plate img { margin:1rem 0; }
+.plate-link { font-weight:650; }
+.work-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2rem; padding:2.4rem var(--gutter); }
+.work-links a { border-top:2px solid var(--slate); padding-top:1rem; text-decoration:none; }
+.work-links strong { display:block; font:400 clamp(1.6rem,2.6vw,2.75rem)/1.12 var(--font-display); }
+.work-links span { display:block; margin-top:.55rem; max-width:34ch; }
+.work-links a:is(:hover,:focus-visible) strong { text-decoration:underline; }
 .walkthrough { grid-column:1 / -1; margin:clamp(2.4rem,5vw,5rem) calc(-1 * var(--gutter)) 0; background:var(--chart-white); color:var(--navy); }
 .story-nav { position:sticky; top:var(--docs-nav-height); z-index:4; display:flex; align-items:center; flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; gap:.4rem clamp(.75rem, 3vw, 3rem); padding:.8rem var(--gutter); background:var(--chart-white); border-block:1px solid var(--line); font:600 .9rem var(--font-ui); }
 .story-nav a { text-decoration:none; padding:.3em 0; }
@@ -65,7 +72,8 @@ body:has(.toucan-home) .article-title { font-size: clamp(3.5rem, 5.8vw, 6.6rem);
   body:has(.toucan-home) main.article { display:block; }
   body:has(.toucan-home) .article-title { max-width:13ch; }
   .opening-copy > p:first-child { max-width:40ch; margin-block:.8em; }
-  .opening-film { margin-top:1.6rem !important; }
+  .toucan-home .spec-plate { margin-top:1.6rem; }
+  .work-links { grid-template-columns:1fr; gap:1.25rem; }
   .spread { display:flex; flex-direction:column; align-items:stretch; gap:1.35rem; scroll-margin-top:5.5rem; }
   .copy p { max-width:50ch; margin:.85rem 0; }
   .story-nav { font-size:.8rem; }

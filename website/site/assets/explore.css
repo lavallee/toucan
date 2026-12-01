@@ -12,6 +12,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground
 .blurb { flex: 1; margin: 0; color: var(--muted); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .back { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
 .stage { position: fixed; inset: 49px 0 0 0; overflow: hidden; cursor: grab; touch-action: none; outline: none; }
+.stage:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
 .stage.dragging { cursor: grabbing; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .world svg { display: block; overflow: visible; }
@@ -37,10 +38,13 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground
 kbd { font: inherit; font-size: 12px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (max-width: 720px) {
-  .blurb, .hint, .back { display: none; }
+  .blurb, .hint { display: none; }
+  .back { position:absolute; right:8px; top:52px; padding:.3rem .55rem; background:var(--paper); border:1px solid var(--line); border-radius:4px; }
   .bar { gap: 6px; padding: 6px 8px; }
   .maps { overflow-x: auto; }
   .maps a { padding: 4px 7px; font-size: 14px; }
   .card { top: auto; right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 45vh; }
   .controls { bottom: auto; top: 58px; left: 8px; }
 }
+
+@media (prefers-reduced-motion:reduce) { .stage :is(.world,.mark) { transition:none !important; } }

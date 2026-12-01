@@ -39,6 +39,8 @@ assert.equal(parseDirect('graph theory is neat'), null)
 assert.equal(parseDirect('add a box'), null)
 // An Admiralty canvas tells its agent the palette's rules: categories as tints, magenta only for the hot spot.
 assert.match(paletteGuide('admiralty'), /tinted fills.*violet \(chart magenta\) is the one hot spot/s)
+assert.match(paletteGuide('press'), /Letterpress/)
+assert.match(paletteGuide('diagram'), /soft yellow/)
 assert.equal(paletteGuide('default'), null)
 assert.match(formatBrief({ nodes: [], groups: [], edges: [] }, null, [], paletteGuide('admiralty')), /Admiralty palette/)
 console.log('ok  brief')

@@ -1,0 +1,101 @@
+{
+  "tg": 1,
+  "groups": [],
+  "nodes": [
+    {
+      "key": "move",
+      "text": "Move to review",
+      "box": {
+        "x": 0,
+        "y": 112,
+        "w": 180,
+        "h": 78
+      },
+      "style": {
+        "color": "light-blue",
+        "fill": "solid",
+        "size": "m",
+        "dash": "solid"
+      },
+      "meta": {
+        "detail": "The engineer drags one task from In progress to In review."
+      }
+    },
+    {
+      "key": "undo",
+      "text": "Undo move",
+      "box": {
+        "x": 235,
+        "y": 112,
+        "w": 155,
+        "h": 78
+      },
+      "style": {
+        "color": "light-blue",
+        "fill": "solid",
+        "size": "m",
+        "dash": "solid"
+      },
+      "meta": {
+        "detail": "Undo puts the earlier card back on the canvas. The sync must decide whether to write it to the plan."
+      }
+    },
+    {
+      "key": "alone",
+      "text": "Restore In progress",
+      "box": {
+        "x": 545,
+        "y": 30,
+        "w": 220,
+        "h": 78
+      },
+      "style": {
+        "color": "light-green",
+        "fill": "solid",
+        "size": "m",
+        "dash": "solid"
+      },
+      "meta": {
+        "detail": "With no intervening upstream edit, undo writes the previous stage back."
+      }
+    },
+    {
+      "key": "changed",
+      "text": "Keep Approved",
+      "box": {
+        "x": 545,
+        "y": 202,
+        "w": 220,
+        "h": 78
+      },
+      "style": {
+        "color": "yellow",
+        "fill": "solid",
+        "size": "m",
+        "dash": "solid"
+      },
+      "meta": {
+        "detail": "A producer has since approved this task in the source plan. Leave that edit in place, redraw the card and show a notice."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "key": "drag-undo",
+      "from": "move",
+      "to": "undo"
+    },
+    {
+      "key": "own",
+      "label": "No later edit",
+      "from": "undo",
+      "to": "alone"
+    },
+    {
+      "key": "later",
+      "label": "Later approval",
+      "from": "undo",
+      "to": "changed"
+    }
+  ]
+}

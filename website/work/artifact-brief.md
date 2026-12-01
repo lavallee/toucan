@@ -83,13 +83,19 @@ The co-edit film is the captioned MP4 master from `scripts/capture-duplex.mjs`. 
 
 ## Fieldnote Radio and the Lyra identity
 
-The opening now follows a fictional radio episode from a rough 20-minute assembly to an 18-minute air slot. Its three recording locations, interview cut, episode-page feedback and production handoff were written for Toucan. The hero shows a keyed CLI import on a live canvas. The co-edit chapter remains a separate recording of a real Codex turn. The board capture checks the stage in the plan file after the drag. Keep seasonal examples in Use cases.
+The radio example follows a fictional episode from a rough 20-minute assembly to an 18-minute air slot. Its three recording locations, interview cut, episode-page feedback and production handoff were written for Toucan. The radio rundown shows a keyed CLI import on a live canvas. The co-edit chapter remains a separate recording of a real Codex turn. The board capture checks the stage in the plan file after the drag. Keep seasonal examples in Use cases.
 
 Use Lyra Forge’s Admiralty colors and locally served Instrument Serif, Source Sans 3 and Fragment Mono across the collection and explorer. The rose review surface extends chart magenta as a light tint. Keep the OFL notices beside the fonts. The full Forging Ahead episode is the creator’s published player and opens on demand. Short demos remain locally served.
 
 New documentation pages include `assets/admiralty.css`. Generated pages keep the same link in their generator. The homepage release number and tag link come from the package version through `npm run docs:version`. Follow RELEASING.md when preparing a release.
 
 The parallel-thread and cleanup clips come from the public Forging Ahead Toucan walkthrough. The threads take starts two independent conversations about the booking system and accelerates the wait for replies. The routine take shows the real-time cleanup and undo. Introduce the episode as a video walkthrough of working in Toucan. The final documentation navigation groups pages by what the visitor wants to do. The shared footer uses the studio’s open-source catalog for related projects and links directly to the project and SDK license terms.
+
+## Entry points for shared work
+
+The home page leads with a specification for Undo on a shared board. The person and agent can inspect the same editable object and add the case where another editor has since changed the task. Use the actual source rules and the two expected writes in Worked examples as the reference. The phone illustration rearranges the same four shapes vertically. Palette comparisons use the same wide layout in all three exports.
+
+Keep the other two paths directly accessible. The system path should open on the queue with both downstream services reachable. The review path should lead to the pinned note and the returned interface. Test all three paths at phone and desktop widths. Measure fresh-page resource transfers with the same viewport, motion setting, wait interval and server before comparing changes.
 
 ## Documentation content model
 

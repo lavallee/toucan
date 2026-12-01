@@ -107,6 +107,20 @@ Ask “What’s missing from this flow? Show your suggestions as a proposal.” 
 
 Keep the visible label short and put a quotation or explanation in the box’s details. Click the box to open its reading card. [Try the Odyssey sample](explorer.html?map=odyssey) and use the arrow keys to follow the stops.
 
+### Choose a canvas palette
+
+The drawings below are exports of the [same editable spec](assets/use-cases/undo-review.tg.json). Each has the same labels, arrows and positions. Open a palette to compare the inks and the branch labels.
+
+::: html
+<div class="palette-proofs">
+  <details open><summary>Admiralty</summary><p>Navy ink and tinted boxes. Reserve magenta for the point under review.</p><img loading="lazy" width="829" height="314" src="assets/use-cases/undo-admiralty.png" alt="Undo branches into Restore In progress and Keep Approved, in Admiralty."></details>
+  <details><summary>Letterpress</summary><p>Warm paper and deeper inks suit a diagram that will sit beside editorial copy.</p><img loading="lazy" width="829" height="314" src="assets/use-cases/undo-press.png" alt="The same decision diagram on Letterpress paper."></details>
+  <details><summary>Diagram</summary><p>Charcoal outlines and rounded edge labels keep the two conditions distinct from the task states.</p><img loading="lazy" width="829" height="314" src="assets/use-cases/undo-diagram.png" alt="The same decision diagram with rounded boxes and labelled branches in Diagram."></details>
+</div>
+:::
+
+In a tldraw canvas, open **Appearance → Canvas palette, for everyone** to set the shared palette. Open **Export** to save an SVG in the current palette.
+
 ### Air out a dense diagram
 
 Run **Air out** from **Routines** to move long text out of diagram boxes and into their details. Select a shortened box to read the original text.

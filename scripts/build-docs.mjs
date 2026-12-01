@@ -100,37 +100,7 @@ async function ask(text, { timeout = 240000 } = {}) {
 }
 
 // A system big enough for zooming out to mean something.
-const SHOP = {
-	kind: 'flow', direction: 'RIGHT', gap: 40, layerGap: 110,
-	groups: [{ id: 'clients', label: 'Clients' }, { id: 'edge', label: 'Edge' }, { id: 'buying', label: 'Buying' }, { id: 'running', label: 'Running the shop' }, { id: 'data', label: 'Data' }],
-	nodes: [
-		{ id: 'web', group: 'clients', text: 'Web shop', color: 'blue', detail: 'The storefront. Server-rendered pages, so product pages load fast and can be indexed.' },
-		{ id: 'app', group: 'clients', text: 'Mobile app', color: 'blue', detail: 'Uses the same API as the web shop, and adds push notifications for delivery.' },
-		{ id: 'staff', group: 'clients', text: 'Staff console', color: 'blue', detail: 'Where the warehouse and support teams work. Signed in through the company directory.' },
-		{ id: 'cdn', group: 'edge', text: 'CDN', color: 'violet', detail: 'Serves images and static files, and absorbs traffic spikes during sales.' },
-		{ id: 'gateway', group: 'edge', text: 'API gateway', color: 'violet', detail: 'One way in for every client. Handles sign-in tokens and rate limits.' },
-		{ id: 'catalog', group: 'buying', text: 'Catalog', color: 'green', detail: 'Products, prices and search. Read far more than it is written, so it leans on the cache.' },
-		{ id: 'cart', group: 'buying', text: 'Cart', color: 'green', detail: 'Lives in the cache for guests, and is saved to the account after sign-in.' },
-		{ id: 'checkout', group: 'buying', text: 'Checkout', color: 'green', detail: 'Reserves stock, takes payment, then creates the order. Each step can be undone if a later one fails.' },
-		{ id: 'payments', group: 'buying', text: 'Payments', color: 'green', detail: 'Talks to the card processor. Stores tokens, never card numbers.' },
-		{ id: 'orders', group: 'running', text: 'Orders', color: 'orange', detail: 'The record of what was bought. Publishes an event each time an order changes state.' },
-		{ id: 'stock', group: 'running', text: 'Inventory', color: 'orange', detail: 'What is on the shelf and what is reserved. Checkout asks it before taking payment.' },
-		{ id: 'fulfil', group: 'running', text: 'Fulfilment', color: 'orange', detail: 'Turns paid orders into pick lists, and books the courier.' },
-		{ id: 'notify', group: 'running', text: 'Notifications', color: 'orange', detail: 'Sends email and push messages when an order event arrives.' },
-		{ id: 'db', group: 'data', text: 'Postgres', color: 'grey', detail: 'The system of record for accounts, orders and stock.' },
-		{ id: 'cache', group: 'data', text: 'Redis', color: 'grey', detail: 'Carts, sessions and hot catalog reads.' },
-		{ id: 'queue', group: 'running', text: 'Event queue', color: 'orange', detail: 'Carries order events, so fulfilment and notifications can fall behind without holding up checkout.' },
-		{ id: 'search', group: 'data', text: 'Search index', color: 'grey', detail: 'Rebuilt from the catalog. Can be thrown away and made again.' },
-	],
-	edges: [
-		{ from: 'web', to: 'cdn' }, { from: 'web', to: 'gateway' }, { from: 'app', to: 'gateway' }, { from: 'staff', to: 'gateway' },
-		{ from: 'gateway', to: 'catalog' }, { from: 'gateway', to: 'cart' }, { from: 'gateway', to: 'checkout' }, { from: 'gateway', to: 'orders' },
-		{ from: 'checkout', to: 'payments' }, { from: 'checkout', to: 'stock' }, { from: 'checkout', to: 'orders' },
-		{ from: 'catalog', to: 'search' }, { from: 'catalog', to: 'cache' }, { from: 'cart', to: 'cache' },
-		{ from: 'orders', to: 'db' }, { from: 'orders', to: 'queue' }, { from: 'stock', to: 'db' },
-		{ from: 'queue', to: 'fulfil' }, { from: 'queue', to: 'notify' },
-	],
-}
+const SHOP = JSON.parse(readFileSync(join(SITE, 'use-cases/shop-system.json'), 'utf8'))
 
 const CHECKOUT = {
 	kind: 'flow', direction: 'RIGHT', title: 'Checkout',
@@ -431,7 +401,7 @@ function writeGallery() {
 		'# Diagram templates',
 		'', '::: html', '<link rel="stylesheet" href="assets/admiralty.css">', '<script src="assets/site-nav.js"></script>', '<script defer src="assets/site-footer.js"></script>', ':::',
 		'',
-		'Choose a starting layout for your own canvas. Each preview includes the command to create an editable copy.',
+		'Choose a starting layout for your own canvas. Each preview includes the command to create an editable copy. [Compare canvas palettes](tour.html#choose-a-canvas-palette) on one diagram.',
 		'',
 		'A canvas *has* diagrams rather than *being* one. Each diagram below is a **block**: start a canvas with one (`toucan new NAME --template ID`, or **Start from** on the index page), or add it beside what is already on a canvas (`toucan --canvas NAME add ID`, or **Add** above the canvas). An agent can read the description behind any of them with `toucan templates show ID`, then draw its own in the same form with `toucan --canvas NAME draw -`.',
 		'',

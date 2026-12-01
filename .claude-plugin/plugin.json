@@ -1,6 +1,6 @@
 {
   "name": "toucan",
-  "displayName": "toucan — a canvas you and your agents share",
+  "displayName": "Toucan — Share a canvas with your agents.",
   "version": "0.25.1",
   "description": "Draw diagrams of code, systems and plans on a live tldraw or Excalidraw canvas through the toucan CLI while a person watches and edits by hand: start from templates or describe a diagram as data, act on sticky notes and comment threads, and propose changes to accept or reject.",
   "author": {

@@ -30,7 +30,7 @@ Marcus Aurelius's notes, grouped by theme. Here a frame is an idea and a gap mea
 
 Seventeen parts and the connections between them, each with a line on what it does. It was drawn by `toucan draw` and tidied by the Clean up routine. In the app, zooming out swaps this for its frames and how many connections run between them.
 
-[Open the shop →](explorer.html?map=shop)
+[Open the shop →](explorer.html?map=shop) · [Make an editable copy](use-cases.html#understand-a-system-before-changing-it)
 
 ![A left-to-right system diagram of an online shop, with frames for clients, edge, buying, running the shop and data.](assets/tour/system-close.png)
 
