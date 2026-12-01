@@ -111,7 +111,26 @@ writes the canvas as a file, by the ending of `OUT`: `.svg` (sharp at any size, 
 or a pull request), `.png`, `.gif` (the animated build), or the graph as `.mmd`, `.canvas`, `.dot`, `.excalidraw`, `.json` or `.txt`. People
 get the same from **Export** above the canvas.
 
-In a tldraw workspace, **Appearance → Canvas palette → Letterpress** switches the local editor to paper and ink colors. **Admiralty** uses Lyra Forge chart white, navy and magenta. The choice persists in that browser. SVG exported by that editor uses its current palette.
+A tldraw canvas has a **palette** everyone sees it in: `toucan meta --palette default|press|admiralty|diagram`. **Letterpress**
+(`press`) is paper and ink, **Admiralty** is Lyra Forge chart white, navy and magenta, and **Diagram** is open-diagram's charcoal,
+quiet greys and soft yellow, with rounded corners and pill-shaped arrow labels. A person can pick another for themselves in
+**Appearance → Canvas palette**, which persists in that browser. SVG exported by an editor uses its current palette.
+
+## Looks: rounded boxes and bold titles, still ordinary shapes
+
+TG styles take tldraw's own values, plus toucan's `rounded` geo (a rectangle with round corners) and, for a box's label, `label` (its
+colour), `align` and `valign` (`start`, `middle`, `end`). What a style can't say goes in `meta.look` (lib/looks.mjs):
+
+```json
+{ "key": "api", "text": "Orders API\nREST, Postgres", "box": {…},
+  "style": { "geo": "rounded", "color": "grey", "fill": "semi", "align": "start", "valign": "start" },
+  "meta": { "look": { "title": "bold", "radius": 10, "text": 13 } } }
+```
+
+`title: "bold"` makes the first line a bold title over the rest, and `weight: "bold"` the whole label; both are written into the label's
+text. `radius` (a `rounded` box's corners), `text` (label size), `stroke` (line width) and `padding` are drawn by toucan's editor; the
+shape stays an ordinary geo box anywhere else. For a dark box use `fill: "fill"` with `label: "white"`. Prefer this to new shape
+types: every tool, export and person's edit already understands these shapes.
 
 **Renditions** are for a picture a document keeps: a named, published picture of part of a canvas that other documents include by
 name, and that says whether the canvas has moved on since. `toucan rendition set NAME --frame KEY` (or `--keys a,b`, or `--all`,

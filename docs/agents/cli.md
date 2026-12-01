@@ -44,6 +44,7 @@ toucan profiles add ID --workdir DIR [--context F,F]   # a profile of your own, 
 toucan --canvas NAME meta --profile SOURCE/ID|none   # work on the canvas with one: its knowledge, briefing and skills
 toucan --canvas NAME profile                     # the agent the canvas works with: what it reads at the start, and its skills
 toucan plugins                                    # every plugin on PATH by kind (agent profiles, plan sources, diagram engines, house styles), and any refused, with why
+toucan --canvas NAME meta --palette diagram       # the palette everyone sees: default, press, admiralty or diagram
 toucan --canvas NAME diagram draw FILE|- [--mode exact|native] [--style S]   # a spec laid out by a diagram engine; gestures edit the spec
 toucan --canvas NAME diagram [list] | show NAME | redraw NAME | set NAME [...] | sync NAME | release NAME
 toucan sources                                    # where plans come from: the file source and toucan-source-* plugins, with what each lists

@@ -8,6 +8,7 @@
 import ELK from 'elkjs/lib/elk.bundled.js'
 import { Box as tl_Box, createShapeId, createBindingId, toRichText, renderPlaintextFromRichText, fitFrameToContent, GeoShapeGeoStyle, DefaultColorStyle, DefaultFillStyle, DefaultDashStyle, DefaultSizeStyle } from 'tldraw'
 import { fromTldraw, layoutMissing } from '../lib/tg.mjs'
+import { lookRichText } from '../lib/looks.mjs'
 import { pulse as glow } from './pulses'
 import { FIXES, measureCanvas } from './measure'
 import { scopedTidy } from './tidy'
@@ -513,10 +514,15 @@ export function makeHelpers(editor) {
 		const pageId = editor.getCurrentPageId()
 		const tgGroup = new Map(tg.groups.map((g) => [g.key, g]))
 		const pageBounds = editor.getCurrentPageBounds()
+		// A node's text, bold where its meta.look says (lib/looks.mjs).
+		const labelOf = (n) => (n.meta?.look?.title === 'bold' || n.meta?.look?.weight === 'bold' ? lookRichText(n.text, n.meta.look) : toRichText(n.text))
 		const styleProps = (st = {}, type) => {
 			const p = {}
 			for (const k of ['color', 'fill', 'dash', 'size']) if (st[k] && (type !== 'text' || k === 'color' || k === 'size')) p[k] = st[k]
 			if (type === 'geo' && st.geo && !['note', 'text'].includes(st.geo)) p.geo = st.geo
+			if (type === 'geo' && st.label) p.labelColor = st.label
+			if (type === 'geo' && st.align) p.align = st.align
+			if (type === 'geo' && st.valign) p.verticalAlign = st.valign
 			return p
 		}
 		const depth = (g) => (g?.parent ? 1 + depth(tgGroup.get(g.parent)) : 0)
@@ -548,7 +554,7 @@ export function makeHelpers(editor) {
 			const parentId = n.group && get(n.group) ? idFor(n.group) : pageId
 			if (existing) {
 				const props = styleProps(n.style, existing.type)
-				if (n.text !== undefined && existing.props.richText) props.richText = toRichText(n.text)
+				if (n.text !== undefined && existing.props.richText) props.richText = labelOf(n)
 				const update = { id: existing.id, type: existing.type, props, meta: { ...existing.meta, ...n.meta, key: n.key } }
 				if (move && n.box) {
 					if ('w' in existing.props) Object.assign(props, { w: n.box.w, h: n.box.h })
@@ -572,7 +578,7 @@ export function makeHelpers(editor) {
 			const id = idFor(n.key)
 			const type = r?.type ?? (n.style?.geo === 'note' ? 'note' : n.style?.geo === 'text' ? 'text' : 'geo')
 			const props = r ? { ...r.props } : { ...(type === 'geo' && { w: b.w, h: b.h, geo: 'rectangle' }), ...(type === 'text' && { w: b.w, autoSize: false }), ...styleProps(n.style, type) }
-			props.richText = toRichText(n.text ?? n.key)
+			props.richText = labelOf({ ...n, text: n.text ?? n.key })
 			if (type === 'geo' && n.box) Object.assign(props, { w: b.w, h: b.h })
 			editor.createShape({ id, type, parentId, ...pagePointToParent(parentId, b), props, meta: { ...n.meta, key: n.key } })
 			out.created.push(n.key)

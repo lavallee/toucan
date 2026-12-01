@@ -28,7 +28,8 @@
 //     graph [--format tg|jsoncanvas|mermaid|dot|excalidraw] [OUT]   export (no tab needed)
 //     import FILE|- [--format F] [--move] [--prune] [--propose] [--label T]   keyed upsert of a graph file into the open canvas
 //                                 (--propose: what it adds arrives dashed, as a proposal)
-//     meta [--title T] [--description D] [--canvas-format story|ideas|system|none]   retitle, describe or set --canvas's format
+//     meta [--title T] [--description D] [--canvas-format story|ideas|system|none] [--palette default|press|admiralty|diagram]
+//                                 retitle, describe, or set --canvas's format or the palette everyone sees it in
 //     meta --profile SOURCE/ID|none   work on --canvas with a named agent: its knowledge, briefing and skills (see profiles)
 //     profiles                    the named agents canvases can work with, from <data>/_profiles/ and toucan-profiles-* sources
 //     profiles add ID --workdir DIR [--name N] [--context FILE,FILE]   an agent of your own, from its folder (starts with its AGENTS.md)
@@ -441,9 +442,10 @@ switch (cmd) {
 		break
 	}
 	case 'meta': {
-		const title = flag('title'), description = flag('description'), canvasFormat = flag('canvas-format'), profile = flag('profile')
+		const title = flag('title'), description = flag('description'), canvasFormat = flag('canvas-format'), profile = flag('profile'), palette = flag('palette')
 		if (profile === true) die('usage: meta --profile SOURCE/ID|none   (see `toucan profiles`)')
-		print(await call(cpath(`/meta`), { method: 'PATCH', body: JSON.stringify({ title, description, ...(canvasFormat && { format: canvasFormat === 'none' ? '' : canvasFormat }), ...(typeof profile === 'string' && { profile: profile === 'none' ? '' : profile }) }) }))
+		if (palette === true) die('usage: meta --palette default|press|admiralty|diagram')
+		print(await call(cpath(`/meta`), { method: 'PATCH', body: JSON.stringify({ title, description, ...(canvasFormat && { format: canvasFormat === 'none' ? '' : canvasFormat }), ...(typeof profile === 'string' && { profile: profile === 'none' ? '' : profile }), ...(typeof palette === 'string' && { palette: palette === 'none' ? '' : palette }) }) }))
 		break
 	}
 	case 'profiles': {
