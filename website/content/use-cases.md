@@ -10,6 +10,20 @@ description: Review a checkout spec, trace an order through a system, compare an
 <script defer src="assets/site-footer.js"></script>
 :::
 
+## Art-direct a photograph for two screen sizes
+
+A feature about drummer Max Roach opens with the band at the Three Deuces. On a small screen, the horn players dominate the picture. The editor places a portrait beside the desktop and phone layouts in Toucan, then moves the crop over Roach at the drums.
+
+::: html
+<figure class="article-breakout case-capture">
+  <link rel="stylesheet" href="assets/use-cases.css">
+  <video data-demo loop muted playsinline preload="none" width="1280" height="800" poster="assets/use-cases/photo-edit.jpg" src="assets/use-cases/photo-edit.mp4" aria-label="Setting a phone crop in Toucan and checking the result in the responsive photo feature"></video><noscript><a href="assets/use-cases/photo-edit.mp4">Play the photo edit</a></noscript>
+  <figcaption>A scripted pointer drag in the live editor. The CLI reads the crop bounds from the canvas, and the resulting image appears in the page below 601 pixels.</figcaption>
+</figure>
+:::
+
+[Open the responsive page](assets/use-cases/three-deuces/index.html) and resize the window. Compare the [uncropped portrait](assets/use-cases/three-deuces/roach.jpg) with the [image served on phones](assets/use-cases/three-deuces/phone.jpg). Both photographs are by William P. Gottlieb, from the Library of Congress. [Ensemble photograph](https://www.loc.gov/item/2023868145/) · [Max Roach portrait](https://www.loc.gov/item/2023868212/).
+
 ## Review a checkout spec before implementation
 
 The proposed checkout treats a missing reply from the bank as a failed payment. The button it offers next could charge a shopper twice. In Toucan, an engineer changes **Payment failed** to **Bank timed out** and asks Codex to review the path. Watch what happens to the retry step.

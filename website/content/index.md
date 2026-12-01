@@ -1,8 +1,8 @@
 ---
 label: Home
 description: Share a canvas with your agents. Draw, review, and revise diagrams together in your browser.
-image: https://lavallee.github.io/toucan/assets/use-cases/checkout-review.jpg
-image_alt: A checkout specification under review in Toucan.
+image: https://lavallee.github.io/toucan/assets/use-cases/photo-edit.jpg
+image_alt: Desktop and phone editions of a photo feature about Max Roach.
 ---
 # Share a canvas with your agents.
 
@@ -21,13 +21,13 @@ image_alt: A checkout specification under review in Toucan.
     <a class="install" href="quickstart.html">Install Toucan <span aria-hidden="true">↗</span></a>
     <p class="platform"><a data-release href="https://github.com/lavallee/toucan/releases/tag/v0.25.1">Toucan v0.25.1</a> · Runs on your machine</p>
   </div>
-  <figure class="opening-film" id="checkout">
-    <video data-demo loop muted playsinline preload="none" width="1280" height="800" poster="assets/use-cases/checkout-review.jpg" aria-label="An engineer and Codex revise a checkout spec after the bank times out" src="assets/use-cases/checkout-review.mp4"></video><noscript><a href="assets/use-cases/checkout-review.mp4">Play demo</a></noscript>
-    <figcaption><strong>Could this checkout charge someone twice?</strong> An engineer changes “Payment failed” to “Bank timed out.” Watch Codex revise what the shopper can do next. <a href="use-cases.html#review-a-checkout-spec-before-implementation">Open the starting spec ↗</a></figcaption>
+  <figure class="opening-film" id="photo-edit">
+    <video data-demo loop muted playsinline preload="none" width="1280" height="800" poster="assets/use-cases/photo-edit.jpg" aria-label="A crop drawn on the Toucan canvas becomes the portrait on the phone edition" src="assets/use-cases/photo-edit.mp4"></video><noscript><a href="assets/use-cases/photo-edit.mp4">Play demo</a></noscript>
+    <figcaption><strong>The band on desktop. Max Roach on the phone.</strong> A photo editor frames the portrait on the canvas. The phone edition uses that exact crop. <a href="assets/use-cases/three-deuces/index.html">Open the responsive page ↗</a></figcaption>
   </figure>
   <div class="walkthrough">
     <nav class="story-nav" aria-label="Demo chapters">
-      <a href="#checkout">Checkout</a><a href="#edit">Co-edit</a><a href="#agents">Parallel agents</a><a href="#chat">In the chat</a><a href="#review">Review</a><a href="#plan">Move a task</a><a href="#history">History</a><a href="#routines">Routines</a><a href="#illustrate">Illustrate</a><a href="#episode">Forging Ahead</a>
+      <a href="#photo-edit">Photo edit</a><a href="#edit">Co-edit</a><a href="#agents">Parallel agents</a><a href="#chat">In the chat</a><a href="#review">Review</a><a href="#plan">Move a task</a><a href="#history">History</a><a href="#routines">Routines</a><a href="#illustrate">Illustrate</a><a href="#episode">Forging Ahead</a>
     </nav>
     <section id="edit" class="spread edit">
       <div class="copy">
