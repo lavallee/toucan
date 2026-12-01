@@ -2,6 +2,7 @@
 //   node scripts/brief-check.mjs
 import assert from 'node:assert/strict'
 import { formatBrief, parseDirect } from '../server/brief.mjs'
+import { paletteGuide } from '../lib/palettes.mjs'
 
 const tg = {
 	groups: [{ key: 'core', label: 'Core', box: { x: 0, y: 0, w: 400.4, h: 200 } }],
@@ -36,4 +37,8 @@ assert.equal(parseDirect('flowchart LR\n  a --> b\n\nAlso make it blue please'),
 assert.equal(parseDirect('here is a sketch:\nflowchart LR\n  a --> b'), null)
 assert.equal(parseDirect('graph theory is neat'), null)
 assert.equal(parseDirect('add a box'), null)
+// An Admiralty canvas tells its agent the palette's rules: categories as tints, magenta only for the hot spot.
+assert.match(paletteGuide('admiralty'), /tinted fills.*violet \(chart magenta\) is the one hot spot/s)
+assert.equal(paletteGuide('default'), null)
+assert.match(formatBrief({ nodes: [], groups: [], edges: [] }, null, [], paletteGuide('admiralty')), /Admiralty palette/)
 console.log('ok  brief')

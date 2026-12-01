@@ -7,7 +7,7 @@
 //
 // The shapes stay geo, arrow, text and note shapes: nothing new in the document, nothing another tldraw can't open.
 
-import { ArrowShapeUtil, GeoShapeUtil, NoteShapeUtil, PathBuilder, TextShapeUtil, defaultShapeUtils, getColorValue, type TLShape, type TLTheme } from 'tldraw'
+import { ArrowShapeUtil, DEFAULT_THEME, GeoShapeUtil, NoteShapeUtil, PathBuilder, TextShapeUtil, defaultShapeUtils, getColorValue, type TLShape, type TLTheme } from 'tldraw'
 import { KitShapeUtil } from './kit-shape'
 import { checkLook, DEFAULT_RADIUS } from '../lib/looks.mjs'
 
@@ -86,7 +86,27 @@ export const lookShapeUtils = [
 	}),
 ]
 
+// tldraw embeds a theme's own font faces only for fonts it doesn't know; for its four (draw, sans, serif, mono) it always
+// embeds its defaults, even when a palette (Admiralty) letters them in other faces. Then an export, a rendition or a
+// thumbnail of an ordinary shape falls back to Arial outside the tab. These embed the palette's faces when it has its own.
+function themedFaces<T extends abstract new (...args: any[]) => any>(Base: T): T {
+	abstract class Themed extends Base {
+		getFontFaces(shape: TLShape) {
+			const own = super.getFontFaces(shape)
+			const font = (shape.props as any).font
+			const theme = this.editor.getCurrentTheme()
+			const themed = font && (theme.fonts as any)[font]
+			if (!own.length || !themed || themed === (DEFAULT_THEME.fonts as any)[font]) return own
+			// A note also asks for tldraw's sans for its author line; keep anything that isn't the shape's own font.
+			return [...(themed.faces ?? []), ...own.filter((f: any) => !String(f.family).startsWith(`tldraw_${font}`))]
+		}
+	}
+	return Themed as unknown as T
+}
+const [ThemedGeo, ThemedArrow, ThemedText, ThemedNote] = lookShapeUtils.map((u) => themedFaces(u as any))
+const themedShapeUtils = [ThemedGeo, ThemedArrow, ThemedText, ThemedNote] as unknown as typeof lookShapeUtils
+
 /** Every shape util a toucan editor uses: tldraw's own, drawn as above, and kit shapes (app/kit-shape.tsx). */
-export const canvasShapeUtils = [...lookShapeUtils, KitShapeUtil]
+export const canvasShapeUtils = [...themedShapeUtils, KitShapeUtil]
 /** What the document's schema is built from (useSync): tldraw's shapes and kits. Kept stable, so the schema is built once. */
 export const schemaShapeUtils = [...defaultShapeUtils, KitShapeUtil]

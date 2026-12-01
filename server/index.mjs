@@ -9,6 +9,7 @@
 // relay runs arbitrary JS in the canvas and the chat drives an agent with a shell, so
 // nothing here is safe to expose unauthenticated, even on a private network.
 
+import { paletteGuide } from '../lib/palettes.mjs'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, rmSync, renameSync, statSync } from 'node:fs'
@@ -1339,8 +1340,8 @@ function routeThread(canvas, thread, ask, mode, handover = false) {
 }
 
 const guideFor = (canvas) => CANVAS_FORMATS[readIndex()[canvas]?.format]?.guide ?? null
-/** What the brief says about how this canvas works: its format, and the plan it shows, if any. */
-const briefGuide = (canvas) => [guideFor(canvas), ...plans.brief(canvas), ...reflexes.brief(canvas)].filter(Boolean).join('\n') || null
+/** What the brief says about how this canvas works: its format, its palette's rules, and the plan it shows, if any. */
+const briefGuide = (canvas) => [guideFor(canvas), paletteGuide(readIndex()[canvas]?.palette), ...plans.brief(canvas), ...reflexes.brief(canvas)].filter(Boolean).join('\n') || null
 
 /** Selection and notes need a person's tab; with none, or a slow one, the brief goes without them. */
 async function chatBrief(canvas) {
