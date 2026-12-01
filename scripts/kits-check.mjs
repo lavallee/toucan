@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createTLSchema, defaultBindingSchemas, defaultShapeSchemas } from '@tldraw/tlschema'
-import { BUILTIN_KITS, checkKit, fieldsOf, kitText, layoutKit } from '../lib/kits.mjs'
+import { BUILTIN_KITS, bakeKit, checkKit, fieldsOf, kitText, layoutKit } from '../lib/kits.mjs'
 import { KIT_SHAPE, kitShapeProps } from '../lib/kit-schema.mjs'
 import { createKits, KitError } from '../server/kits.mjs'
 
@@ -52,6 +52,31 @@ const laid = layoutKit(baked, { w: 200, h: 100, fields: { t: 'hi' } }, measure)
 assert.deepEqual(laid.items[0], { type: 'rect', x: 0, y: 0, w: 200, h: 30, fill: 'black.semi', stroke: 'none', width: 1, radius: 0, dash: undefined })
 assert.ok(laid.items[1].y > 60, 'a part held to the bottom edge sits at the bottom')
 ok('layout: text wraps, the shape grows, empty fields vanish, badges and chips drawn, parts held to edges')
+
+// Baking: what was drawn, made into a template.
+const drawn = [
+	{ type: 'box', box: { x: 0, y: 0, w: 300, h: 140 }, shape: 'rounded', radius: 10, color: 'grey', fill: 'semi', dash: 'solid' },
+	{ type: 'box', box: { x: 0, y: 0, w: 300, h: 40 }, shape: 'rectangle', color: 'violet', fill: 'solid', dash: 'none', text: '{title=Orders API}', label: 'black', size: 15, align: 'start', bold: true },
+	{ type: 'text', box: { x: 12, y: 50, w: 276, h: 20 }, color: 'grey', size: 12, text: '{sub=REST}' },
+	{ type: 'text', box: { x: 12, y: 100, w: 276, h: 28 }, color: 'black', size: 12, text: '{tiles[]=orders|refunds}' },
+	{ type: 'text', box: { x: 250, y: 50, w: 40, h: 20 }, color: 'grey', size: 10, text: 'v2' },
+]
+const { kit: bakedKit, values } = bakeKit(drawn, { id: 'service', w: 300, h: 140 })
+assert.deepEqual(bakedKit.frame, { fill: 'solid', stroke: 'grey.solid', width: 1, radius: 10 }, 'the box as big as the drawing is the frame')
+assert.deepEqual(bakedKit.parts.map((p) => [p.type, p.field ?? p.text]), [['box', undefined], ['text', 'title'], ['text', 'sub'], ['chips', 'tiles'], ['text', 'v2']])
+assert.deepEqual(bakedKit.parts[0].at, { left: 0, right: 0, top: 0, h: 40 }, 'a band across the top stays across the top')
+assert.deepEqual(bakedKit.parts[3].at, { left: 12, right: 12, bottom: 12, h: 28 }, 'what sits low is held to the bottom')
+assert.deepEqual(bakedKit.parts[4].at, { right: 10, w: 40, top: 50, h: 20 }, 'what sits right is held to the right')
+assert.equal(bakedKit.parts[0].fill, 'violet.semi', "a solid fill is its colour's tint, so the kit follows the palette")
+assert.deepEqual(values, { title: 'Orders API', sub: 'REST', tiles: ['orders', 'refunds'] })
+assert.deepEqual(bakedKit.fields.tiles, { kind: 'list', default: ['orders', 'refunds'] })
+const wider = layoutKit(bakedKit, { w: 400, h: 140, fields: values }, measure)
+assert.equal(wider.items[0].w, 400, 'and stretches with the shape')
+const autoBaked = bakeKit([{ type: 'box', box: { x: 0, y: 0, w: 200, h: 80 }, shape: 'rectangle', color: 'blue', fill: 'semi', dash: 'solid', text: 'Hello' }, { type: 'text', box: { x: 10, y: 50, w: 100, h: 20 }, color: 'black', size: 12, text: 'world' }], { id: 'a', w: 200, h: 80 })
+assert.deepEqual(autoBaked.values, { title: 'Hello', sub: 'world' }, 'with no {…} anywhere, every text is a field, in reading order')
+assert.match(bakeKit([{ type: 'text', box: { x: 0, y: 0, w: 10, h: 10 }, text: '{a}' }, { type: 'text', box: { x: 0, y: 20, w: 10, h: 10 }, text: '{a}' }], { id: 'b', w: 10, h: 30 }).message, /both \{a\}/)
+assert.match(bakeKit([], { id: 'c', w: 1, h: 1 }).message, /nothing to bake/)
+ok('bake: the frame, parts held to their edges, fields from {…} or in reading order, colours as palette tokens')
 
 // The server's rooms accept a kit shape, and refuse one that isn't.
 const schema = createTLSchema({ shapes: { ...defaultShapeSchemas, [KIT_SHAPE]: { props: kitShapeProps } }, bindings: defaultBindingSchemas })

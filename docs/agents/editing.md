@@ -95,6 +95,14 @@ one. Save a canvas's own with `toucan kit put ID FILE` (it lands in `files/kits/
 reload`), or one for every canvas with `--shared`. A canvas's own kit wins over a shared one, and either over a built-in one of
 the same id, so a canvas can restyle `panel` for itself. Changing a kit redraws every shape made from it.
 
+**Design a new kit by drawing it**, then bake it. Draw it from ordinary shapes, using looks for the finish: a `rounded` body, a band
+across the top, text where the content goes. Write what changes from shape to shape as a field: `{title}` or `{title=Orders API}` is
+text, `{tiles[]=orders|refunds}` a list drawn as chips. Then `toucan kit bake service` (the selection, or `--keys a,b,c`) saves the
+template to `files/kits/service.json` and swaps the drawing for one `service` shape; `--keep` leaves the drawing. The box as big as
+the drawing is the frame; every other part is held to the edges nearest it, and stretches if it spans the shape, so the kit
+resizes sensibly. Colours become palette tokens. Text with no `{…}` anywhere becomes fields in reading order (`title`, `sub`,
+`text3`…). Look at the result with a screenshot, adjust the JSON if a part should sit differently, and `toucan kit reload`.
+
 ## Templates and layout: don't place boxes by hand
 
 Most diagrams are a known shape, and a canvas *has* diagrams rather than *being* one. `toucan templates` lists two sorts, each a realistic
