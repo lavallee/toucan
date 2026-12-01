@@ -9,6 +9,8 @@ import ELK from 'elkjs/lib/elk.bundled.js'
 import { Box as tl_Box, createShapeId, createBindingId, toRichText, renderPlaintextFromRichText, fitFrameToContent, GeoShapeGeoStyle, DefaultColorStyle, DefaultFillStyle, DefaultDashStyle, DefaultSizeStyle } from 'tldraw'
 import { fromTldraw, layoutMissing } from '../lib/tg.mjs'
 import { lookRichText } from '../lib/looks.mjs'
+import { kitText } from '../lib/kits.mjs'
+import { kitsAtom } from './kits'
 import { pulse as glow } from './pulses'
 import { FIXES, measureCanvas } from './measure'
 import { scopedTidy } from './tidy'
@@ -30,9 +32,13 @@ function checkStyle(what, style) {
 
 export function makeHelpers(editor) {
 	const idFor = (key) => createShapeId(key.replace(/[^\w.:-]/g, '_'))
+	/** After React has drawn the page again: two frames, the second once the first's changes are on screen. */
+	const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
 	const get = (key) => editor.getShape(idFor(key))
 
 	function text(shape) {
+		// A kit shape says what its fields say (lib/kits.mjs), title first.
+		if (shape?.type === 'kit') return kitText(kitsAtom.get()[shape.props.kit], shape.props.fields ?? {})
 		return shape?.props?.richText ? renderPlaintextFromRichText(editor, shape.props.richText) : shape?.props?.name ?? ''
 	}
 
@@ -488,6 +494,14 @@ export function makeHelpers(editor) {
 		// A graph may leave out what it has none of.
 		tg = { ...tg, groups: tg?.groups ?? [], nodes: tg?.nodes ?? [], edges: tg?.edges ?? [] }
 		tg = await layoutMissing(tg, { existing: graph(), elk, direction })
+		// A node drawn from a kit (lib/kits.mjs), or one that no longer is: a shape can't change type, so it's drawn again. Its
+		// id comes from its key, so the old one goes first, and the new one only once the page has let go of it: the same id
+		// with another type under it would trip React's drawing of that shape.
+		const retyped = tg.nodes.map((n) => [n, get(n.key)]).filter(([n, s]) => s && (plan || !scene.skipPlan(s.id)) && (s.type === 'kit') !== !!n.kit).map(([, s]) => s.id)
+		if (retyped.length) {
+			editor.deleteShapes(retyped)
+			await nextFrame()
+		}
 		// `history: 'ignore'` (a plan's sync): the edit isn't a step in this tab's undo, so Cmd-Z never undoes what upstream said.
 		if (!history) return upsertGraph(tg, { move, prune, asProposal, plan })
 		let result
@@ -549,9 +563,28 @@ export function makeHelpers(editor) {
 		}
 
 		for (const n of tg.nodes) {
-			const existing = get(n.key)
+			let existing = get(n.key)
+			// Still the other type (applyGraph clears these first; a plan's sync may not have): drawn again.
+			if (existing && !keeps(existing) && (existing.type === 'kit') !== !!n.kit) {
+				editor.deleteShapes([existing.id])
+				existing = undefined
+			}
 			if (keeps(existing)) continue
 			const parentId = n.group && get(n.group) ? idFor(n.group) : pageId
+			if (n.kit) {
+				const b = n.box ?? { x: 0, y: 0, w: 300, h: 80 }
+				const props = { kit: n.kit.id, tone: n.kit.tone ?? 'default', fields: n.kit.fields ?? {} }
+				if (existing) {
+					editor.updateShape({ id: existing.id, type: 'kit', props: { ...props, ...(move && n.box && { w: b.w, h: b.h }) }, meta: { ...existing.meta, ...n.meta, key: n.key } })
+					if (n.group !== undefined && existing.parentId !== parentId) editor.reparentShapes([existing.id], parentId)
+					if (move && n.box) editor.updateShape({ id: existing.id, type: 'kit', ...pagePointToParent(parentId, b) })
+					out.updated++
+				} else {
+					editor.createShape({ id: idFor(n.key), type: 'kit', parentId, ...pagePointToParent(parentId, b), props: { ...props, w: b.w, h: b.h }, meta: { ...n.meta, key: n.key } })
+					out.created.push(n.key)
+				}
+				continue
+			}
 			if (existing) {
 				const props = styleProps(n.style, existing.type)
 				if (n.text !== undefined && existing.props.richText) props.richText = labelOf(n)
@@ -591,8 +624,16 @@ export function makeHelpers(editor) {
 				continue
 			}
 			const key = `edge:${e.from}->${e.to}`
-			const existing = get(key)
+			let existing = get(key)
 			if (keeps(existing)) continue
+			// An arrow that lost an end (its box was drawn again, as another type): drawn again too, bound to both.
+			if (existing) {
+				const ends = Object.fromEntries(editor.getBindingsFromShape(existing, 'arrow').map((b) => [b.props.terminal, b.toId]))
+				if (ends.start !== get(e.from).id || ends.end !== get(e.to).id) {
+					editor.deleteShapes([existing.id])
+					existing = undefined
+				}
+			}
 			const st = e.style ?? {}
 			if (existing) {
 				const props = { ...styleProps(st, 'arrow'), ...(e.label !== undefined && { richText: toRichText(e.label ?? '') }) }

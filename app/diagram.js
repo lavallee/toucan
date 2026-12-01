@@ -70,13 +70,22 @@ export function tldrawDiagrams(editor, toucan, { call, canvas }) {
 			editor.markHistoryStoppingPoint(`diagram ${p.name}`)
 			let out
 			if (p.mode === 'exact') {
+				const drawn = editor.getCurrentPageShapes().filter((s) => s.meta?.diagram?.name === p.name && s.type !== 'image' && s.type !== 'arrow' && s.type !== 'frame')
+				if (drawn.length) {
+					editor.deleteShapes(drawn.map((s) => s.id))
+					await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+				}
 				out = placePictures(p.pictures ?? [])
 				// Native shapes left from before, and arrows between pictures, are the old drawing's.
 				const stale = editor.getCurrentPageShapes().filter((s) => s.meta?.diagram?.name === p.name && s.type !== 'image')
 				if (stale.length) editor.deleteShapes(stale.map((s) => s.id))
 			} else {
 				const pictures = editor.getCurrentPageShapes().filter((s) => s.meta?.diagram?.name === p.name && s.type === 'image')
-				if (pictures.length) editor.deleteShapes(pictures.map((s) => s.id))
+				if (pictures.length) {
+					editor.deleteShapes(pictures.map((s) => s.id))
+					// Their ids are the new shapes' (both come from the piece's key): let the page drop them first.
+					await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+				}
 				out = await toucan.applyGraph(p.tg, { move: true })
 				// A link that went from the layout: its arrow, which applyGraph keys by its ends.
 				const live = new Set((p.tg?.edges ?? []).map((e) => e.meta?.diagram?.piece))
@@ -105,7 +114,8 @@ export function tldrawDiagrams(editor, toucan, { call, canvas }) {
 			const piece = s.meta.diagram.piece
 			const row = {}
 			if (s.type !== 'arrow') row.box = round(editor.getShapePageBounds(s))
-			if (s.type !== 'image' && s.type !== 'frame') row.text = text(s)
+			if (s.type === 'kit') row.fields = { title: s.props.fields?.title ?? '', sub: s.props.fields?.sub ?? '' }
+			else if (s.type !== 'image' && s.type !== 'frame') row.text = text(s)
 			pieces[piece] = row
 		}
 		// Arrows a person drew from one of the diagram's panels to another.

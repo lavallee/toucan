@@ -18,8 +18,10 @@ import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
 import { WebSocketServer } from 'ws'
 import { TLSocketRoom } from '@tldraw/sync-core'
-import { GeoShapeGeoStyle } from '@tldraw/tlschema'
+import { GeoShapeGeoStyle, createTLSchema, defaultBindingSchemas, defaultShapeSchemas } from '@tldraw/tlschema'
 import { EXTRA_GEO } from '../lib/looks.mjs'
+import { KIT_SHAPE, kitShapeProps } from '../lib/kit-schema.mjs'
+import { createKits, KitError } from './kits.mjs'
 import { CodexChat } from './codex.mjs'
 import { createActivity, tldrawRows, excalidrawRows, describe as describeActivity, format as formatActivity } from './activity.mjs'
 import { createHeadless } from './headless.mjs'
@@ -164,8 +166,10 @@ function run(canvas, code, timeoutMs = 30000, label, agent, internal = false, re
 
 // ---- sync rooms (one authoritative document per canvas) ---------------------------
 const rooms = new Map() // canvas -> { room, timer }
-// Toucan's own geo types (lib/looks.mjs): known to the schema every room checks shapes against, as in the app.
+// Toucan's own geo types (lib/looks.mjs) and kit shapes (lib/kits.mjs): known to the schema every room checks shapes against,
+// as they are in the app. Built once the geo values are in, so the geo style it holds knows them.
 GeoShapeGeoStyle.addValues(...EXTRA_GEO)
+const schema = createTLSchema({ shapes: { ...defaultShapeSchemas, [KIT_SHAPE]: { props: kitShapeProps } }, bindings: defaultBindingSchemas })
 
 function getRoom(canvas) {
 	if (rooms.has(canvas)) return rooms.get(canvas).room
@@ -178,6 +182,7 @@ function getRoom(canvas) {
 	const persist = () => writeFileSync(docPath(canvas), JSON.stringify({ room: entry.room.getCurrentSnapshot() }))
 	entry.persist = persist
 	entry.room = new TLSocketRoom({
+		schema,
 		initialSnapshot,
 		onDataChange: () => {
 			entry.changed = Date.now()
@@ -927,6 +932,23 @@ const server = createServer(async (req, res) => {
 			if (action === 'restore' && req.method === 'POST') return json(res, 200, restoreVersion(canvas, version))
 			return json(res, 405, { error: 'method' })
 		}
+		// Kits (server/kits.mjs): templates kit shapes are drawn from. `?shared=1` puts or removes one for every canvas.
+		if (sub === 'kits') {
+			if (!canvasNames().includes(canvas)) return json(res, 404, { error: `no canvas ${canvas}` })
+			const shared = url.searchParams.get('shared') === '1'
+			try {
+				if (!subName && req.method === 'GET') return json(res, 200, { kits: kits.list(canvas) })
+				if (!subName && req.method === 'POST') return json(res, 200, kits.reload(canvas))
+				if (subName && req.method === 'GET') return json(res, 200, kits.get(canvas, subName))
+				if (subName && req.method === 'PUT') return json(res, 200, kits.put(canvas, subName, JSON.parse(await body(req) || '{}'), { shared }))
+				if (subName && req.method === 'DELETE') return json(res, 200, kits.remove(canvas, subName, { shared }))
+			} catch (e) {
+				if (e instanceof KitError) return json(res, e.status, { error: e.message })
+				if (e instanceof SyntaxError) return json(res, 400, { error: `not JSON: ${e.message}` })
+				throw e
+			}
+			return json(res, 405, { error: 'method' })
+		}
 		// Diagrams laid out by a diagram engine (server/diagrams.mjs, lib/diagram.mjs). The answers carry `place`, which the
 		// caller puts on the canvas with toucan.diagram.place: the server never draws into a tab on its own.
 		if (sub === 'diagrams') {
@@ -1151,6 +1173,7 @@ if (typeof args['plugin-path'] === 'string') process.env.TOUCAN_PLUGIN_PATH = ar
 const plugins = createPlugins({ data: CANVASES, exclude: [ROOT], pluginPath: typeof args['plugin-path'] === 'string' ? args['plugin-path'] : process.env.TOUCAN_PLUGIN_PATH ?? '' })
 const planSources = createSources({ plugins, roots: (canvas) => refs.rootsOf(canvas, { filesDir }) })
 const diagrams = createDiagrams({ data: CANVASES, filesDir, plugins, engineOf })
+const kits = createKits({ data: CANVASES, filesDir, broadcast: (canvas, msg) => broadcast(canvas, msg), canvasNames: () => canvasNames() })
 const personTabs = (canvas) => (tabs.get(canvas) ?? []).filter((w) => !w.headless && w.readyState === 1)
 /** Every page of the canvas as one graph: a plan's views may be on any of them. */
 function planGraph(canvas) {

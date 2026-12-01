@@ -7,6 +7,7 @@ import { wsUrl, canvasName, token, headless } from './net'
 import { getThreads, setThreads, myName } from './threads-store'
 import { setFormatId } from './formats'
 import { setCanvasPalette } from './theme'
+import { loadKits } from './kits'
 import { setPlan } from './plan-store'
 import { setReflexes } from './reflexes-store'
 import { openReference } from './references-store'
@@ -62,6 +63,7 @@ export function connectRelay(scope: Scope, setStatus: (s: string) => void) {
 			if (msg.type === 'threads') return setThreads(msg.threads)
 			if (msg.type === 'format') return setFormatId(msg.format)
 			if (msg.type === 'palette') return setCanvasPalette(msg.palette)
+			if (msg.type === 'kits') return loadKits()
 			if (msg.type === 'plan') return setPlan(msg.plan)
 			if (msg.type === 'reflexes') return setReflexes(msg.reflexes)
 			// An agent ran `toucan show`: open it for people to read.

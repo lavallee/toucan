@@ -8,12 +8,12 @@
 //   toucan-diagram-NAME layout < {"spec", "pictures"}   -> {"diagram": 1, "title", "description", "problems", "pieces"}
 //   toucan-diagram-NAME edit   < {"spec", "edits"}      -> {"spec", "applied", "skipped"}
 //
-// House styles come from, in order: the built-in `house`; a file in the canvas's files, `files/PATH`; one saved in
+// House styles come from, in order: the built-in `house` and `panels` (kit panels); a file in the canvas's files, `files/PATH`; one saved in
 // `<data>/_styles/NAME.json`; or a `toucan-style-NAME` plugin, which answers `get` with the style. Never a path on disk.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, resolve, sep } from 'node:path'
-import { HOUSE, MODES, NAME, checkHouseStyle, editsFrom, placement } from '../lib/diagram.mjs'
+import { BUILTIN_STYLES, HOUSE, MODES, NAME, checkHouseStyle, editsFrom, placement } from '../lib/diagram.mjs'
 
 export class DiagramError extends Error {
 	constructor(status, message) {
@@ -61,6 +61,7 @@ export function createDiagrams({ data, filesDir, plugins, engineOf = () => 'tldr
 
 	async function houseStyle(canvas, ref) {
 		if (!ref || ref === 'house') return HOUSE
+		if (BUILTIN_STYLES[ref]) return BUILTIN_STYLES[ref]
 		let style
 		// Never a path on disk: whoever reaches the server could have it read any file that parses as JSON.
 		if (isAbsolute(ref) || ref.includes('/') && !ref.startsWith('files/')) throw bad(`style: house, files/PATH, or a name (${join(data, '_styles')}, or a toucan-style-NAME plugin)`)

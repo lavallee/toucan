@@ -77,6 +77,9 @@
 //                                 a house style: house, files/PATH, a saved name or a toucan-style-* plugin). The spec is kept in
 //                                 files/diagrams/N.json; a person's drags, retitles and arrows go back into it by themselves
 //     diagram redraw NAME | set NAME [--mode M] [--style S] [--engine E] [--at X,Y] | sync NAME | release NAME
+//     kit [list] | show ID        kits: templates for kit shapes (built-in panel and card, the canvas's own, shared ones)
+//     kit use ID [--key K] [--at X,Y] [--w W] [--tone T] [--fields JSON] [--set NAME=VALUE ...]   put a kit shape on --canvas
+//     kit put ID FILE|- [--shared] | remove ID [--shared] | reload   save a kit (the canvas's, or every canvas's), or re-read files
 //     sources                     where plans can come from: the built-in file source, and toucan-source-* adapters with what each lists
 //     plan                        the plan --canvas shows: source, state, views, problems
 //     plan bind SOURCE REF [--views board,gantt] [--copy] | unbind | sync | dismiss
@@ -136,7 +139,7 @@ function die(msg) {
 }
 
 // Needs a server to talk to, and starts one if there's none.
-const BUILTIN = ['url', 'canvases', 'summary', 'exec', 'screenshot', 'script', 'new', 'meta', 'graph', 'import', 'archive', 'notes', 'selection', 'proposals', 'log', 'versions', 'routine', 'threads', 'files', 'templates', 'draw', 'init', 'open', 'say', 'references', 'show', 'profiles', 'profile', 'add', 'animate', 'export', 'describe', 'plan', 'sources', 'plugins', 'reflexes', 'review', 'rendition', 'reload', 'diagram']
+const BUILTIN = ['url', 'canvases', 'summary', 'exec', 'screenshot', 'script', 'new', 'meta', 'graph', 'import', 'archive', 'notes', 'selection', 'proposals', 'log', 'versions', 'routine', 'threads', 'files', 'templates', 'draw', 'init', 'open', 'say', 'references', 'show', 'profiles', 'profile', 'add', 'animate', 'export', 'describe', 'plan', 'sources', 'plugins', 'reflexes', 'review', 'rendition', 'reload', 'diagram', 'kit']
 // Works without one, or manages it.
 const LOCAL = ['setup', 'doctor', 'agents', 'mcp', 'guide', 'status', 'start', 'stop', 'restart', 'update', 'version', '--version', '-v', 'help', '--help', '-h']
 let client
@@ -735,6 +738,61 @@ switch (cmd) {
 		} else if (sub === 'release') {
 			if (!arg) die(usage)
 			print(await call(dpath(arg), { method: 'DELETE' }))
+		} else die(usage)
+		break
+	}
+	case 'kit': {
+		// Kits (server/kits.mjs, lib/kits.mjs): one shape type, `kit`, drawn from a template in the canvas palette.
+		const [, sub = 'list', id, file] = argv
+		const shared = !!flag('shared')
+		const kpath = (k) => cpath(`/kits${k ? `/${encodeURIComponent(k)}` : ''}${shared ? '?shared=1' : ''}`)
+		const usage = 'usage: kit [list] | show ID | use ID [--key K] [--at X,Y] [--w W] [--tone T] [--fields JSON] [--set NAME=VALUE ...] | put ID FILE|- [--shared] | remove ID [--shared] | reload'
+		if (sub === 'list') print((await call(kpath())).kits.map(({ id, source, kit, problem }) => ({ id, source, ...(kit && { title: kit.title, description: kit.description, fields: Object.keys(kit.fields ?? {}), tones: Object.keys(kit.tones ?? {}) }), ...(problem && { problem }) })))
+		else if (sub === 'show') print(await call(kpath(id ?? die(usage))))
+		else if (sub === 'reload') print(await call(kpath(), { method: 'POST' }))
+		else if (sub === 'remove') print(await call(kpath(id ?? die(usage)), { method: 'DELETE' }))
+		else if (sub === 'put') {
+			if (!id || !file) die(usage)
+			let kit
+			try {
+				kit = JSON.parse(readFileSync(file === '-' ? 0 : file, 'utf8'))
+			} catch (e) {
+				die(`${file}: ${e.message}`)
+			}
+			print(await call(kpath(id), { method: 'PUT', body: JSON.stringify(kit) }))
+		} else if (sub === 'use') {
+			if (!id) die(usage)
+			const { kit } = await call(kpath(id))
+			let fields = {}
+			const given = flag('fields')
+			if (typeof given === 'string') {
+				try {
+					fields = JSON.parse(given)
+				} catch (e) {
+					die(`--fields: ${e.message}`)
+				}
+			}
+			// --set may come more than once: title=Orders, tiles=a|b|c (a list field splits on |).
+			for (let i = 0; i < argv.length; i++) {
+				if (argv[i] !== '--set') continue
+				const pair = argv[i + 1] ?? die('--set NAME=VALUE')
+				const eq = pair.indexOf('=')
+				if (eq < 1) die(`--set ${pair}: NAME=VALUE`)
+				const name = pair.slice(0, eq), value = pair.slice(eq + 1)
+				if (!kit.fields?.[name]) die(`--set ${name}: ${id} has fields ${Object.keys(kit.fields ?? {}).join(', ')}`)
+				fields[name] = kit.fields[name].kind === 'list' ? value.split('|') : value
+			}
+			const at = flag('at'), w = flag('w'), tone = flag('tone'), keyFlag = flag('key')
+			let box
+			if (typeof at === 'string') {
+				const [x, y] = at.split(',').map(Number)
+				if (!Number.isFinite(x) || !Number.isFinite(y)) die('--at X,Y')
+				box = { x, y }
+			} else box = await exec('const g = toucan.graph(); const bs = [...g.nodes, ...g.groups].map((n) => n.box).filter(Boolean); return bs.length ? { x: Math.max(...bs.map((b) => b.x + b.w)) + 80, y: Math.min(...bs.map((b) => b.y)) } : { x: 0, y: 0 }', undefined, undefined, 'finding room')
+			if (tone !== undefined && (typeof tone !== 'string' || !(tone in (kit.tones ?? { default: 1 })))) die(`--tone: one of ${Object.keys(kit.tones ?? {}).join(', ') || 'default'}`)
+			const key = typeof keyFlag === 'string' ? keyFlag : `${id}:${Date.now().toString(36)}`
+			const node = { key, kit: { id, tone: typeof tone === 'string' ? tone : 'default', fields }, box: { x: Math.round(box.x), y: Math.round(box.y), w: Number(w) || kit.w || 300, h: kit.h ?? 60 } }
+			print(await exec(`return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [] })}, { move: true })`, undefined, `kit use ${id}`, `adding a ${kit.title ?? id}`))
 		} else die(usage)
 		break
 	}

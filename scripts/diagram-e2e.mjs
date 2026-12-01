@@ -122,6 +122,18 @@ try {
 	await until('the drawn arrow to be the diagram\'s', async () => (await arrows()).join() === 'link:api->db,link:jobs->db,link:web->api').catch(async (e) => assert.fail(`${e.message}: ${await arrows()}`))
 	if (shots) await page.screenshot({ path: join(shots, '4-native-edited.png') })
 
+	// Kit panels (`--style panels`): the same diagram as open-diagram's panels, still edited by hand.
+	const kitted = await cli('diagram', 'set', 'checkout', '--style', 'panels')
+	assert.equal(kitted.style, 'panels')
+	const kinds = await page.evaluate(() => [...new Set((window).editor.getCurrentPageShapes().filter((s) => s.meta?.diagram?.kind === 'panel').map((s) => s.type))])
+	assert.deepEqual(kinds, ['kit'], `panels are kit shapes: ${kinds}`)
+	if (shots) await page.screenshot({ path: join(shots, '5-kit-panels.png') })
+	await page.evaluate(() => {
+		const s = (window).toucan.get('diagram:checkout:panel:web')
+		;(window).editor.updateShape({ id: s.id, type: 'kit', props: { fields: { ...s.props.fields, title: 'Storefront' } } })
+	})
+	await until("the kit panel's new title to reach the spec", () => readSpec().columns.flat().find((p) => p.id === 'web')?.title === 'Storefront')
+
 	// An edit to the spec file shows on `redraw`; release leaves the shapes.
 	const s = readSpec()
 	s.columns.at(-1).push({ id: 'cache', title: 'Cache' })

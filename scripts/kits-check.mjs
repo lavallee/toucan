@@ -1,0 +1,87 @@
+// Kits (lib/kits.mjs, server/kits.mjs) without a browser: templates are checked, laid out with wrapping and growing, and
+// kept per canvas or shared, a canvas's own winning; and a kit shape's record is one the server's schema accepts.
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createTLSchema, defaultBindingSchemas, defaultShapeSchemas } from '@tldraw/tlschema'
+import { BUILTIN_KITS, checkKit, fieldsOf, kitText, layoutKit } from '../lib/kits.mjs'
+import { KIT_SHAPE, kitShapeProps } from '../lib/kit-schema.mjs'
+import { createKits, KitError } from '../server/kits.mjs'
+
+const ok = (m) => console.log(`ok  ${m}`)
+// Words of 7px a letter at 12px, wrapped greedily: enough to check the layout's arithmetic.
+const measure = (t, { size, width }) => {
+	const W = (s) => (s.length * 7 * size) / 12
+	const out = []
+	let cur = ''
+	for (const word of t.split(' ')) {
+		const next = cur ? `${cur} ${word}` : word
+		if (W(next) > width && cur) out.push({ text: cur, w: W(cur) }), (cur = word)
+		else cur = next
+	}
+	out.push({ text: cur, w: W(cur) })
+	return out
+}
+
+for (const kit of Object.values(BUILTIN_KITS)) assert.ok(!(checkKit(kit) instanceof Error), `${kit.id}: ${checkKit(kit).message}`)
+assert.match(checkKit({ id: 'Bad' }).message, /id: lower case/)
+assert.match(checkKit({ id: 'x', fields: { a: { kind: 'text' } }, rows: [{ type: 'text', field: 'b' }] }).message, /rows\[0\]\.field: "b" isn't one of the kit's fields/)
+assert.match(checkKit({ id: 'x', rows: [] }).message, /draws something/)
+assert.match(checkKit({ id: 'x', fields: { t: {} }, rows: [{ type: 'band', rows: [{ type: 'wiggle' }] }] }).message, /rows\[0\]\.rows\[0\]\.type/)
+assert.match(checkKit({ id: 'x', fields: { t: {} }, parts: [{ type: 'box' }] }).message, /parts\[0\]\.at/)
+ok('templates: the built-in kits are sound, and a bad one is refused by what is wrong')
+
+const panel = BUILTIN_KITS.panel
+const short = layoutKit(panel, { w: 300, tone: 'accent', fields: fieldsOf(panel, { title: 'API', step: '2', tiles: ['a', 'b'] }) }, measure)
+const long = layoutKit(panel, { w: 300, tone: 'accent', fields: fieldsOf(panel, { title: 'API', sub: 'one two three four five six seven eight nine ten eleven twelve thirteen', tiles: ['alpha beta', 'gamma delta', 'epsilon zeta', 'eta theta', 'iota kappa'] }) }, measure)
+assert.ok(long.h > short.h, 'a longer subtitle and more tiles make a taller panel')
+assert.equal(layoutKit(panel, { w: 300, h: 500, fields: { title: 'x' } }, measure).h, 500, 'a shape taller than its content keeps its height')
+const badge = short.items.find((i) => i.type === 'text' && i.lines[0].text === '2')
+assert.ok(badge && badge.color === 'tone.badgeText', 'the step badge is drawn, in the tone\'s colours')
+const tiles = short.items.filter((i) => i.type === 'text' && ['a', 'b'].includes(i.lines[0].text))
+assert.equal(tiles.length, 2)
+assert.ok(!short.items.some((i) => i.type === 'text' && i.lines[0].text === ''), 'an empty field draws nothing')
+const wrapped = layoutKit(BUILTIN_KITS.card, { w: 200, fields: { title: 'T', body: 'a b c d e f g h i j k l m n o p q r s t u v w x y z' } }, measure).items.find((i) => i.lines?.length > 1)
+assert.ok(wrapped.lines.every((l) => l.w <= 200 - 32), 'body text wraps inside the padding')
+assert.deepEqual(fieldsOf(panel, { tiles: 'a\nb', step: 3 }), { title: 'Title', tiles: ['a', 'b'], step: '3' }, 'defaults filled, lists split, text as text')
+assert.equal(kitText(panel, { title: 'API', sub: 'REST', tiles: ['a', 'b'] }), 'API\nREST\na · b')
+// A baked kit's parts sit against its edges and grow with it.
+const baked = checkKit({ id: 'b', h: 100, fields: { t: { kind: 'text' } }, parts: [{ type: 'box', at: { left: 0, right: 0, top: 0, h: 30 }, fill: 'black.semi' }, { type: 'text', field: 't', at: { left: 10, right: 10, bottom: 0, h: 40 } }] })
+const laid = layoutKit(baked, { w: 200, h: 100, fields: { t: 'hi' } }, measure)
+assert.deepEqual(laid.items[0], { type: 'rect', x: 0, y: 0, w: 200, h: 30, fill: 'black.semi', stroke: 'none', width: 1, radius: 0, dash: undefined })
+assert.ok(laid.items[1].y > 60, 'a part held to the bottom edge sits at the bottom')
+ok('layout: text wraps, the shape grows, empty fields vanish, badges and chips drawn, parts held to edges')
+
+// The server's rooms accept a kit shape, and refuse one that isn't.
+const schema = createTLSchema({ shapes: { ...defaultShapeSchemas, [KIT_SHAPE]: { props: kitShapeProps } }, bindings: defaultBindingSchemas })
+const shape = { id: 'shape:k', typeName: 'shape', type: 'kit', x: 0, y: 0, rotation: 0, index: 'a1', parentId: 'page:page', isLocked: false, opacity: 1, meta: {}, props: { w: 300, h: 80, kit: 'panel', tone: 'accent', fields: { title: 'API', tiles: ['a'] } } }
+assert.doesNotThrow(() => schema.types.shape.validate(shape))
+assert.throws(() => schema.types.shape.validate({ ...shape, props: { ...shape.props, w: 0 } }))
+ok('schema: a kit shape is a valid record')
+
+const tmp = mkdtempSync(join(tmpdir(), 'toucan-kits-'))
+try {
+	const told = []
+	const kits = createKits({ data: tmp, filesDir: (c) => join(tmp, `${c}.files`), broadcast: (c, m) => told.push([c, m.type]), canvasNames: () => ['a', 'b'] })
+	assert.deepEqual(kits.list('a').map((k) => [k.id, k.source]), [['panel', 'built-in'], ['card', 'built-in']])
+	const mine = { id: 'note', fields: { text: { kind: 'text' } }, rows: [{ type: 'text', field: 'text' }] }
+	assert.equal(kits.put('a', 'note', mine).file, 'files/kits/note.json')
+	assert.deepEqual(told, [['a', 'kits']], "a canvas's own kit is news to its tabs")
+	assert.deepEqual(kits.list('b').map((k) => k.id), ['panel', 'card'], "and only that canvas's")
+	kits.put('a', 'card', { ...BUILTIN_KITS.card, frame: { ...BUILTIN_KITS.card.frame, radius: 0 } }, { shared: true })
+	assert.deepEqual(told.slice(1), [['a', 'kits'], ['b', 'kits']], 'a shared kit tells every canvas')
+	assert.equal(kits.get('b', 'card').source, 'shared', 'a shared kit wins over a built-in one')
+	kits.put('a', 'card', BUILTIN_KITS.card)
+	assert.equal(kits.get('a', 'card').source, 'canvas', "and a canvas's own over a shared one")
+	writeFileSync(join(tmp, 'a.files/kits/broken.json'), '{ nope')
+	assert.match(kits.list('a').find((k) => k.id === 'broken').problem, /not JSON/)
+	assert.throws(() => kits.put('a', 'x', { id: 'y', rows: [{ type: 'text', text: 'a' }] }), (e) => e instanceof KitError && /id: "y" but saved as "x"/.test(e.message))
+	assert.throws(() => kits.remove('a', 'panel'), /built in; there's nothing to remove/)
+	kits.remove('a', 'note')
+	assert.ok(!kits.list('a').some((k) => k.id === 'note'))
+	assert.equal(JSON.parse(readFileSync(join(tmp, '_kits/card.json'), 'utf8')).frame.radius, 0)
+	ok("kits: a canvas's own, shared, built in; the nearest wins; saved checked; tabs told")
+} finally {
+	rmSync(tmp, { recursive: true, force: true })
+}
