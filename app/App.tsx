@@ -19,6 +19,7 @@ import { myName, startComment } from './threads-store'
 import { canvasThemes } from './canvas-palettes'
 import { canvasShapeUtils, schemaShapeUtils } from './looks'
 import { loadKits } from './kits'
+import { bakeTools } from './bake.js'
 import { getAppearance, setTheme, useAppearance, type Theme } from './theme'
 import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
 import geistItalic from '@fontsource-variable/geist/files/geist-latin-wght-italic.woff2?url'
@@ -134,6 +135,8 @@ export function App({ licenseKey }: { licenseKey?: string }) {
 		// Diagrams an engine lays out (app/diagram.js): placed and read here, and a person's gesture on one syncs it. The headless
 		// page places and reads for agents but doesn't watch: nobody gestures there.
 		;(toucan as any).diagram = tldrawDiagrams(editor, toucan, { call: api, canvas: canvasName })
+		// Kits made from shapes drawn here (app/bake.js): `toucan kit bake`.
+		;(toucan as any).kitTools = bakeTools(editor, toucan)
 		const stopDiagrams = headless ? () => {} : (toucan as any).diagram.watch()
 		// A hidden copy of the canvas, for trying a reflex without touching the real one (app/sandbox.tsx).
 		;(toucan as any)._copy = makeCopy(editor, makeHelpers, assetUrls, licenseKey)

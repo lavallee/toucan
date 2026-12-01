@@ -54,6 +54,7 @@
     "test:reflexes": "node scripts/reflexes-e2e.mjs",
     "test:renditions": "node scripts/renditions-e2e.mjs",
     "test:diagram-engines": "node scripts/diagram-e2e.mjs",
+    "test:kits": "node scripts/kits-e2e.mjs",
     "test:mcp-app": "node scripts/mcp-app-demo.mjs",
     "check": "node scripts/check-repo.mjs",
     "docs:version": "node scripts/docs-version.mjs --write",

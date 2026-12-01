@@ -80,6 +80,8 @@
 //     kit [list] | show ID        kits: templates for kit shapes (built-in panel and card, the canvas's own, shared ones)
 //     kit use ID [--key K] [--at X,Y] [--w W] [--tone T] [--fields JSON] [--set NAME=VALUE ...]   put a kit shape on --canvas
 //     kit put ID FILE|- [--shared] | remove ID [--shared] | reload   save a kit (the canvas's, or every canvas's), or re-read files
+//     kit bake ID [--keys a,b] [--title T] [--key K] [--keep] [--shared]   make a kit from shapes drawn on --canvas (the selection,
+//                                 or --keys): {name} / {name=default} text is a field, {name[]=a|b} a list; the drawing becomes one kit shape
 //     sources                     where plans can come from: the built-in file source, and toucan-source-* adapters with what each lists
 //     plan                        the plan --canvas shows: source, state, views, problems
 //     plan bind SOURCE REF [--views board,gantt] [--copy] | unbind | sync | dismiss
@@ -746,11 +748,27 @@ switch (cmd) {
 		const [, sub = 'list', id, file] = argv
 		const shared = !!flag('shared')
 		const kpath = (k) => cpath(`/kits${k ? `/${encodeURIComponent(k)}` : ''}${shared ? '?shared=1' : ''}`)
-		const usage = 'usage: kit [list] | show ID | use ID [--key K] [--at X,Y] [--w W] [--tone T] [--fields JSON] [--set NAME=VALUE ...] | put ID FILE|- [--shared] | remove ID [--shared] | reload'
+		const usage = 'usage: kit [list] | show ID | use ID [--key K] [--at X,Y] [--w W] [--tone T] [--fields JSON] [--set NAME=VALUE ...] | put ID FILE|- [--shared] | remove ID [--shared] | reload | bake ID [--keys a,b] [--title T] [--key K] [--keep] [--shared]'
 		if (sub === 'list') print((await call(kpath())).kits.map(({ id, source, kit, problem }) => ({ id, source, ...(kit && { title: kit.title, description: kit.description, fields: Object.keys(kit.fields ?? {}), tones: Object.keys(kit.tones ?? {}) }), ...(problem && { problem }) })))
 		else if (sub === 'show') print(await call(kpath(id ?? die(usage))))
 		else if (sub === 'reload') print(await call(kpath(), { method: 'POST' }))
 		else if (sub === 'remove') print(await call(kpath(id ?? die(usage)), { method: 'DELETE' }))
+		else if (sub === 'bake') {
+			// Shapes someone drew (app/bake.js reads them, lib/kits.mjs bakes them) become a kit, and then one shape made from it.
+			if (!id) die(usage)
+			const keys = flag('keys'), title = flag('title'), keyFlag = flag('key'), keep = !!flag('keep')
+			for (const [k, v] of [['keys', keys], ['title', title], ['key', keyFlag]]) if (v === true) die(`--${k} needs a value`)
+			const baked = await exec(`return toucan.kitTools.bake(${JSON.stringify({ id, ...(typeof title === 'string' && { title }), ...(typeof keys === 'string' && { keys: keys.split(',') }) })})`, undefined, `kit bake ${id}`, `baking ${id}`)
+			if (baked.error) die(baked.error)
+			const saved = await call(kpath(id), { method: 'PUT', body: JSON.stringify(baked.kit) })
+			const key = typeof keyFlag === 'string' ? keyFlag : `${id}:${Date.now().toString(36)}`
+			const node = { key, kit: { id, tone: 'default', fields: baked.values }, box: baked.box }
+			const placed = await exec(`await toucan.kitTools.load()
+${keep ? '' : `editor.deleteShapes(${JSON.stringify(baked.ids)}).markHistoryStoppingPoint?.()
+await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`}
+return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [] })}, { move: true })`, undefined, `kit bake ${id}`, keep ? `adding a ${id}` : `swapping the drawing for a ${id}`)
+			print({ id, file: saved.file, fields: baked.values, ...(baked.skipped.length && { skipped: baked.skipped }), replaced: keep ? [] : baked.keys, shape: key, placed })
+		}
 		else if (sub === 'put') {
 			if (!id || !file) die(usage)
 			let kit

@@ -139,7 +139,8 @@ function KitEditor({ shape }: { shape: TLKitShape }) {
 		(patch: Partial<KitProps>) => editor.updateShape({ id: shape.id, type: KIT_SHAPE, props: patch } as TLShapePartial),
 		[editor, shape.id],
 	)
-	const fields = shape.props.fields ?? {}
+	// What the shape shows: its own fields, and the kit's defaults where it has none.
+	const fields = fieldsOf(kit, shape.props.fields ?? {}) as Record<string, string | string[]>
 	const tones = Object.keys(kit.tones ?? {})
 	return (
 		<HTMLContainer style={{ pointerEvents: 'all' }}>

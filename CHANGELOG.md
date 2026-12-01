@@ -7,6 +7,10 @@ All notable changes to toucan are recorded here. The format follows
 
 ### Added
 
+- **Bake a design into a kit.** Draw a shape from ordinary boxes and text, writing what varies as `{title}`, `{title=Orders API}`
+  or `{tiles[]=a|b}`, then `toucan kit bake ID`: the drawing becomes a kit template in `files/kits/ID.json` (its frame, parts held to
+  the edges nearest them and stretched where they span, colours as palette tokens) and one kit shape in its place. Agents can design
+  new shapes on the canvas this way; `npm run test:kits` bakes, reuses and edits one in a browser.
 - **Kit shapes.** One new tldraw shape type, `kit`, drawn from a JSON template in the canvas palette: built-in **panel**
   (open-diagram's header band in its tone, step badge, title, subtitle and tiles) and **card** (a bold title over wrapped text that
   grows). Kit shapes take arrows, resize, export to SVG, and open a form for their fields on a double-click. `toucan kit
