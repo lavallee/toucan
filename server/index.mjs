@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
 import { WebSocketServer } from 'ws'
 import { TLSocketRoom } from '@tldraw/sync-core'
+import { GeoShapeGeoStyle } from '@tldraw/tlschema'
+import { EXTRA_GEO } from '../lib/looks.mjs'
 import { CodexChat } from './codex.mjs'
 import { createActivity, tldrawRows, excalidrawRows, describe as describeActivity, format as formatActivity } from './activity.mjs'
 import { createHeadless } from './headless.mjs'
@@ -162,6 +164,9 @@ function run(canvas, code, timeoutMs = 30000, label, agent, internal = false, re
 
 // ---- sync rooms (one authoritative document per canvas) ---------------------------
 const rooms = new Map() // canvas -> { room, timer }
+// Toucan's own geo types (lib/looks.mjs): known to the schema every room checks shapes against, as in the app.
+GeoShapeGeoStyle.addValues(...EXTRA_GEO)
+
 function getRoom(canvas) {
 	if (rooms.has(canvas)) return rooms.get(canvas).room
 	let initialSnapshot
@@ -322,6 +327,9 @@ function graphOf(n, opts) {
 	const snapshot = rooms.has(n) ? rooms.get(n).room.getCurrentSnapshot() : existsSync(docPath(n)) ? JSON.parse(readFileSync(docPath(n), 'utf8')).room : null
 	return fromTldraw((snapshot?.documents ?? []).map((d) => d.state), opts)
 }
+/** Palettes a tldraw canvas can be drawn in (app/canvas-palettes.ts). */
+const CANVAS_PALETTES = ['default', 'press', 'admiralty', 'diagram']
+
 function describe(n, idx) {
 	const engine = engineOf(n)
 	const mtime = (f) => (existsSync(f) ? statSync(f).mtimeMs : 0)
@@ -346,6 +354,7 @@ function describe(n, idx) {
 		scripts: listScripts(n).map((s) => s.name),
 		openThreads: threads.list(CANVASES, n).filter((t) => t.status === 'open').length,
 		format: idx[n]?.format ?? null,
+		palette: idx[n]?.palette ?? null,
 		profile: idx[n]?.profile ? { ref: idx[n].profile, name: bound.get(n)?.name ?? idx[n].profile.split('/')[1] } : null,
 		plan: plans.has(n) ? plans.status(n).source ?? null : null,
 		open: (tabs.get(n) ?? []).filter((w) => !w.headless).length,
@@ -702,6 +711,13 @@ const server = createServer(async (req, res) => {
 				if (patch.format) cur.format = patch.format
 				else delete cur.format
 				broadcast(canvas, { type: 'format', format: cur.format ?? null })
+			}
+			// The palette everyone sees on a tldraw canvas, unless their browser picks its own (app/theme.ts).
+			if (typeof patch.palette === 'string') {
+				if (patch.palette && !CANVAS_PALETTES.includes(patch.palette)) return json(res, 400, { error: `palette: one of ${CANVAS_PALETTES.join(', ')}, or "" for the default` })
+				if (patch.palette && patch.palette !== 'default') cur.palette = patch.palette
+				else delete cur.palette
+				broadcast(canvas, { type: 'palette', palette: cur.palette ?? null })
 			}
 			if (typeof patch.profile === 'string') {
 				// Checked before it's kept: a profile that can't load would leave the canvas with no agent at all.

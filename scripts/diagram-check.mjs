@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { HOUSE, checkHouseStyle, editsFrom, pieceOf, placement, styleFor } from '../lib/diagram.mjs'
+import { checkLook, lookRichText } from '../lib/looks.mjs'
 import { createPlugins } from '../server/plugins.mjs'
 import { createDiagrams } from '../server/diagrams.mjs'
 
@@ -19,11 +20,17 @@ assert.equal(checkHouseStyle(HOUSE), HOUSE)
 assert.match(checkHouseStyle({ rules: [{ match: {}, style: { color: 'teal' } }] }).message, /teal.*isn't one of/)
 assert.match(checkHouseStyle({ rules: [{ style: { font: 'mono' } }] }).message, /sets geo, color/)
 assert.match(checkHouseStyle({ rules: [], spread: 9 }).message, /spread/)
-assert.deepEqual(styleFor({ kind: 'panel', role: { tone: 'accent' } }), { geo: 'rectangle', color: 'yellow', fill: 'solid', dash: 'solid', size: 's' })
+assert.deepEqual(styleFor({ kind: 'panel', role: { tone: 'accent' } }), { geo: 'rounded', color: 'yellow', fill: 'solid', dash: 'solid', size: 's', look: { title: 'bold' } })
 assert.equal(styleFor({ kind: 'panel', role: { tone: 'accent', status: 'planned' } }).dash, 'dashed', 'later rules win')
 assert.equal(styleFor({ kind: 'link', role: { kind: 'planned' } }).dash, 'dotted', "a link's own kind is matched as `line`")
 assert.equal(styleFor({ kind: 'panel', role: { tone: 'dark' } }, { rules: [{ match: { tone: ['dark', 'accent'] }, style: { color: 'red' } }] }).color, 'red', 'a list of values')
-ok('house styles: checked against tldraw, most general first, a link matched by its line')
+assert.match(checkHouseStyle({ rules: [{ style: { look: { radius: 99 } } }] }).message, /look: radius: a number from 0 to 40/)
+assert.deepEqual(checkLook({ radius: 8, title: 'bold', glow: 1, text: 2 }), { look: { radius: 8, title: 'bold' }, problems: ['glow: a look sets radius, stroke, text, padding, weight, title', 'text: a number from 8 to 72'] })
+assert.deepEqual(lookRichText('Title\nsub', { title: 'bold' }).content.map((p) => p.content[0].marks ?? null), [[{ type: 'bold' }], null], 'title bolds the first line only')
+assert.deepEqual(lookRichText('a\n\nb', { weight: 'bold' }).content.map((p) => p.content?.[0]?.marks?.length ?? 'empty'), [1, 'empty', 1])
+const tg = placement('sys', { pieces: [{ key: 'panel:a', kind: 'panel', box: { x: 0, y: 0, w: 10, h: 10 }, text: 'A', role: { tone: 'dark' } }] })
+assert.deepEqual([tg.tg.nodes[0].style.label, tg.tg.nodes[0].meta.look], ['white', { title: 'bold' }], "a house style's look and label colour reach the node")
+ok('house styles: checked against tldraw, most general first, a link matched by its line; looks checked, bold written into labels')
 
 // ---- a layout onto the canvas, and back ------------------------------------------------------------------------------------
 const layout = {

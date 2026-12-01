@@ -7,12 +7,15 @@ import { layOut, textHeight } from '../lib/layouts.mjs'
 import { TEMPLATES } from '../templates/index.mjs'
 import { STYLE_VALUES } from '../lib/tg.mjs'
 import * as schema from '@tldraw/tlschema'
+import { EXTRA_GEO } from '../lib/looks.mjs'
 
-// What draw checks against is tldraw's own list, so a tldraw upgrade that adds or drops a value shows up here.
+// What draw checks against is tldraw's own list, so a tldraw upgrade that adds or drops a value shows up here, with toucan's
+// own geo types (lib/looks.mjs) added as the server and app add them.
+schema.GeoShapeGeoStyle.addValues(...EXTRA_GEO)
 const theirs = { geo: schema.GeoShapeGeoStyle, color: schema.DefaultColorStyle, fill: schema.DefaultFillStyle, dash: schema.DefaultDashStyle, size: schema.DefaultSizeStyle }
 for (const [field, prop] of Object.entries(theirs)) assert.deepEqual([...STYLE_VALUES[field]].sort(), [...prop.values].sort(), `STYLE_VALUES.${field} matches tldraw's`)
 // A shape or colour tldraw doesn't have is refused by name, before it can reach a canvas.
-await assert.rejects(layOut({ kind: 'flow', nodes: [{ id: 'db', text: 'Store', shape: 'cylinder' }, { id: 'x', text: 'X', color: 'teal' }], edges: [] }), /db: shape "cylinder" isn't one of cloud, rectangle.*x: color "teal" isn't one of black/)
+await assert.rejects(layOut({ kind: 'flow', nodes: [{ id: 'db', text: 'Store', shape: 'cylinder' }, { id: 'x', text: 'X', color: 'teal' }], edges: [] }), /db: shape "cylinder" isn't one of cloud, rectangle, rounded.*x: color "teal" isn't one of black/)
 console.log('ok  layouts: style values are tldraw\'s, and anything else is refused by name')
 assert.ok(TEMPLATES.length >= 20, 'a real roster')
 assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, TEMPLATES.length, 'ids are unique')

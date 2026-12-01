@@ -7,6 +7,16 @@ All notable changes to toucan are recorded here. The format follows
 
 ### Added
 
+- **A canvas palette everyone sees, and a Diagram palette.** `toucan meta --palette default|press|admiralty|diagram` sets how a
+  tldraw canvas looks for everyone; **Appearance** can still pick another just for this browser, and offers to make it everyone's.
+  **Diagram** is open-diagram's palette: charcoal ink, quiet greys, a soft yellow, hairline strokes, rounded corners and pill-shaped
+  arrow labels, so ordinary shapes sit beside an engine's drawing without fighting it.
+- **Better-looking ordinary shapes.** A `rounded` geo type (a rectangle with round corners); TG styles for a box's label colour
+  (`label`) and placement (`align`, `valign`); and `meta.look` for what styles can't say: a bold `title` line, a bold label, corner
+  `radius`, label `text` size, `stroke` width and `padding`. Shapes stay geo, arrow, text and note shapes. Box labels no longer get
+  tldraw's text outline, which only blurred them on their own fill. Native diagrams use all of it: rounded panels with bold titles,
+  and dark panels in charcoal with white text.
+
 - **Diagrams laid out by an engine, edited by hand.** `toucan diagram draw SPEC` has a diagram engine (a new plugin kind,
   `toucan-diagram-NAME`) lay a spec out and draws it. With `--mode exact`, it draws the engine's own picture of each piece (tldraw),
   so the drawing looks exactly like the engine's. With `--mode native`, it draws ordinary boxes and arrows in a **house style**

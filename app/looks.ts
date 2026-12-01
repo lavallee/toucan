@@ -1,0 +1,80 @@
+// tldraw's own shapes, drawn a little better. Two things feed in, both on top of tldraw's defaults:
+//
+//   the canvas palette   on `diagram` (app/canvas-palettes.ts) boxes get rounded corners and arrow labels become pills,
+//                        as in open-diagram, so that ordinary shapes sit beside an engine's drawing without fighting it
+//   a shape's meta.look  per shape: corner radius, label size, line width, padding (lib/looks.mjs; its bold is written
+//                        into the label's text instead, since tldraw's labels take their weight from the text)
+//
+// The shapes stay geo, arrow, text and note shapes: nothing new in the document, nothing another tldraw can't open.
+
+import { ArrowShapeUtil, GeoShapeUtil, NoteShapeUtil, PathBuilder, TextShapeUtil, type TLShape, type TLTheme } from 'tldraw'
+import { checkLook, DEFAULT_RADIUS } from '../lib/looks.mjs'
+
+type Look = { radius?: number; weight?: 'normal' | 'bold'; title?: 'normal' | 'bold'; stroke?: number; text?: number; padding?: number }
+const cache = new WeakMap<object, Look>()
+const lookOf = (shape: TLShape): Look => {
+	const raw = (shape.meta as any)?.look
+	if (!raw) return {}
+	let hit = cache.get(raw)
+	if (!hit) cache.set(raw, (hit = checkLook(raw).look as Look))
+	return hit
+}
+const refined = (theme: TLTheme) => theme.id === 'diagram'
+const drop = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>
+
+/** A rectangle with round corners: `geo: 'rounded'`, its radius from meta.look (8 by default), never more than half a side. */
+function roundedPath(w: number, h: number, shape: TLShape) {
+	const r = Math.max(0, Math.min(lookOf(shape).radius ?? DEFAULT_RADIUS, w / 2, h / 2))
+	const opts = { geometry: { isFilled: (shape.props as any).fill !== 'none' } }
+	const p = new PathBuilder().moveTo(r, 0, opts).lineTo(w - r, 0)
+	if (r) p.circularArcTo(r, false, true, w, r)
+	p.lineTo(w, h - r)
+	if (r) p.circularArcTo(r, false, true, w - r, h)
+	p.lineTo(r, h)
+	if (r) p.circularArcTo(r, false, true, 0, h - r)
+	p.lineTo(0, r)
+	if (r) p.circularArcTo(r, false, true, r, 0)
+	return p.close()
+}
+
+export const lookShapeUtils = [
+	GeoShapeUtil.configure({
+		customGeoTypes: { rounded: { snapType: 'polygon', icon: 'geo-rectangle', getPath: roundedPath } },
+		// A box's label sits on its own fill: the outline tldraw draws round text, for text over lines, only blurs it there.
+		showTextOutline: false,
+		getCustomDisplayValues(_editor, shape, theme) {
+			const look = lookOf(shape)
+			const sizeScale = { s: 0.8, m: 1, l: 1.4, xl: 2 }[(shape.props as any).size as 's'] ?? 1
+			return drop({
+				// open-diagram's 6px corners, a little rounder as boxes get bigger strokes.
+				strokeRoundness: look.radius ?? (refined(theme) ? 6 * sizeScale : undefined),
+				strokeWidth: look.stroke,
+				labelFontSize: look.text,
+				labelPadding: look.padding,
+			})
+		},
+	}),
+	ArrowShapeUtil.configure({
+		getCustomDisplayValues(_editor, shape, theme) {
+			const look = lookOf(shape)
+			return drop({
+				strokeWidth: look.stroke,
+				labelFontSize: look.text ?? (refined(theme) ? theme.fontSize * 0.75 : undefined),
+				labelBorderRadius: look.radius ?? (refined(theme) ? 999 : undefined),
+				labelPadding: look.padding ?? (refined(theme) ? 6 : undefined),
+			})
+		},
+	}),
+	TextShapeUtil.configure({
+		getCustomDisplayValues(_editor, shape) {
+			const look = lookOf(shape)
+			return drop({ fontSize: look.text })
+		},
+	}),
+	NoteShapeUtil.configure({
+		getCustomDisplayValues(_editor, shape) {
+			const look = lookOf(shape)
+			return drop({ labelFontSize: look.text, labelPadding: look.padding })
+		},
+	}),
+]

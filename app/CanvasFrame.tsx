@@ -13,6 +13,7 @@ import { update as updateThreads, useThreads } from './threads-store'
 import { AppearanceMenu } from './Appearance'
 import { api, canvasName, headless } from './net'
 import { chooseFormat, loadFormats, useFormat, useFormatList } from './formats'
+import { setCanvasPalette } from './theme'
 import { Popover, PopoverContent, PopoverTrigger } from '@lyra-forge/leyline/ui/popover'
 import { AwayNotice } from './AwayNotice'
 import { AgentStatus } from './pulses'
@@ -75,6 +76,7 @@ export function CanvasFrame({ live, engine, preview, onComment, children }: { li
 	useEffect(() => {
 		api(`/api/canvases/${encodeURIComponent(canvasName)}/info`).then((c) => {
 			loadFormats(c.format).catch(() => {})
+			setCanvasPalette(c.palette)
 			if (!c.title) return
 			setTitle(c.title)
 			document.title = `${c.title} · toucan`

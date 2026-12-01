@@ -359,14 +359,16 @@ toucan diagram draw system.json --mode exact
 In native mode a diagram's pieces are ordinary shapes, and a house style decides how each one looks. It is a list of rules, most
 general first. Every rule whose `match` fits a piece adds its `style`, so later rules win. `match` keys are the piece's `kind` and
 anything in its `role`. A link's own kind (flow, planned) is matched as `line`, and a value may be a list. `style` uses tldraw's
-vocabulary: `geo`, `color`, `fill`, `dash`, `size`, plus `route` (arc or elbow) for links. `text` says what a box's label holds
+vocabulary: `geo` (including toucan's `rounded`), `color`, `fill`, `dash`, `size`, a label's `label` colour, `align` and `valign`, plus
+`route` (arc or elbow) for links, and a `look` for what those can't say (`title: "bold"`, `radius`, `text`, `stroke`, `padding`). `text` says what a box's label holds
 (`title`, `title+sub` or `title+sub+detail`), and `spread` (1 to 4) moves pieces apart, since tldraw's labels need more room than
 an engine's lines.
 
 ```json
 { "name": "ours", "text": "title", "spread": 1.6, "rules": [
-	{ "match": { "kind": "panel" }, "style": { "geo": "rectangle", "color": "grey", "fill": "semi" } },
-	{ "match": { "kind": "panel", "tone": ["accent", "dark"] }, "style": { "color": "violet", "fill": "solid" } },
+	{ "match": { "kind": "panel" }, "style": { "geo": "rounded", "color": "grey", "fill": "semi", "look": { "title": "bold" } } },
+	{ "match": { "kind": "panel", "tone": "accent" }, "style": { "color": "violet", "fill": "solid" } },
+	{ "match": { "kind": "panel", "tone": "dark" }, "style": { "color": "black", "fill": "fill", "label": "white" } },
 	{ "match": { "kind": "panel", "status": "planned" }, "style": { "dash": "dashed" } },
 	{ "match": { "kind": "link", "line": "planned" }, "style": { "dash": "dotted" } } ] }
 ```
