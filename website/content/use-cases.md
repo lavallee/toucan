@@ -1,5 +1,5 @@
 ---
-description: Review a checkout spec, trace an order through a system, compare an interface revision, or coordinate a release on a shared canvas.
+description: Review Undo on a shared board, trace a delayed notification, or compare two interface revisions on a canvas.
 ---
 # Worked examples
 

@@ -8,7 +8,15 @@
 
 Choose a starting layout for your own canvas. Each preview includes the command to create an editable copy. [Compare canvas palettes](tour.html#choose-a-canvas-palette) on one diagram.
 
-A canvas *has* diagrams rather than *being* one. Each diagram below is a **block**: start a canvas with one (`toucan new NAME --template ID`, or **Start from** on the index page), or add it beside what is already on a canvas (`toucan --canvas NAME add ID`, or **Add** above the canvas). An agent can read the description behind any of them with `toucan templates show ID`, then draw its own in the same form with `toucan --canvas NAME draw -`.
+::: html
+<nav class="template-picks" aria-label="Choose a diagram by task">
+<a href="#sequence-diagram"><img src="assets/gallery/sequence-preview.webp" alt=""><strong>Trace a request</strong></a>
+<a href="#swimlane-process"><img src="assets/gallery/swimlane-preview.webp" alt=""><strong>Find a handoff</strong></a>
+<a href="#decision-log"><img src="assets/gallery/decision-log-preview.webp" alt=""><strong>Record a decision</strong></a>
+</nav>
+:::
+
+Start a canvas with any template below, or use **Add** in the editor to place one beside existing work. To give an agent the layout and example data, run `toucan templates show ID`.
 
 ## Starters
 
@@ -29,7 +37,9 @@ What happens, in what order, and who does it.
 
 A process with decisions: how something gets done, and what happens when it goes wrong.
 
-![The Flowchart template, as drawn](assets/gallery/flowchart.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/flowchart.png" width="562" height="1400" alt="The Flowchart template, as drawn"></figure>
+:::
 
 `toucan new NAME --template flowchart`
 
@@ -37,7 +47,9 @@ A process with decisions: how something gets done, and what happens when it goes
 
 A process across several people or teams, so handoffs show.
 
-![The Swimlane process template, as drawn](assets/gallery/swimlane.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/swimlane.png" width="1400" height="811" alt="The Swimlane process template, as drawn"></figure>
+:::
 
 `toucan new NAME --template swimlane`
 
@@ -45,7 +57,9 @@ A process across several people or teams, so handoffs show.
 
 Who says what to whom, in order: protocols and integrations.
 
-![The Sequence diagram template, as drawn](assets/gallery/sequence.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/sequence.png" width="1154" height="1094" alt="The Sequence diagram template, as drawn"></figure>
+:::
 
 `toucan new NAME --template sequence`
 
@@ -53,7 +67,9 @@ Who says what to whom, in order: protocols and integrations.
 
 The states something moves through, and what moves it.
 
-![The State machine template, as drawn](assets/gallery/state-machine.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/state-machine.png" width="1400" height="263" alt="The State machine template, as drawn"></figure>
+:::
 
 `toucan new NAME --template state-machine`
 
@@ -61,7 +77,9 @@ The states something moves through, and what moves it.
 
 Stages with dependencies: builds, data pipelines, project plans.
 
-![The Build pipeline template, as drawn](assets/gallery/pipeline.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/pipeline.png" width="1400" height="404" alt="The Build pipeline template, as drawn"></figure>
+:::
 
 `toucan new NAME --template pipeline`
 
@@ -69,7 +87,9 @@ Stages with dependencies: builds, data pipelines, project plans.
 
 Stages that narrow, and where people drop out.
 
-![The Funnel template, as drawn](assets/gallery/funnel.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/funnel.png" width="784" height="800" alt="The Funnel template, as drawn"></figure>
+:::
 
 `toucan new NAME --template funnel`
 
@@ -77,7 +97,9 @@ Stages that narrow, and where people drop out.
 
 A loop that repeats: plan, do, check, act.
 
-![The Cycle template, as drawn](assets/gallery/cycle.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/cycle.png" width="884" height="634" alt="The Cycle template, as drawn"></figure>
+:::
 
 `toucan new NAME --template cycle`
 
@@ -85,7 +107,9 @@ A loop that repeats: plan, do, check, act.
 
 A process at a glance: suppliers, inputs, steps, outputs and customers.
 
-![The SIPOC template, as drawn](assets/gallery/sipoc.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/sipoc.png" width="1400" height="408" alt="The SIPOC template, as drawn"></figure>
+:::
 
 `toucan new NAME --template sipoc`
 
@@ -97,7 +121,9 @@ What belongs under what.
 
 Who reports to whom.
 
-![The Org chart template, as drawn](assets/gallery/org-chart.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/org-chart.png" width="1400" height="531" alt="The Org chart template, as drawn"></figure>
+:::
 
 `toucan new NAME --template org-chart`
 
@@ -105,7 +131,9 @@ Who reports to whom.
 
 Choosing between outcomes, one question at a time.
 
-![The Decision tree template, as drawn](assets/gallery/decision-tree.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/decision-tree.png" width="914" height="584" alt="The Decision tree template, as drawn"></figure>
+:::
 
 `toucan new NAME --template decision-tree`
 
@@ -113,7 +141,9 @@ Choosing between outcomes, one question at a time.
 
 Getting ideas out and grouping them, around one central topic.
 
-![The Mind map template, as drawn](assets/gallery/mind-map.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/mind-map.png" width="1400" height="844" alt="The Mind map template, as drawn"></figure>
+:::
 
 `toucan new NAME --template mind-map`
 
@@ -121,7 +151,9 @@ Getting ideas out and grouping them, around one central topic.
 
 An objective, the results that show it was met, and the work to get there.
 
-![The Goals and key results template, as drawn](assets/gallery/okr-tree.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/okr-tree.png" width="1084" height="604" alt="The Goals and key results template, as drawn"></figure>
+:::
 
 `toucan new NAME --template okr-tree`
 
@@ -133,7 +165,9 @@ Named parts and the real connections between them.
 
 How a system is layered, and what talks to what.
 
-![The Layered architecture template, as drawn](assets/gallery/architecture.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/architecture.png" width="1044" height="884" alt="The Layered architecture template, as drawn"></figure>
+:::
 
 `toucan new NAME --template architecture`
 
@@ -141,7 +175,9 @@ How a system is layered, and what talks to what.
 
 Services and their dependencies, grouped by boundary.
 
-![The Service map template, as drawn](assets/gallery/services.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/services.png" width="1400" height="350" alt="The Service map template, as drawn"></figure>
+:::
 
 `toucan new NAME --template services`
 
@@ -149,7 +185,9 @@ Services and their dependencies, grouped by boundary.
 
 Many named parts in a few systems: what there is, what state each part is in, who owns it, and what feeds what.
 
-![The Systems map template, as drawn](assets/gallery/systems-map.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/systems-map.png" width="1400" height="627" alt="The Systems map template, as drawn"></figure>
+:::
 
 `toucan new NAME --template systems-map`
 
@@ -157,7 +195,9 @@ Many named parts in a few systems: what there is, what state each part is in, wh
 
 How machines and networks connect.
 
-![The Network topology template, as drawn](assets/gallery/network.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/network.png" width="1194" height="724" alt="The Network topology template, as drawn"></figure>
+:::
 
 `toucan new NAME --template network`
 
@@ -165,7 +205,9 @@ How machines and networks connect.
 
 A data model: what is stored, and how it relates.
 
-![The Entity relationships template, as drawn](assets/gallery/er-diagram.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/er-diagram.png" width="1400" height="267" alt="The Entity relationships template, as drawn"></figure>
+:::
 
 `toucan new NAME --template er-diagram`
 
@@ -177,7 +219,9 @@ Where position means a date.
 
 What happens when, by team or workstream.
 
-![The Roadmap template, as drawn](assets/gallery/roadmap.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/roadmap.png" width="1048" height="854" alt="The Roadmap template, as drawn"></figure>
+:::
 
 `toucan new NAME --template roadmap`
 
@@ -185,7 +229,9 @@ What happens when, by team or workstream.
 
 Events in order: a history, an incident, a project.
 
-![The Timeline template, as drawn](assets/gallery/timeline.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/timeline.png" width="1154" height="484" alt="The Timeline template, as drawn"></figure>
+:::
 
 `toucan new NAME --template timeline`
 
@@ -197,7 +243,9 @@ Tasks, people and experiences.
 
 Work by status.
 
-![The Kanban board template, as drawn](assets/gallery/kanban.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/kanban.png" width="1304" height="594" alt="The Kanban board template, as drawn"></figure>
+:::
 
 `toucan new NAME --template kanban`
 
@@ -205,7 +253,9 @@ Work by status.
 
 A person’s experience across stages, and where it hurts.
 
-![The Customer journey template, as drawn](assets/gallery/journey-map.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/journey-map.png" width="1374" height="566" alt="The Customer journey template, as drawn"></figure>
+:::
 
 `toucan new NAME --template journey-map`
 
@@ -213,7 +263,9 @@ A person’s experience across stages, and where it hurts.
 
 Who is responsible, accountable, consulted and informed.
 
-![The Responsibility chart template, as drawn](assets/gallery/responsibility.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/responsibility.png" width="946" height="596" alt="The Responsibility chart template, as drawn"></figure>
+:::
 
 `toucan new NAME --template responsibility`
 
@@ -221,7 +273,9 @@ Who is responsible, accountable, consulted and informed.
 
 Looking back on a stretch of work: what to keep, what to change, what to try.
 
-![The Retrospective template, as drawn](assets/gallery/retro.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/retro.png" width="984" height="474" alt="The Retrospective template, as drawn"></figure>
+:::
 
 `toucan new NAME --template retro`
 
@@ -229,7 +283,9 @@ Looking back on a stretch of work: what to keep, what to change, what to try.
 
 What someone says, thinks, does and feels, to design from their side.
 
-![The Empathy map template, as drawn](assets/gallery/empathy-map.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/empathy-map.png" width="1400" height="537" alt="The Empathy map template, as drawn"></figure>
+:::
 
 `toucan new NAME --template empathy-map`
 
@@ -237,7 +293,9 @@ What someone says, thinks, does and feels, to design from their side.
 
 What people do, in order, and what each release lets them do.
 
-![The User story map template, as drawn](assets/gallery/story-map.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/story-map.png" width="1106" height="448" alt="The User story map template, as drawn"></figure>
+:::
 
 `toucan new NAME --template story-map`
 
@@ -249,7 +307,9 @@ Weighing options and finding causes.
 
 Sorting options along two dimensions.
 
-![The 2x2 matrix template, as drawn](assets/gallery/quadrant.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/quadrant.png" width="1400" height="643" alt="The 2x2 matrix template, as drawn"></figure>
+:::
 
 `toucan new NAME --template quadrant`
 
@@ -257,7 +317,9 @@ Sorting options along two dimensions.
 
 Weighing options against criteria.
 
-![The Comparison table template, as drawn](assets/gallery/comparison.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/comparison.png" width="978" height="506" alt="The Comparison table template, as drawn"></figure>
+:::
 
 `toucan new NAME --template comparison`
 
@@ -265,7 +327,9 @@ Weighing options against criteria.
 
 Finding the causes behind a problem.
 
-![The Fishbone diagram template, as drawn](assets/gallery/fishbone.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/fishbone.png" width="938" height="748" alt="The Fishbone diagram template, as drawn"></figure>
+:::
 
 `toucan new NAME --template fishbone`
 
@@ -273,7 +337,9 @@ Finding the causes behind a problem.
 
 One choice, weighed: what speaks for it, what against, and what you still need to know.
 
-![The Pros and cons template, as drawn](assets/gallery/pros-cons.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/pros-cons.png" width="984" height="474" alt="The Pros and cons template, as drawn"></figure>
+:::
 
 `toucan new NAME --template pros-cons`
 
@@ -281,7 +347,9 @@ One choice, weighed: what speaks for it, what against, and what you still need t
 
 Strengths, weaknesses, opportunities and threats: where you stand before a plan.
 
-![The SWOT template, as drawn](assets/gallery/swot.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/swot.png" width="1400" height="484" alt="The SWOT template, as drawn"></figure>
+:::
 
 `toucan new NAME --template swot`
 
@@ -289,7 +357,9 @@ Strengths, weaknesses, opportunities and threats: where you stand before a plan.
 
 Who has a stake, and how closely to involve them, by influence and interest.
 
-![The Stakeholder map template, as drawn](assets/gallery/stakeholder-map.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/stakeholder-map.png" width="1400" height="484" alt="The Stakeholder map template, as drawn"></figure>
+:::
 
 `toucan new NAME --template stakeholder-map`
 
@@ -297,7 +367,9 @@ Who has a stake, and how closely to involve them, by influence and interest.
 
 Sorting a to-do list: do now, schedule, delegate or drop.
 
-![The Urgent and important template, as drawn](assets/gallery/eisenhower.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/eisenhower.png" width="1400" height="484" alt="The Urgent and important template, as drawn"></figure>
+:::
 
 `toucan new NAME --template eisenhower`
 
@@ -305,7 +377,9 @@ Sorting a to-do list: do now, schedule, delegate or drop.
 
 Asking why until you reach a cause you can act on.
 
-![The Five whys template, as drawn](assets/gallery/five-whys.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/five-whys.png" width="324" height="1244" alt="The Five whys template, as drawn"></figure>
+:::
 
 `toucan new NAME --template five-whys`
 
@@ -313,6 +387,8 @@ Asking why until you reach a cause you can act on.
 
 What was decided, why, instead of what, and when to look again.
 
-![The Decision log template, as drawn](assets/gallery/decision-log.png)
+::: html
+<figure class="article-figure"><img loading="lazy" src="assets/gallery/decision-log.png" width="1216" height="498" alt="The Decision log template, as drawn"></figure>
+:::
 
 `toucan new NAME --template decision-log`

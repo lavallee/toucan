@@ -395,15 +395,38 @@ const AGENT_SCENES = new Set(['chat', 'notes', 'proposal', 'thread'])
 // ---- the pages ---------------------------------------------------------------------------------------------------------------
 // The gallery's sections are the templates' own groups, so a new block lands in the right one without editing this.
 const GROUPS = TEMPLATE_GROUPS.map((g) => [g.label, `${g.about}.`, TEMPLATES.filter((t) => t.group === g.id).map((t) => t.id)])
-function writeGallery() {
+async function writeGallery() {
+	const picks = [
+		['sequence', 'sequence-diagram', 'Trace a request'],
+		['swimlane', 'swimlane-process', 'Find a handoff'],
+		['decision-log', 'decision-log', 'Record a decision'],
+	]
+	const previews = []
+	for (const [id, anchor, label] of picks) {
+		const source = readFileSync(join(ROOT, 'evals/out', id + '.png'))
+		const thumb = await page.evaluate(async (url) => {
+			const image = new Image()
+			image.src = url
+			await image.decode()
+			const canvas = document.createElement('canvas')
+			canvas.width = 400
+			canvas.height = Math.round(image.height * canvas.width / image.width)
+			canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+			return canvas.toDataURL('image/webp', .85).split(',')[1]
+		}, 'data:image/png;base64,' + source.toString('base64'))
+		writeFileSync(join(GALLERY, id + '-preview.webp'), Buffer.from(thumb, 'base64'))
+		previews.push(`<a href="#${anchor}"><img src="assets/gallery/${id}-preview.webp" alt=""><strong>${label}</strong></a>`)
+	}
 	const seen = new Set()
-	const page = [
+	const markdown = [
 		'# Diagram templates',
 		'', '::: html', '<link rel="stylesheet" href="assets/admiralty.css">', '<script src="assets/site-nav.js"></script>', '<script defer src="assets/site-footer.js"></script>', ':::',
 		'',
 		'Choose a starting layout for your own canvas. Each preview includes the command to create an editable copy. [Compare canvas palettes](tour.html#choose-a-canvas-palette) on one diagram.',
 		'',
-		'A canvas *has* diagrams rather than *being* one. Each diagram below is a **block**: start a canvas with one (`toucan new NAME --template ID`, or **Start from** on the index page), or add it beside what is already on a canvas (`toucan --canvas NAME add ID`, or **Add** above the canvas). An agent can read the description behind any of them with `toucan templates show ID`, then draw its own in the same form with `toucan --canvas NAME draw -`.',
+		'::: html', '<nav class="template-picks" aria-label="Choose a diagram by task">', ...previews, '</nav>', ':::',
+		'',
+		'Start a canvas with any template below, or use **Add** in the editor to place one beside existing work. To give an agent the layout and example data, run `toucan templates show ID`.',
 		'',
 		'## Starters',
 		'',
@@ -414,7 +437,7 @@ function writeGallery() {
 	]
 	for (const [name, about, ids] of [...GROUPS, ['Others', '', TEMPLATES.map((t) => t.id).filter((id) => !GROUPS.some((g) => g[2].includes(id)))]]) {
 		if (!ids.length) continue
-		page.push(`## ${name}`, '', ...(about ? [about, ''] : []))
+		markdown.push(`## ${name}`, '', ...(about ? [about, ''] : []))
 		for (const id of ids) {
 			const t = TEMPLATES.find((x) => x.id === id)
 			if (!t) throw new Error(`gallery names no such template: ${id}`)
@@ -422,10 +445,12 @@ function writeGallery() {
 			const png = join(ROOT, 'evals/out', `${id}.png`)
 			if (!existsSync(png)) throw new Error(`no picture for ${id}: run scripts/eval-diagrams.mjs first`)
 			copyFileSync(png, join(GALLERY, `${id}.png`))
-			page.push(`### ${t.title}`, '', t.use, '', `![The ${t.title} template, as drawn](assets/gallery/${id}.png)`, '', `\`toucan new NAME --template ${id}\``, '')
+			const image = readFileSync(png)
+			const width = image.readUInt32BE(16), height = image.readUInt32BE(20) // PNG IHDR dimensions
+			markdown.push(`### ${t.title}`, '', t.use, '', '::: html', `<figure class="article-figure"><img loading="lazy" src="assets/gallery/${id}.png" width="${width}" height="${height}" alt="The ${t.title} template, as drawn"></figure>`, ':::', '', `\`toucan new NAME --template ${id}\``, '')
 		}
 	}
-	writeFileSync(join(ROOT, 'website/content/gallery.md'), page.join('\n'))
+	writeFileSync(join(ROOT, 'website/content/gallery.md'), markdown.join('\n'))
 	console.log(`gallery: ${seen.size} templates`)
 }
 
@@ -444,7 +469,7 @@ try {
 		}
 	}
 	writeFileSync(FACTS, JSON.stringify(facts, null, 1) + '\n')
-	writeGallery()
+	await writeGallery()
 } finally {
 	await browser.close()
 	server.kill()

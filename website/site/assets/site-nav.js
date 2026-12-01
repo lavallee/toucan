@@ -5,6 +5,14 @@
   const toggle = document.querySelector('.site-nav .nav-toggle')
   links.id = 'docs-navigation'
   toggle.setAttribute('aria-controls', links.id)
+  const contents = document.querySelector('.toc')
+  if (contents && contents.querySelectorAll('a').length >= 12) {
+    const disclosure = document.createElement('details')
+    const summary = document.createElement('summary')
+    summary.textContent = contents.getAttribute('aria-label') || 'On this page'
+    disclosure.append(summary, ...contents.children)
+    contents.append(disclosure)
+  }
   const sections = [
     ['Examples', ['use-cases', 'explore', 'gallery']],
     ['Reference', ['features', 'agents', 'extending']],
