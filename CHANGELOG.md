@@ -5,27 +5,9 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
-### Added
+## [0.24.0] — 2026-12-01
 
-- **Bake a design into a kit.** Draw a shape from ordinary boxes and text, writing what varies as `{title}`, `{title=Orders API}`
-  or `{tiles[]=a|b}`, then `toucan kit bake ID`: the drawing becomes a kit template in `files/kits/ID.json` (its frame, parts held to
-  the edges nearest them and stretched where they span, colours as palette tokens) and one kit shape in its place. Agents can design
-  new shapes on the canvas this way; `npm run test:kits` bakes, reuses and edits one in a browser.
-- **Kit shapes.** One new tldraw shape type, `kit`, drawn from a JSON template in the canvas palette: built-in **panel**
-  (open-diagram's header band in its tone, step badge, title, subtitle and tiles) and **card** (a bold title over wrapped text that
-  grows). Kit shapes take arrows, resize, export to SVG, and open a form for their fields on a double-click. `toucan kit
-  list|show|use|put|remove|reload` manages them; a canvas's own kits live in `files/kits/`, shared ones in the data folder, and the
-  nearest wins. A graph node with `kit: { id, tone, fields }` draws one (Excalidraw draws a box). Native diagrams can draw their
-  panels as kit panels: `--style panels`, still edited by hand into the spec.
-- **A canvas palette everyone sees, and a Diagram palette.** `toucan meta --palette default|press|admiralty|diagram` sets how a
-  tldraw canvas looks for everyone; **Appearance** can still pick another just for this browser, and offers to make it everyone's.
-  **Diagram** is open-diagram's palette: charcoal ink, quiet greys, a soft yellow, hairline strokes, rounded corners and pill-shaped
-  arrow labels, so ordinary shapes sit beside an engine's drawing without fighting it.
-- **Better-looking ordinary shapes.** A `rounded` geo type (a rectangle with round corners); TG styles for a box's label colour
-  (`label`) and placement (`align`, `valign`); and `meta.look` for what styles can't say: a bold `title` line, a bold label, corner
-  `radius`, label `text` size, `stroke` width and `padding`. Shapes stay geo, arrow, text and note shapes. Box labels no longer get
-  tldraw's text outline, which only blurred them on their own fill. Native diagrams use all of it: rounded panels with bold titles,
-  and dark panels in charcoal with white text.
+### Added
 
 - **Diagrams laid out by an engine, edited by hand.** `toucan diagram draw SPEC` has a diagram engine (a new plugin kind,
   `toucan-diagram-NAME`) lay a spec out and draws it. With `--mode exact`, it draws the engine's own picture of each piece (tldraw),
@@ -36,6 +18,31 @@ All notable changes to toucan are recorded here. The format follows
   `examples/toucan-diagram-open-diagram` is an engine for [open-diagram](https://open-diagram.dev). `diagram redraw`, `set`,
   `sync`, `show` and `release` manage a drawing, and `toucan_cli` runs them over MCP. `npm run test:diagram-engines` runs the whole
   loop in a browser.
+- **A canvas palette everyone sees, and a Diagram palette.** `toucan meta --palette default|press|admiralty|diagram` sets how a
+  tldraw canvas looks for everyone; **Appearance** can still pick another just for this browser, and offers to make it everyone's.
+  **Diagram** is open-diagram's palette: charcoal ink, quiet greys, a soft yellow, hairline strokes, rounded corners and pill-shaped
+  arrow labels, so ordinary shapes sit beside an engine's drawing without fighting it.
+- **Better-looking ordinary shapes.** A `rounded` geo type (a rectangle with round corners); TG styles for a box's label colour
+  (`label`) and placement (`align`, `valign`); and `meta.look` for what styles can't say: a bold `title` line, a bold label, corner
+  `radius`, label `text` size, `stroke` width and `padding`. Shapes stay geo, arrow, text and note shapes. Box labels no longer get
+  tldraw's text outline, which only blurred them on their own fill. Native diagrams use all of it: rounded panels with bold titles,
+  and dark panels in charcoal with white text.
+- **Kit shapes.** One new tldraw shape type, `kit`, drawn from a JSON template in the canvas palette: built-in **panel**
+  (open-diagram's header band in its tone, step badge, title, subtitle and tiles) and **card** (a bold title over wrapped text that
+  grows). Kit shapes take arrows, resize, export to SVG, and open a form for their fields on a double-click. `toucan kit
+  list|show|use|put|remove|reload` manages them; a canvas's own kits live in `files/kits/`, shared ones in the data folder, and the
+  nearest wins. A graph node with `kit: { id, tone, fields }` draws one (Excalidraw draws a box). Native diagrams can draw their
+  panels as kit panels: `--style panels`, still edited by hand into the spec.
+- **Bake a design into a kit.** Draw a shape from ordinary boxes and text, writing what varies as `{title}`, `{title=Orders API}`
+  or `{tiles[]=a|b}`, then `toucan kit bake ID`: the drawing becomes a kit template in `files/kits/ID.json` (its frame, parts held to
+  the edges nearest them and stretched where they span, colours as palette tokens) and one kit shape in its place. Agents can design
+  new shapes on the canvas this way; `npm run test:kits` bakes, reuses and edits one in a browser.
+
+### Fixed
+
+- A shape redrawn as another type under the same key (a box that becomes a kit, a picture that becomes a box) is now drawn
+  again once the page has let go of the old one, instead of breaking that shape's drawing in an open tab.
+- Arrows whose box was drawn again are bound to it again, rather than left hanging where it was.
 
 ## [0.23.0] — 2026-11-26
 
