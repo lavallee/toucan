@@ -1,7 +1,7 @@
 {
   "name": "toucan",
   "version": "0.25.1",
-  "description": "An infinite canvas in the browser (tldraw or Excalidraw) that you edit by hand while agents edit it through a CLI and a built-in Codex chat.",
+  "description": "Share a canvas with your agents. Draw, review, and revise diagrams together in your browser.",
   "license": "MIT",
   "author": "Marc Lavallee <mlavallee@gmail.com>",
   "homepage": "https://lavallee.github.io/toucan/",

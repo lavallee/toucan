@@ -1,5 +1,5 @@
 ---
-description: See how a radio producer cuts two minutes, an editor handles a reporting gap, and a teacher maps a poem. Each project includes a canvas, a recording, or a plan to try.
+description: Review a checkout spec, trace an order through a system, compare an interface revision, or coordinate a release on a shared canvas.
 ---
 # Worked examples
 
@@ -9,6 +9,31 @@ description: See how a radio producer cuts two minutes, an editor handles a repo
 <script defer src="assets/demo-playback.js"></script>
 <script defer src="assets/site-footer.js"></script>
 :::
+
+## Review a checkout spec before implementation
+
+The proposed checkout treats a missing reply from the bank as a failed payment. The button it offers next could charge a shopper twice. In Toucan, an engineer changes **Payment failed** to **Bank timed out** and asks Codex to review the path. Watch what happens to the retry step.
+
+::: html
+<figure class="article-breakout case-capture">
+  <link rel="stylesheet" href="assets/use-cases.css">
+  <video data-demo loop muted playsinline preload="none" width="1280" height="800" poster="assets/use-cases/checkout-review.jpg" src="assets/use-cases/checkout-review.mp4" aria-label="An engineer corrects the checkout diagram and Codex revises the payment retry path"></video><noscript><a href="assets/use-cases/checkout-review.mp4">Play the checkout review</a></noscript>
+  <figcaption>A sample checkout specification, reviewed in Toucan’s live Codex chat. Waiting time is cut.</figcaption>
+</figure>
+:::
+
+[Download the starting spec](assets/use-cases/checkout-review.tg.json) and open it from your download directory.
+
+```sh
+toucan new checkout-review --palette admiralty --from checkout-review.tg.json
+toucan open checkout-review
+```
+
+The [reviewed spec](assets/use-cases/checkout-reviewed.tg.json) checks the original payment first. A confirmed charge leads to a receipt. An open payment keeps **Pay again** disabled. Only a final no-charge result offers another attempt. Those three outcomes give the engineer three acceptance tests.
+
+## Understand a system before changing it
+
+Where does an order go after payment? [Open the shop architecture at Checkout](explorer.html?map=shop&box=checkout) and follow the links to **Payments** and **Orders**. Then open **Event queue** to see why a delay sending confirmation emails can leave checkout working. The same drawing lets a new engineer trace a request and an on-call engineer narrow down a failure.
 
 ## Cut a radio episode
 
@@ -148,3 +173,7 @@ In the first round, Codex builds the menu from prepared notes on five linked rec
 :::
 
 The board links to [roast turkey](https://www.butterball.com/recipes/classic-whole-roasted-turkey), [sage dressing](https://www.seriouseats.com/classic-sage-and-sausage-stuffing-or-dressing-recipe), [Parker House rolls](https://www.kingarthurbaking.com/recipes/small-batch-parker-house-rolls-recipe), [radicchio salad](https://smittenkitchen.com/2010/04/radicchio-apple-and-pear-salad/), and [cranberry sauce](https://www.oceanspray.com/recipes/homemade-whole-berry-cranberry-sauce).
+
+## Reconstruct a missed release
+
+Start an [incident review](gallery.html) with `toucan new missed-release --template incident-review`. Ask an agent to place the planned release, the failed check, and the first alert on the timeline using timestamps from your incident notes. Pin a question to the gap between the check and the alert. A teammate can correct the timing while a second agent traces who received the alert. Record the agreed follow-up under **What changes**.

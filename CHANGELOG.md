@@ -5,6 +5,9 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+- The sample canvas explorer downloads the selected drawing on demand. Its map links support browser history and direct links to selected shapes.
+- The homepage shows an engineer and Codex reviewing a checkout retry. The worked examples include the editable starting specification, an order to trace through the shop architecture, and a missed-release walkthrough.
+
 ## [0.25.1] — 2026-12-01
 
 ### Fixed

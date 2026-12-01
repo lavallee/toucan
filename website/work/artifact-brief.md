@@ -109,3 +109,11 @@ Keep existing public routes stable. Use each homepage chapter’s main link for 
 | Why does the system work this way? | Architecture explains shipped internals. Design notes describe proposals and identify what already ships. |
 
 [Docker Docs](https://docs.docker.com/) separates getting started, guides, manuals and reference. [Astro’s entry page](https://docs.astro.build/en/getting-started/) offers a first tutorial alongside task-oriented routes. [Diátaxis](https://diataxis.fr/) distinguishes a reader doing a task from a reader looking up a fact. For Toucan the practical split is between pinning feedback in Review, seeing how the radio producer used it, and writing an adapter that delivers the reply.
+
+## Checkout review film
+
+The audience is an engineer reviewing a payment flow before implementation. A timeout can hide a successful charge. The initial draft offers another payment immediately. The proof is the engineer changing the assumption in the editor and Codex replacing that single path with a check of the original attempt and three outcomes. The homepage carries the film. Worked examples holds both editable graphs.
+
+The cut opens on the shopper’s risk, stays with the same diagram through the correction, shows the engineer’s question and the live agent edit, and closes on the rule an engineer can test. The engineer’s input was replayed with browser automation. Codex produced the revision in the shipped chat. The final close-up uses the graph exported from that turn. This is a specification review for a sample checkout.
+
+For future films, pick a decision the intended viewer already faces, show the work product early, and follow the change far enough to show its consequence. [Peter Cohan on demonstrating the desired deliverable](https://greatdemo.com/remarkable-demos-what-makes-a-demo-truly-memorable/) and [Phoebe Perelman on making the audience the protagonist](https://www.duarte.com/blog/presentation-storytelling-audience-is-hero/) informed this choice.

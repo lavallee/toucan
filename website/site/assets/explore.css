@@ -7,8 +7,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground
 .bar { position: fixed; inset: 0 0 auto 0; z-index: 3; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 14px; background: var(--paper); border-bottom: 1px solid var(--line); }
 .brand { font-weight: 650; color: var(--ink); text-decoration: none; }
 .maps { display: flex; gap: 2px; }
-.maps button { font: inherit; white-space: nowrap; padding: 4px 10px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
-.maps button[aria-current="true"] { background: var(--shallows); color: var(--ink); font-weight: 550; }
+.maps a { text-decoration: none; font: inherit; white-space: nowrap; padding: 4px 10px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.maps a[aria-current="page"] { background: var(--shallows); color: var(--ink); font-weight: 550; }
 .blurb { flex: 1; margin: 0; color: var(--muted); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .back { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
 .stage { position: fixed; inset: 49px 0 0 0; overflow: hidden; cursor: grab; touch-action: none; outline: none; }
@@ -40,7 +40,7 @@ kbd { font: inherit; font-size: 12px; padding: 0 5px; border: 1px solid var(--li
   .blurb, .hint, .back { display: none; }
   .bar { gap: 6px; padding: 6px 8px; }
   .maps { overflow-x: auto; }
-  .maps button { padding: 4px 7px; font-size: 14px; }
+  .maps a { padding: 4px 7px; font-size: 14px; }
   .card { top: auto; right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 45vh; }
   .controls { bottom: auto; top: 58px; left: 8px; }
 }

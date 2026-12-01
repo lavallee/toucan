@@ -1,7 +1,6 @@
 // A static copy of a toucan canvas: tldraw's own SVG, with the details and walking the app would show. See scripts/build-docs.mjs.
 (() => {
-	const maps = window.TOUCAN_MAPS ?? {}
-	const order = ['odyssey', 'meditations', 'shop'].filter((id) => maps[id])
+	const links = [...document.querySelectorAll('.maps a')]
 	const $ = (id) => document.getElementById(id)
 	const stage = $('stage'), world = $('world'), mark = $('mark'), card = $('card')
 	const params = new URLSearchParams(location.search)
@@ -88,7 +87,7 @@
 	const hit = (p) => [...nodes.values()].find((n) => p.x >= n.x && p.x <= n.x + n.w && p.y >= n.y && p.y <= n.y + n.h) ?? null
 
 	function show(id, box) {
-		map = maps[id]
+		map = window.TOUCAN_MAPS[id]
 		nodes = new Map(map.nodes.map((n) => [n.key, n]))
 		world.innerHTML = map.svg
 		const svg = world.querySelector('svg')
@@ -110,7 +109,7 @@
 		})
 		$('blurb').textContent = map.blurb
 		document.title = `${map.title}: explore — toucan`
-		for (const b of document.querySelectorAll('.maps button')) b.setAttribute('aria-current', String(b.dataset.map === id))
+		links.find(link => link.dataset.map === id).setAttribute('aria-current', 'page')
 		selected = null
 		card.hidden = true
 		fit()
@@ -119,53 +118,64 @@
 		else history.replaceState(null, '', `?map=${id}`)
 	}
 
-	document.querySelector('.maps').append(...order.map((id) => {
-		const b = button(maps[id].title, () => show(id))
-		b.dataset.map = id
-		return b
-	}))
-
-	// Drag to move; a press that doesn't travel is a click on what's under it.
-	let drag = null
-	stage.addEventListener('pointerdown', (e) => {
-		drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false }
-		stage.setPointerCapture(e.pointerId)
-		stage.classList.add('dragging')
-	})
-	stage.addEventListener('pointermove', (e) => {
-		if (!drag) return
-		const dx = e.clientX - drag.x, dy = e.clientY - drag.y
-		if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true
-		if (drag.moved) {
-			cam.x = drag.cx + dx
-			cam.y = drag.cy + dy
-			apply()
+	function bindControls() {
+		// Drag to move; a press that doesn't travel is a click on what's under it.
+		let drag = null
+		stage.addEventListener('pointerdown', (e) => {
+			drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false }
+			stage.setPointerCapture(e.pointerId)
+			stage.classList.add('dragging')
+		})
+		stage.addEventListener('pointermove', (e) => {
+			if (!drag) return
+			const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+			if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true
+			if (drag.moved) {
+				cam.x = drag.cx + dx
+				cam.y = drag.cy + dy
+				apply()
+			}
+		})
+		const release = (e) => {
+			if (drag && !drag.moved && e.type === 'pointerup') select(hit(pointOn(e)))
+			drag = null
+			stage.classList.remove('dragging')
 		}
-	})
-	const release = (e) => {
-		if (drag && !drag.moved && e.type === 'pointerup') select(hit(pointOn(e)))
-		drag = null
-		stage.classList.remove('dragging')
+		stage.addEventListener('pointerup', release)
+		stage.addEventListener('pointercancel', release)
+		stage.addEventListener('wheel', (e) => {
+			e.preventDefault()
+			const r = stage.getBoundingClientRect()
+			zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top)
+		}, { passive: false })
+		$('zoom-in').onclick = () => zoomAt(1.25, room().w / 2, room().h / 2)
+		$('zoom-out').onclick = () => zoomAt(0.8, room().w / 2, room().h / 2)
+		$('zoom-fit').onclick = () => fit()
+		$('close').onclick = () => select(null)
+		addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') return select(null)
+			if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+			e.preventDefault()
+			if (!selected) return select(map.nodes[0])
+			const to = (e.key === 'ArrowRight' ? selected.next : selected.prev)[0]
+			if (to) go(to.key)
+		})
+		addEventListener('resize', () => (selected ? apply() : fit()))
 	}
-	stage.addEventListener('pointerup', release)
-	stage.addEventListener('pointercancel', release)
-	stage.addEventListener('wheel', (e) => {
-		e.preventDefault()
-		const r = stage.getBoundingClientRect()
-		zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top)
-	}, { passive: false })
-	$('zoom-in').onclick = () => zoomAt(1.25, room().w / 2, room().h / 2)
-	$('zoom-out').onclick = () => zoomAt(0.8, room().w / 2, room().h / 2)
-	$('zoom-fit').onclick = () => fit()
-	$('close').onclick = () => select(null)
-	addEventListener('keydown', (e) => {
-		if (e.key === 'Escape') return select(null)
-		if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
-		e.preventDefault()
-		if (!selected) return select(map.nodes[0])
-		const to = (e.key === 'ArrowRight' ? selected.next : selected.prev)[0]
-		if (to) go(to.key)
-	})
-	addEventListener('resize', () => (selected ? apply() : fit()))
-	show(order.includes(params.get('map')) ? params.get('map') : order[0], params.get('box'))
+	const link = links.find(item => item.dataset.map === params.get('map')) || links[0]
+	const id = link.dataset.map
+	const script = document.createElement('script')
+	script.onload = () => {
+		show(id, params.get('box'))
+		bindControls()
+	}
+	script.onerror = () => {
+		const message = document.createElement('p')
+		message.setAttribute('role', 'alert')
+		message.textContent = 'This canvas could not load. Reload to retry, or choose another map above.'
+		stage.append(message)
+		document.querySelector('.controls').hidden = true
+	}
+	script.src = `assets/explore/${id}.js`
+	document.head.append(script)
 })()

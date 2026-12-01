@@ -1,10 +1,10 @@
 ---
 label: Home
-description: Watch a radio producer fit a field recording into an 18-minute slot, review the episode page, and hand off the mix.
-image: https://lavallee.github.io/toucan/assets/use-cases/river-rundown.png
-image_alt: An illustrated broadcast rundown for Sounds from the river.
+description: Share a canvas with your agents. Draw, review, and revise diagrams together in your browser.
+image: https://lavallee.github.io/toucan/assets/use-cases/checkout-review.jpg
+image_alt: A checkout specification under review in Toucan.
 ---
-# Share a canvas with your agent.
+# Share a canvas with your agents.
 
 ::: html
 <link rel="stylesheet" href="assets/admiralty.css">
@@ -17,17 +17,17 @@ image_alt: An illustrated broadcast rundown for Sounds from the river.
 <div class="article-full toucan-home">
   <link rel="stylesheet" href="assets/use-cases.css">
   <div class="opening-copy">
-    <p>Give your agent a job. Watch it draw in your browser. Pick up any piece and keep working together.</p>
+    <p>Review a code specification, trace a request through a system, or point out what needs fixing on a screen. You and your agents work on the same drawing.</p>
     <a class="install" href="quickstart.html">Install Toucan <span aria-hidden="true">↗</span></a>
     <p class="platform"><a data-release href="https://github.com/lavallee/toucan/releases/tag/v0.25.1">Toucan v0.25.1</a> · Runs on your machine</p>
   </div>
-  <figure class="opening-film" id="rundown">
-    <video data-demo loop muted playsinline preload="none" width="1280" height="800" poster="assets/use-cases/river-rundown.png" aria-label="The ferry interview gets a shorter cut and the episode fits its broadcast slot" src="assets/use-cases/river-rundown.mp4"></video><noscript><a href="assets/use-cases/river-rundown.mp4">Play demo</a></noscript>
-    <figcaption><strong>Twenty minutes of tape. Eighteen minutes on air.</strong> A two-minute cut to the ferry interview brings the radio show in on time. <a href="use-cases.html#cut-a-radio-episode">See the edit ↗</a></figcaption>
+  <figure class="opening-film" id="checkout">
+    <video data-demo loop muted playsinline preload="none" width="1280" height="800" poster="assets/use-cases/checkout-review.jpg" aria-label="An engineer and Codex revise a checkout spec after the bank times out" src="assets/use-cases/checkout-review.mp4"></video><noscript><a href="assets/use-cases/checkout-review.mp4">Play demo</a></noscript>
+    <figcaption><strong>Could this checkout charge someone twice?</strong> An engineer changes “Payment failed” to “Bank timed out.” Watch Codex revise what the shopper can do next. <a href="use-cases.html#review-a-checkout-spec-before-implementation">Open the starting spec ↗</a></figcaption>
   </figure>
   <div class="walkthrough">
     <nav class="story-nav" aria-label="Demo chapters">
-      <a href="#rundown">Rundown</a><a href="#edit">Co-edit</a><a href="#agents">Parallel agents</a><a href="#chat">In the chat</a><a href="#review">Review</a><a href="#plan">Move a task</a><a href="#history">History</a><a href="#routines">Routines</a><a href="#illustrate">Illustrate</a><a href="#episode">Forging Ahead</a>
+      <a href="#checkout">Checkout</a><a href="#edit">Co-edit</a><a href="#agents">Parallel agents</a><a href="#chat">In the chat</a><a href="#review">Review</a><a href="#plan">Move a task</a><a href="#history">History</a><a href="#routines">Routines</a><a href="#illustrate">Illustrate</a><a href="#episode">Forging Ahead</a>
     </nav>
     <section id="edit" class="spread edit">
       <div class="copy">

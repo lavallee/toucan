@@ -3,7 +3,7 @@
 [![CI](https://github.com/lavallee/toucan/actions/workflows/ci.yml/badge.svg)](https://github.com/lavallee/toucan/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 
-An infinite canvas in the browser that you edit by hand while agents edit it beside you.
+**Share a canvas with your agents.** Sketch in your browser, point to a shape, and ask an agent to work on it with you.
 
 **[Read the docs →](https://lavallee.github.io/toucan/)** · **[See it work →](https://lavallee.github.io/toucan/tour.html)**
 

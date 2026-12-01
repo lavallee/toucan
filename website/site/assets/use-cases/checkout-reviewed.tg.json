@@ -1,0 +1,190 @@
+{
+  "tg": 1,
+  "groups": [],
+  "nodes": [
+    {
+      "key": "paid",
+      "text": "Show payment confirmation",
+      "group": null,
+      "box": {
+        "x": 592,
+        "y": 406,
+        "w": 200,
+        "h": 100
+      },
+      "style": {
+        "color": "black",
+        "fill": "none",
+        "dash": "solid",
+        "size": "s",
+        "geo": "rectangle"
+      }
+    },
+    {
+      "key": "wait",
+      "text": "Keep Pay again disabled",
+      "group": null,
+      "box": {
+        "x": 592,
+        "y": 546,
+        "w": 200,
+        "h": 100
+      },
+      "style": {
+        "color": "black",
+        "fill": "none",
+        "dash": "solid",
+        "size": "s",
+        "geo": "rectangle"
+      }
+    },
+    {
+      "key": "pay",
+      "text": "Submit payment",
+      "group": null,
+      "box": {
+        "x": 0,
+        "y": 200,
+        "w": 213,
+        "h": 94
+      },
+      "style": {
+        "color": "blue",
+        "fill": "solid",
+        "dash": "solid",
+        "size": "m",
+        "geo": "rectangle"
+      }
+    },
+    {
+      "key": "retry",
+      "text": "Offer Pay again",
+      "group": null,
+      "box": {
+        "x": 650,
+        "y": 200,
+        "w": 255,
+        "h": 94
+      },
+      "style": {
+        "color": "yellow",
+        "fill": "solid",
+        "dash": "solid",
+        "size": "m",
+        "geo": "rectangle"
+      }
+    },
+    {
+      "key": "reconcile",
+      "text": "Check original payment",
+      "group": null,
+      "box": {
+        "x": 312,
+        "y": 423,
+        "w": 200,
+        "h": 100
+      },
+      "style": {
+        "color": "black",
+        "fill": "none",
+        "dash": "solid",
+        "size": "s",
+        "geo": "rectangle"
+      }
+    },
+    {
+      "key": "result",
+      "text": "Payment status unknown",
+      "group": null,
+      "box": {
+        "x": 300,
+        "y": 200,
+        "w": 255,
+        "h": 94
+      },
+      "style": {
+        "color": "violet",
+        "fill": "solid",
+        "dash": "solid",
+        "size": "m",
+        "geo": "rectangle"
+      }
+    },
+    {
+      "key": "title",
+      "text": "Can we ask the shopper to pay again?",
+      "group": null,
+      "box": {
+        "x": 0,
+        "y": 0,
+        "w": 1000,
+        "h": 40
+      },
+      "style": {
+        "color": "black",
+        "size": "xl",
+        "geo": "text"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "key": "edge:reconcile->paid",
+      "from": "reconcile",
+      "to": "paid",
+      "label": "Charged",
+      "style": {
+        "color": "grey",
+        "dash": "solid",
+        "size": "s",
+        "route": "straight"
+      }
+    },
+    {
+      "key": "edge:reconcile->retry",
+      "from": "reconcile",
+      "to": "retry",
+      "label": "Terminal: no charge",
+      "style": {
+        "color": "grey",
+        "dash": "solid",
+        "size": "s",
+        "route": "straight"
+      }
+    },
+    {
+      "key": "edge:reconcile->wait",
+      "from": "reconcile",
+      "to": "wait",
+      "label": "Open",
+      "style": {
+        "color": "grey",
+        "dash": "solid",
+        "size": "s",
+        "route": "straight"
+      }
+    },
+    {
+      "key": "edge:pay->result",
+      "from": "pay",
+      "to": "result",
+      "style": {
+        "color": "grey",
+        "dash": "solid",
+        "size": "s",
+        "route": "straight"
+      }
+    },
+    {
+      "key": "edge:result->reconcile",
+      "from": "result",
+      "to": "reconcile",
+      "style": {
+        "color": "grey",
+        "dash": "solid",
+        "size": "s",
+        "route": "straight"
+      }
+    }
+  ]
+}
