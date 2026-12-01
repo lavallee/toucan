@@ -148,10 +148,12 @@ quiet greys and soft yellow, with rounded corners and pill-shaped arrow labels. 
 
 **Admiralty** is for Lyra Forge collateral. It also sets the type: every label in Source Sans 3 (the handwritten style too), `serif` in
 Instrument Serif and `mono` in Fragment Mono (only for data: an index number, a date), all carried in an SVG export. No uppercase
-mono labels. Each colour has a role: `black` is navy ink (`fill: "fill"` with `label: "white"` for a navy box), `grey` slate for
-what's supporting, `blue` sea and shallows for what's underneath, `violet` chart magenta for the one hot spot in a view, `red` port for
-the person (always a solid line) and `green` starboard for the agent (always a dotted line), `yellow` land buff for the outside and
-`orange` a fault. Status is the outline: live is filled, earlier is an outline, to come is a dotted outline. Its kits are `plate` (a
+mono labels. As on a chart, the ink is one colour and meaning lives in fills: `black` (navy) and `grey` (slate) are the ink; `blue`
+(shallows), `light-blue` (mist), `yellow` (land buff), `light-green` (drying green), `light-violet` (rose) and `light-red` (sand) are
+tints for categories, shown as fills (`fill: "solid"`), and a box in a tint keeps a navy outline; `violet` is chart magenta, the one hot
+spot per figure; `red` is port for the person (always a solid line), `green` starboard for the agent (always dotted), `orange` amber
+for a fault. A box's outline carries status (solid exists, filled when live; dotted is to come; dashed is an unaccepted proposal); an
+arrow's carries the actor. Its kits are `plate` (a
 figure's title block), `station` (a part of a system, with tones `accent`, `water`, `land`, `dark`, `neutral`), `beacon` (the one thing
 to notice) and `sounding` (a figure worth reading). An engine's diagram takes `--style admiralty` or `--style admiralty-stations`.
 Head a figure with a `plate` or a serif text shape rather than a frame's name: frame headings keep tldraw's own font.

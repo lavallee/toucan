@@ -7,7 +7,7 @@
 //
 // The shapes stay geo, arrow, text and note shapes: nothing new in the document, nothing another tldraw can't open.
 
-import { ArrowShapeUtil, GeoShapeUtil, NoteShapeUtil, PathBuilder, TextShapeUtil, defaultShapeUtils, type TLShape, type TLTheme } from 'tldraw'
+import { ArrowShapeUtil, GeoShapeUtil, NoteShapeUtil, PathBuilder, TextShapeUtil, defaultShapeUtils, getColorValue, type TLShape, type TLTheme } from 'tldraw'
 import { KitShapeUtil } from './kit-shape'
 import { checkLook, DEFAULT_RADIUS } from '../lib/looks.mjs'
 
@@ -21,8 +21,10 @@ const lookOf = (shape: TLShape): Look => {
 	return hit
 }
 const refined = (theme: TLTheme) => theme.id === 'diagram'
-// Admiralty is drawn like a chart: square-cornered boxes (2px, just off sharp) and arrow labels on small plaques.
+// Admiralty is drawn like a chart: square-cornered boxes (2px, just off sharp), arrow labels on small plaques, and one ink.
+// A box in one of its tints (app/canvas-palettes.ts) keeps a navy outline: the tint is the fill, the meaning; lines stay ink.
 const chart = (theme: TLTheme) => theme.id === 'admiralty'
+const TINTS = new Set(['blue', 'light-blue', 'yellow', 'light-green', 'light-violet', 'light-red'])
 const drop = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>
 
 /** A rectangle with round corners: `geo: 'rounded'`, its radius from meta.look (8 by default), never more than half a side. */
@@ -45,8 +47,9 @@ export const lookShapeUtils = [
 		customGeoTypes: { rounded: { snapType: 'polygon', icon: 'geo-rectangle', getPath: roundedPath } },
 		// A box's label sits on its own fill: the outline tldraw draws round text, for text over lines, only blurs it there.
 		showTextOutline: false,
-		getCustomDisplayValues(_editor, shape, theme) {
+		getCustomDisplayValues(_editor, shape, theme, colorMode) {
 			const look = lookOf(shape)
+			const ink = chart(theme) && TINTS.has((shape.props as any).color) ? getColorValue(theme.colors[colorMode] as any, 'black', 'solid') : undefined
 			const sizeScale = { s: 0.8, m: 1, l: 1.4, xl: 2 }[(shape.props as any).size as 's'] ?? 1
 			return drop({
 				// open-diagram's 6px corners, a little rounder as boxes get bigger strokes.
@@ -54,6 +57,7 @@ export const lookShapeUtils = [
 				strokeWidth: look.stroke,
 				labelFontSize: look.text,
 				labelPadding: look.padding,
+				strokeColor: ink,
 			})
 		},
 	}),

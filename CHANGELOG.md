@@ -5,21 +5,25 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.25.0] — 2026-12-01
+
 ### Added
 
-- **Admiralty for collateral.** The Admiralty palette now draws a canvas the way Lyra Forge pages look, as the identity sets it: every
-  label in Source Sans 3 (the handwritten style too), Instrument Serif for `serif` and Fragment Mono for `mono`, bundled and carried in
-  SVG exports; a colour for every role in light and dark (navy, slate, sea and shallows, chart magenta as the one hot spot, port red for
-  the person and starboard green for the agent, land buff for the outside, amber for a fault); chart hairlines, 2px corners, arrow labels
-  on small plaques, and frames as chart insets. `white` is the inverse ink, so a navy box's white label stays readable in dark mode.
+- **Admiralty for collateral.** The Admiralty palette now draws a canvas the way Lyra Forge pages look, as the identity sets it, and the
+  way an Admiralty chart is drawn: one ink, with meaning in area tints. Every label is Source Sans 3 (the handwritten style too),
+  `serif` is Instrument Serif and `mono` Fragment Mono, bundled and carried in SVG exports. Navy and slate are the ink; six tints
+  (shallows, mist, land buff, drying green, rose, sand) mark categories as fills, and a box in a tint keeps a navy outline; chart
+  magenta is the one hot spot per figure; port red is the person (solid line), starboard green the agent (dotted), amber a fault.
+  Chart hairlines, 2px corners, arrow labels on small plaques, frames as chart insets, and sticky notes as a chart's notices (buff,
+  navy text). Light and dark; `white` is the inverse ink, so a navy box's white label stays readable in dark mode.
 - **Set a palette for everyone from the index.** Every tldraw canvas's card has a **Palette** menu, **New canvas** has a palette field
   (it remembers the last one picked), and **Appearance** sets the canvas's palette for everyone directly, with **In this browser** for a
   personal view. `toucan new --palette` starts a canvas in one, and a copy keeps its original's.
 - **Four kits for figures:** `plate` (a title block like a chart's cartouche), `station` (a part of a system: a rule in its tone, an
-  index number, a title, tags), `beacon` (the one thing to notice) and `sounding` (a figure worth reading). Kit text can set `font`
+  index number, a title, tags; a tone for each tint), `beacon` (the one thing to notice) and `sounding` (a figure worth reading). Kit text can set `font`
   (`sans`, `serif`, `mono`, `draw`) and `caps`, a frame can have an `inset` rule, and a kit shape's fonts now go into an export with it.
 - **House styles `admiralty` and `admiralty-stations`** for an engine's diagram (`toucan diagram draw --mode native --style …`), with
-  status drawn as the identity draws it: live filled, earlier an outline, to come a dotted outline.
+  status drawn as the identity draws it: live filled, earlier an outline, to come a dotted outline (dashed stays for proposals).
 - `examples/admiralty-specimen.tg.json` and `examples/admiralty-diagram.json` to start from, and `docs/admiralty.md`, the guide.
 
 ## [0.24.0] — 2026-12-01

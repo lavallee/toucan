@@ -13,12 +13,12 @@
   },
   {
    "key": "g-shapes",
-   "label": "Ordinary shapes: roles, status, the person and the agent",
+   "label": "Ordinary shapes: ink, tints for categories, status, the person and the agent",
    "box": {
     "x": -40,
     "y": 880,
     "w": 1300,
-    "h": 420
+    "h": 560
    }
   }
  ],
@@ -96,7 +96,7 @@
    },
    "kit": {
     "id": "station",
-    "tone": "water",
+    "tone": "shallows",
     "fields": {
      "step": "02",
      "title": "Relay",
@@ -142,7 +142,7 @@
    },
    "kit": {
     "id": "station",
-    "tone": "land",
+    "tone": "buff",
     "fields": {
      "step": "04",
      "title": "Collateral",
@@ -195,24 +195,6 @@
    }
   },
   {
-   "key": "beacon",
-   "group": "g-kits",
-   "box": {
-    "x": 660,
-    "y": 560,
-    "w": 280,
-    "h": 90
-   },
-   "kit": {
-    "id": "beacon",
-    "tone": "default",
-    "fields": {
-     "kicker": "Decision",
-     "body": "A rendition is redrawn only when a person asks."
-    }
-   }
-  },
-  {
    "key": "sound1",
    "group": "g-kits",
    "box": {
@@ -253,12 +235,12 @@
   {
    "key": "b1",
    "group": "g-shapes",
-   "text": "Service\nnavy hairline, bold title",
+   "text": "Service\nnavy ink",
    "box": {
     "x": 0,
     "y": 940,
     "w": 220,
-    "h": 90
+    "h": 80
    },
    "style": {
     "geo": "rectangle",
@@ -280,10 +262,10 @@
    "group": "g-shapes",
    "text": "Decision\nthe one hot spot",
    "box": {
-    "x": 260,
+    "x": 250,
     "y": 940,
     "w": 220,
-    "h": 90
+    "h": 80
    },
    "style": {
     "geo": "rectangle",
@@ -306,10 +288,10 @@
    "group": "g-shapes",
    "text": "Core\nnavy, white label",
    "box": {
-    "x": 520,
+    "x": 500,
     "y": 940,
     "w": 220,
-    "h": 90
+    "h": 80
    },
    "style": {
     "geo": "rectangle",
@@ -330,12 +312,63 @@
   {
    "key": "b4",
    "group": "g-shapes",
-   "text": "Underneath\nsea blue on shallows",
+   "text": "Earlier\nan outline",
    "box": {
-    "x": 780,
+    "x": 750,
     "y": 940,
     "w": 220,
-    "h": 90
+    "h": 80
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "black",
+    "fill": "none"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "b5",
+   "group": "g-shapes",
+   "text": "Fault\namber",
+   "box": {
+    "x": 1000,
+    "y": 940,
+    "w": 220,
+    "h": 80
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "orange",
+    "fill": "solid",
+    "label": "black"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "t-shallows",
+   "group": "g-shapes",
+   "text": "Shallows\nunderneath",
+   "box": {
+    "x": 0,
+    "y": 1060,
+    "w": 188,
+    "h": 80
    },
    "style": {
     "geo": "rectangle",
@@ -354,14 +387,40 @@
    }
   },
   {
-   "key": "b5",
+   "key": "t-mist",
    "group": "g-shapes",
-   "text": "Outside\nland buff",
+   "text": "Mist\nsupporting",
    "box": {
-    "x": 1020,
-    "y": 940,
-    "w": 200,
-    "h": 90
+    "x": 208,
+    "y": 1060,
+    "w": 188,
+    "h": 80
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "light-blue",
+    "fill": "solid",
+    "label": "black"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "t-buff",
+   "group": "g-shapes",
+   "text": "Buff\nthe outside",
+   "box": {
+    "x": 416,
+    "y": 1060,
+    "w": 188,
+    "h": 80
    },
    "style": {
     "geo": "rectangle",
@@ -380,14 +439,92 @@
    }
   },
   {
+   "key": "t-drying",
+   "group": "g-shapes",
+   "text": "Drying\nshared ground",
+   "box": {
+    "x": 624,
+    "y": 1060,
+    "w": 188,
+    "h": 80
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "light-green",
+    "fill": "solid",
+    "label": "black"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "t-rose",
+   "group": "g-shapes",
+   "text": "Rose\nunder review",
+   "box": {
+    "x": 832,
+    "y": 1060,
+    "w": 188,
+    "h": 80
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "light-violet",
+    "fill": "solid",
+    "label": "black"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "t-sand",
+   "group": "g-shapes",
+   "text": "Sand\nanother group",
+   "box": {
+    "x": 1040,
+    "y": 1060,
+    "w": 188,
+    "h": 80
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "light-red",
+    "fill": "solid",
+    "label": "black"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
    "key": "b6",
    "group": "g-shapes",
    "text": "To come\ndotted outline",
    "box": {
     "x": 0,
-    "y": 1130,
+    "y": 1200,
     "w": 220,
-    "h": 90
+    "h": 80
    },
    "style": {
     "geo": "rectangle",
@@ -407,16 +544,16 @@
   {
    "key": "b7",
    "group": "g-shapes",
-   "text": "Earlier\nan outline",
+   "text": "Proposal\ndashed, until accepted",
    "box": {
-    "x": 260,
-    "y": 1130,
+    "x": 250,
+    "y": 1200,
     "w": 220,
-    "h": 90
+    "h": 80
    },
    "style": {
     "geo": "rectangle",
-    "dash": "solid",
+    "dash": "dashed",
     "size": "s",
     "align": "start",
     "color": "black",
@@ -430,29 +567,19 @@
    }
   },
   {
-   "key": "b8",
+   "key": "note",
    "group": "g-shapes",
-   "text": "Fault\namber",
+   "text": "A note: a chart's notice",
    "box": {
-    "x": 520,
-    "y": 1130,
-    "w": 220,
-    "h": 90
+    "x": 500,
+    "y": 1190,
+    "w": 200,
+    "h": 120
    },
    "style": {
-    "geo": "rectangle",
-    "dash": "solid",
-    "size": "s",
-    "align": "start",
-    "color": "orange",
-    "fill": "solid",
-    "label": "black"
-   },
-   "meta": {
-    "look": {
-     "title": "bold",
-     "padding": 12
-    }
+    "geo": "note",
+    "color": "black",
+    "size": "s"
    }
   },
   {
@@ -460,10 +587,10 @@
    "group": "g-shapes",
    "text": "A person",
    "box": {
-    "x": 800,
-    "y": 1120,
+    "x": 780,
+    "y": 1190,
     "w": 160,
-    "h": 110
+    "h": 100
    },
    "style": {
     "geo": "ellipse",
@@ -478,10 +605,10 @@
    "group": "g-shapes",
    "text": "An agent",
    "box": {
-    "x": 1040,
-    "y": 1120,
+    "x": 1060,
+    "y": 1190,
     "w": 160,
-    "h": 110
+    "h": 100
    },
    "style": {
     "geo": "ellipse",
@@ -531,15 +658,6 @@
     "color": "grey",
     "size": "s",
     "dash": "dotted"
-   }
-  },
-  {
-   "from": "b1",
-   "to": "b2",
-   "style": {
-    "color": "grey",
-    "size": "s",
-    "dash": "solid"
    }
   },
   {

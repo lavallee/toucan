@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createTLSchema, defaultBindingSchemas, defaultShapeSchemas } from '@tldraw/tlschema'
-import { BUILTIN_KITS, bakeKit, checkKit, fieldsOf, kitFonts, kitText, layoutKit } from '../lib/kits.mjs'
+import { BUILTIN_KITS, bakeKit, checkKit, fieldsOf, kitFonts, kitText, layoutKit, toneOf } from '../lib/kits.mjs'
 import { KIT_SHAPE, kitShapeProps } from '../lib/kit-schema.mjs'
 import { createKits, KitError } from '../server/kits.mjs'
 
@@ -46,7 +46,11 @@ assert.deepEqual(kitFonts(BUILTIN_KITS.card), ['sans'])
 const station = layoutKit(BUILTIN_KITS.station, { w: 240, tone: 'accent', fields: fieldsOf(BUILTIN_KITS.station, { step: '02', title: 'Relay', tiles: ['ws', 'sync'] }) }, measure)
 assert.equal(textOf(station, '02')?.font, 'mono', "a station's index number is data, in mono")
 assert.equal(textOf(station, 'ws')?.font, 'sans', 'its tags are text')
-ok('admiralty kits: fonts by role, capitals where asked, and the fonts an export carries')
+const buff = layoutKit(BUILTIN_KITS.station, { w: 240, tone: 'buff', fields: { title: 'Partner' } }, measure)
+assert.equal(toneOf(BUILTIN_KITS.station, 'buff').fill, 'yellow.semi', 'a tint tone is its fill')
+assert.equal(toneOf(BUILTIN_KITS.station, 'buff').edge, 'black.solid', 'and keeps an ink outline')
+assert.ok(buff.items.length, 'and draws')
+ok('admiralty kits: fonts by role, capitals where asked, tints as fills, and the fonts an export carries')
 
 const panel = BUILTIN_KITS.panel
 const short = layoutKit(panel, { w: 300, tone: 'accent', fields: fieldsOf(panel, { title: 'API', step: '2', tiles: ['a', 'b'] }) }, measure)
