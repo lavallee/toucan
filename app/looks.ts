@@ -21,6 +21,8 @@ const lookOf = (shape: TLShape): Look => {
 	return hit
 }
 const refined = (theme: TLTheme) => theme.id === 'diagram'
+// Admiralty is drawn like a chart: square-cornered boxes (2px, just off sharp) and arrow labels on small plaques.
+const chart = (theme: TLTheme) => theme.id === 'admiralty'
 const drop = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>
 
 /** A rectangle with round corners: `geo: 'rounded'`, its radius from meta.look (8 by default), never more than half a side. */
@@ -48,7 +50,7 @@ export const lookShapeUtils = [
 			const sizeScale = { s: 0.8, m: 1, l: 1.4, xl: 2 }[(shape.props as any).size as 's'] ?? 1
 			return drop({
 				// open-diagram's 6px corners, a little rounder as boxes get bigger strokes.
-				strokeRoundness: look.radius ?? (refined(theme) ? 6 * sizeScale : undefined),
+				strokeRoundness: look.radius ?? (refined(theme) ? 6 * sizeScale : chart(theme) ? 2 * sizeScale : undefined),
 				strokeWidth: look.stroke,
 				labelFontSize: look.text,
 				labelPadding: look.padding,
@@ -60,9 +62,9 @@ export const lookShapeUtils = [
 			const look = lookOf(shape)
 			return drop({
 				strokeWidth: look.stroke,
-				labelFontSize: look.text ?? (refined(theme) ? theme.fontSize * 0.75 : undefined),
-				labelBorderRadius: look.radius ?? (refined(theme) ? 999 : undefined),
-				labelPadding: look.padding ?? (refined(theme) ? 6 : undefined),
+				labelFontSize: look.text ?? (refined(theme) || chart(theme) ? theme.fontSize * 0.75 : undefined),
+				labelBorderRadius: look.radius ?? (refined(theme) ? 999 : chart(theme) ? 2 : undefined),
+				labelPadding: look.padding ?? (refined(theme) ? 6 : chart(theme) ? 5 : undefined),
 			})
 		},
 	}),

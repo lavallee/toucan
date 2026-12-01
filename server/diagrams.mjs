@@ -8,7 +8,7 @@
 //   toucan-diagram-NAME layout < {"spec", "pictures"}   -> {"diagram": 1, "title", "description", "problems", "pieces"}
 //   toucan-diagram-NAME edit   < {"spec", "edits"}      -> {"spec", "applied", "skipped"}
 //
-// House styles come from, in order: the built-in `house` and `panels` (kit panels); a file in the canvas's files, `files/PATH`; one saved in
+// House styles come from, in order: the built-in `house`, `panels` (kit panels), `admiralty` and `admiralty-stations`; a file in the canvas's files, `files/PATH`; one saved in
 // `<data>/_styles/NAME.json`; or a `toucan-style-NAME` plugin, which answers `get` with the style. Never a path on disk.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'

@@ -10,7 +10,7 @@ import {
 	BaseBoxShapeUtil, Rectangle2d, SVGContainer, getColorValue, resizeBox, stopEventPropagation, useEditor, useValue,
 	type Editor, type TLBaseShape, type TLResizeInfo, type TLShapePartial,
 } from 'tldraw'
-import { fieldsOf, layoutKit, toneOf } from '../lib/kits.mjs'
+import { fieldsOf, kitFonts, layoutKit, toneOf } from '../lib/kits.mjs'
 import { KIT_SHAPE, kitShapeProps } from '../lib/kit-schema.mjs'
 import { kitsAtom, type Kit } from './kits'
 
@@ -35,13 +35,17 @@ function kitFor(id: string): Kit {
 	return kitsAtom.get()[id] ?? MISSING
 }
 
+/** A kit font (sans, serif, mono, draw) as the palette's CSS font family. */
+const familyOf = (editor: Editor, font = 'sans') => {
+	const fonts = editor.getCurrentTheme().fonts as any
+	return (fonts[font] ?? fonts.sans)?.fontFamily ?? 'sans-serif'
+}
+
 /** Lines of text as the browser would wrap them at `width`: [{ text, w }]. */
 function measurer(editor: Editor) {
-	const theme = editor.getCurrentTheme()
-	const fontFamily = (theme.fonts as any).sans?.fontFamily ?? 'sans-serif'
-	return (text: string, { size, weight, width }: { size: number; weight: string; width: number }) => {
+	return (text: string, { size, weight, font, width }: { size: number; weight: string; font?: string; width: number }) => {
 		const spans = editor.textMeasure.measureTextSpans(text, {
-			fontFamily, fontSize: size, fontWeight: weight === 'bold' ? '600' : '400', fontStyle: 'normal', lineHeight: LINE_HEIGHT,
+			fontFamily: familyOf(editor, font), fontSize: size, fontWeight: weight === 'bold' ? '600' : '400', fontStyle: 'normal', lineHeight: LINE_HEIGHT,
 			width: Math.max(1, width), padding: 0, textAlign: 'start', overflow: 'wrap',
 		} as any)
 		const lines: { text: string; x0: number; x1: number; y: number }[] = []
@@ -104,8 +108,8 @@ function drawKit(editor: Editor, shape: TLKitShape, dark: boolean) {
 	const p = (t?: string) => paint(editor, kit, shape.props.tone, t, dark)
 	const r = f.radius ?? 0
 	const clip = `kit-clip-${shape.id.replace(/[^\w-]/g, '_')}`
-	const fontFamily = (editor.getCurrentTheme().fonts as any).sans?.fontFamily ?? 'sans-serif'
 	const strokeW = f.width ?? 1
+	const inset = f.inset && f.inset.stroke && f.inset.stroke !== 'none' ? { gap: f.inset.gap ?? 4, width: f.inset.width ?? 1, stroke: p(f.inset.stroke) } : null
 	return (
 		<g>
 			<defs>
@@ -120,7 +124,7 @@ function drawKit(editor: Editor, shape: TLKitShape, dark: boolean) {
 					it.type === 'rect' ? (
 						<rect key={i} x={it.x} y={it.y} width={it.w} height={it.h} rx={it.radius ?? 0} ry={it.radius ?? 0} fill={p(it.fill)} stroke={p(it.stroke)} strokeWidth={it.stroke && it.stroke !== 'none' ? it.width ?? 1 : 0} strokeDasharray={it.dash === 'dashed' ? '6 4' : it.dash === 'dotted' ? '1 3' : undefined} />
 					) : (
-						<text key={i} fontFamily={fontFamily} fontSize={it.size} fontWeight={it.weight === 'bold' ? 600 : 400} fill={p(it.color)}>
+						<text key={i} fontFamily={familyOf(editor, it.font)} fontSize={it.size} fontWeight={it.weight === 'bold' ? 600 : 400} fill={p(it.color)}>
 							{it.lines.map((l: any, j: number) => (
 								<tspan key={j} x={l.x} y={l.y + (it.size * LINE_HEIGHT - it.size) / 2 + it.size * 0.8}>{l.text}</tspan>
 							))}
@@ -129,6 +133,7 @@ function drawKit(editor: Editor, shape: TLKitShape, dark: boolean) {
 				)}
 			</g>
 			{f.stroke && f.stroke !== 'none' && strokeW > 0 && <rect width={w} height={h} rx={r} ry={r} fill="none" stroke={p(f.stroke)} strokeWidth={strokeW} />}
+			{inset && <rect x={inset.gap} y={inset.gap} width={Math.max(0, w - inset.gap * 2)} height={Math.max(0, h - inset.gap * 2)} rx={Math.max(0, r - inset.gap)} ry={Math.max(0, r - inset.gap)} fill="none" stroke={inset.stroke} strokeWidth={inset.width} />}
 		</g>
 	)
 }
@@ -259,6 +264,11 @@ export class KitShapeUtil extends BaseBoxShapeUtil<TLKitShape> {
 		const path = new Path2D()
 		path.roundRect(0, 0, shape.props.w, h, r)
 		return path
+	}
+	// The palette fonts its text uses, so tldraw loads them before measuring and carries them in an export.
+	override getFontFaces(shape: TLKitShape) {
+		const fonts = this.editor.getCurrentTheme().fonts as any
+		return kitFonts(kitFor(shape.props.kit)).flatMap((f) => (fonts[f] ?? fonts.sans)?.faces ?? [])
 	}
 	override toSvg(shape: TLKitShape, ctx: { colorMode?: string }) {
 		return drawKit(this.editor, shape, (ctx?.colorMode ?? this.editor.getColorMode()) === 'dark')

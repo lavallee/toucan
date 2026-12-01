@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createTLSchema, defaultBindingSchemas, defaultShapeSchemas } from '@tldraw/tlschema'
-import { BUILTIN_KITS, bakeKit, checkKit, fieldsOf, kitText, layoutKit } from '../lib/kits.mjs'
+import { BUILTIN_KITS, bakeKit, checkKit, fieldsOf, kitFonts, kitText, layoutKit } from '../lib/kits.mjs'
 import { KIT_SHAPE, kitShapeProps } from '../lib/kit-schema.mjs'
 import { createKits, KitError } from '../server/kits.mjs'
 
@@ -31,6 +31,20 @@ assert.match(checkKit({ id: 'x', rows: [] }).message, /draws something/)
 assert.match(checkKit({ id: 'x', fields: { t: {} }, rows: [{ type: 'band', rows: [{ type: 'wiggle' }] }] }).message, /rows\[0\]\.rows\[0\]\.type/)
 assert.match(checkKit({ id: 'x', fields: { t: {} }, parts: [{ type: 'box' }] }).message, /parts\[0\]\.at/)
 ok('templates: the built-in kits are sound, and a bad one is refused by what is wrong')
+
+// Admiralty kits: text in the palette's fonts, capitals where asked, and a frame's inner rule.
+assert.match(checkKit({ id: 'x', fields: { t: {} }, rows: [{ type: 'text', field: 't', font: 'comic' }] }).message, /rows\[0\]\.font: one of sans, serif, mono, draw/)
+assert.match(checkKit({ id: 'x', fields: { t: {} }, frame: { inset: 'navy' }, rows: [{ type: 'text', field: 't' }] }).message, /frame\.inset/)
+const plate = layoutKit(BUILTIN_KITS.plate, { w: 420, fields: fieldsOf(BUILTIN_KITS.plate, { kicker: 'Fig. 2', title: 'The canvas', source: 'toucan 0.24' }) }, measure)
+const textOf = (out, t) => out.items.find((i) => i.type === 'text' && i.lines[0].text === t)
+assert.equal(textOf(plate, 'FIG. 2')?.font, 'mono', 'a kicker is set in capitals, in mono')
+assert.equal(textOf(plate, 'The canvas')?.font, 'serif', 'a plate title is display type')
+assert.equal(textOf(plate, 'TOUCAN 0.24')?.font, 'mono')
+assert.deepEqual(kitFonts(BUILTIN_KITS.plate).sort(), ['mono', 'sans', 'serif'], 'what an export has to carry')
+assert.deepEqual(kitFonts(BUILTIN_KITS.card), ['sans'])
+const station = layoutKit(BUILTIN_KITS.station, { w: 240, tone: 'accent', fields: fieldsOf(BUILTIN_KITS.station, { step: '02', title: 'Relay', tiles: ['ws', 'sync'] }) }, measure)
+assert.equal(textOf(station, 'ws')?.font, 'mono', 'station tags are mono chips')
+ok('admiralty kits: fonts by role, capitals, and the fonts an export carries')
 
 const panel = BUILTIN_KITS.panel
 const short = layoutKit(panel, { w: 300, tone: 'accent', fields: fieldsOf(panel, { title: 'API', step: '2', tiles: ['a', 'b'] }) }, measure)
@@ -89,11 +103,11 @@ const tmp = mkdtempSync(join(tmpdir(), 'toucan-kits-'))
 try {
 	const told = []
 	const kits = createKits({ data: tmp, filesDir: (c) => join(tmp, `${c}.files`), broadcast: (c, m) => told.push([c, m.type]), canvasNames: () => ['a', 'b'] })
-	assert.deepEqual(kits.list('a').map((k) => [k.id, k.source]), [['panel', 'built-in'], ['card', 'built-in']])
+	assert.deepEqual(kits.list('a').map((k) => [k.id, k.source]), Object.keys(BUILTIN_KITS).map((id) => [id, 'built-in']))
 	const mine = { id: 'note', fields: { text: { kind: 'text' } }, rows: [{ type: 'text', field: 'text' }] }
 	assert.equal(kits.put('a', 'note', mine).file, 'files/kits/note.json')
 	assert.deepEqual(told, [['a', 'kits']], "a canvas's own kit is news to its tabs")
-	assert.deepEqual(kits.list('b').map((k) => k.id), ['panel', 'card'], "and only that canvas's")
+	assert.deepEqual(kits.list('b').map((k) => k.id), Object.keys(BUILTIN_KITS), "and only that canvas's")
 	kits.put('a', 'card', { ...BUILTIN_KITS.card, frame: { ...BUILTIN_KITS.card.frame, radius: 0 } }, { shared: true })
 	assert.deepEqual(told.slice(1), [['a', 'kits'], ['b', 'kits']], 'a shared kit tells every canvas')
 	assert.equal(kits.get('b', 'card').source, 'shared', 'a shared kit wins over a built-in one')

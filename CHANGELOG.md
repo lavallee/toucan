@@ -5,6 +5,19 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Admiralty for collateral.** The Admiralty palette now draws a canvas the way Lyra Forge pages look: Source Sans 3 for labels (the
+  handwritten style too), Instrument Serif for `serif` and Fragment Mono for `mono`, bundled and carried in SVG exports; a colour for
+  every role (navy, slate, sea and shallows, magenta, land buff, drying green, amber, fault) in light and dark; chart hairlines, 2px
+  corners, arrow labels on small plaques, and frames as chart insets. `white` is the inverse ink, so a navy box's white label stays
+  readable in dark mode.
+- **Four kits for figures:** `plate` (a title block like a chart's cartouche), `station` (a part of a system: a rule in its tone, an
+  index, a title, mono tags), `beacon` (the thing to notice) and `sounding` (a figure worth reading). Kit text can set `font` (`sans`,
+  `serif`, `mono`, `draw`) and `caps`, a frame can have an `inset` rule, and a kit shape's fonts now go into an export with it.
+- **House styles `admiralty` and `admiralty-stations`** for an engine's diagram (`toucan diagram draw --mode native --style …`).
+- `examples/admiralty-specimen.tg.json` and `examples/admiralty-diagram.json` to start from, and `docs/admiralty.md`, the guide.
+
 ## [0.24.0] — 2026-12-01
 
 ### Added

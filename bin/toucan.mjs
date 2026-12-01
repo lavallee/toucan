@@ -77,7 +77,7 @@
 //                                 a house style: house, files/PATH, a saved name or a toucan-style-* plugin). The spec is kept in
 //                                 files/diagrams/N.json; a person's drags, retitles and arrows go back into it by themselves
 //     diagram redraw NAME | set NAME [--mode M] [--style S] [--engine E] [--at X,Y] | sync NAME | release NAME
-//     kit [list] | show ID        kits: templates for kit shapes (built-in panel and card, the canvas's own, shared ones)
+//     kit [list] | show ID        kits: templates for kit shapes (built-in panel, card, plate, station, beacon, sounding; the canvas's own, shared ones)
 //     kit use ID [--key K] [--at X,Y] [--w W] [--tone T] [--fields JSON] [--set NAME=VALUE ...]   put a kit shape on --canvas
 //     kit put ID FILE|- [--shared] | remove ID [--shared] | reload   save a kit (the canvas's, or every canvas's), or re-read files
 //     kit bake ID [--keys a,b] [--title T] [--key K] [--keep] [--shared]   make a kit from shapes drawn on --canvas (the selection,

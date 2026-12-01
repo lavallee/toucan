@@ -82,7 +82,7 @@ subtitle, tiles) or a **card** (a bold title over wrapped text that grows). Kit 
 JSON template in the canvas palette; they take arrows, resize, export and are edited on the canvas with a double-click.
 
 ```sh
-toucan kit list                                     # built-in panel and card, the canvas's own, shared ones
+toucan kit list                                     # built-in panel, card, plate, station, beacon, sounding; the canvas's own; shared ones
 toucan kit use panel --key api --tone accent --set title="Orders API" --set sub="REST, Postgres" --set step=2 --set "tiles=orders|refunds"
 toucan kit use card --key why --w 420 --set title="Why" --set body="…"
 toucan diagram draw system.json --mode native --style panels   # a diagram's panels as kit panels
@@ -94,6 +94,8 @@ its colours are palette tokens (`grey.semi`, `text`, `tone.head`), so it follows
 one. Save a canvas's own with `toucan kit put ID FILE` (it lands in `files/kits/ID.json`, where you can edit it and `toucan kit
 reload`), or one for every canvas with `--shared`. A canvas's own kit wins over a shared one, and either over a built-in one of
 the same id, so a canvas can restyle `panel` for itself. Changing a kit redraws every shape made from it.
+A text row (or a chip or badge) can set `font`, one of the palette's `sans` (the default), `serif`, `mono` or `draw`, and `caps: true`
+to set it in capitals. A frame can have an `inset`, a second hairline inside its edge: `{ "stroke": "text", "gap": 4, "width": 0.75 }`.
 
 **Design a new kit by drawing it**, then bake it. Draw it from ordinary shapes, using looks for the finish: a `rounded` body, a band
 across the top, text where the content goes. Write what changes from shape to shape as a field: `{title}` or `{title=Orders API}` is
@@ -143,6 +145,16 @@ A tldraw canvas has a **palette** everyone sees it in: `toucan meta --palette de
 (`press`) is paper and ink, **Admiralty** is Lyra Forge chart white, navy and magenta, and **Diagram** is open-diagram's charcoal,
 quiet greys and soft yellow, with rounded corners and pill-shaped arrow labels. A person can pick another for themselves in
 **Appearance → Canvas palette**, which persists in that browser. SVG exported by an editor uses its current palette.
+
+**Admiralty** is for Lyra Forge collateral. It also sets the type: labels in Source Sans 3 (the handwritten style too), `serif` in
+Instrument Serif and `mono` in Fragment Mono, all carried in an SVG export. Each colour has a role: `black` is navy ink (`fill: "fill"`
+with `label: "white"` for a navy box), `grey` slate for what's supporting, `blue` sea and shallows for systems underneath, `violet`
+magenta for the one or two things to look at, `yellow` land buff for the outside (people, organisations), `green` for what's live,
+`orange` a warning, and `red` only a fault. Its kits are `plate` (a figure's title block), `station` (a part of a system, with tones
+`accent`, `water`, `land`, `dark`, `neutral`), `beacon` (the thing to notice) and `sounding` (a figure worth reading). An engine's diagram
+takes `--style admiralty` or `--style admiralty-stations`. Head a figure with a `plate` or a serif text shape rather than a frame's
+name: frame headings keep tldraw's own font. `examples/admiralty-specimen.tg.json` imports every piece to copy from. The repository's
+`docs/admiralty.md` has the full guide.
 
 ## Looks: rounded boxes and bold titles, still ordinary shapes
 
