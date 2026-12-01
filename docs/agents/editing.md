@@ -75,6 +75,26 @@ its own rules and checks, and toucan draws the result. `toucan plugins` lists th
   `toucan diagram show NAME` gives the spec, the binding and the last problems. `diagram set NAME --mode native` switches how it's
   drawn, and `diagram release NAME` lets go: the shapes stay, as ordinary ones.
 
+## Kits: shapes made from a template
+
+A **kit** draws a richer shape than a box can: open-diagram's **panel** (a header band in its tone, a step badge, a title and
+subtitle, tiles) or a **card** (a bold title over wrapped text that grows). Kit shapes are one tldraw shape type, `kit`, drawn from a
+JSON template in the canvas palette; they take arrows, resize, export and are edited on the canvas with a double-click.
+
+```sh
+toucan kit list                                     # built-in panel and card, the canvas's own, shared ones
+toucan kit use panel --key api --tone accent --set title="Orders API" --set sub="REST, Postgres" --set step=2 --set "tiles=orders|refunds"
+toucan kit use card --key why --w 420 --set title="Why" --set body="…"
+toucan diagram draw system.json --mode native --style panels   # a diagram's panels as kit panels
+```
+
+In a graph, a node with `kit: { id, tone, fields }` is drawn from that kit (on Excalidraw, as a box with its text). A kit's
+template says its fields (text or list), its tones, a frame, and rows (band, text, chips, rule, space) or parts held to its edges;
+its colours are palette tokens (`grey.semi`, `text`, `tone.head`), so it follows the canvas palette. `toucan kit show panel` prints
+one. Save a canvas's own with `toucan kit put ID FILE` (it lands in `files/kits/ID.json`, where you can edit it and `toucan kit
+reload`), or one for every canvas with `--shared`. A canvas's own kit wins over a shared one, and either over a built-in one of
+the same id, so a canvas can restyle `panel` for itself. Changing a kit redraws every shape made from it.
+
 ## Templates and layout: don't place boxes by hand
 
 Most diagrams are a known shape, and a canvas *has* diagrams rather than *being* one. `toucan templates` lists two sorts, each a realistic

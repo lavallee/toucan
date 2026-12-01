@@ -7,7 +7,8 @@
 //
 // The shapes stay geo, arrow, text and note shapes: nothing new in the document, nothing another tldraw can't open.
 
-import { ArrowShapeUtil, GeoShapeUtil, NoteShapeUtil, PathBuilder, TextShapeUtil, type TLShape, type TLTheme } from 'tldraw'
+import { ArrowShapeUtil, GeoShapeUtil, NoteShapeUtil, PathBuilder, TextShapeUtil, defaultShapeUtils, type TLShape, type TLTheme } from 'tldraw'
+import { KitShapeUtil } from './kit-shape'
 import { checkLook, DEFAULT_RADIUS } from '../lib/looks.mjs'
 
 type Look = { radius?: number; weight?: 'normal' | 'bold'; title?: 'normal' | 'bold'; stroke?: number; text?: number; padding?: number }
@@ -78,3 +79,8 @@ export const lookShapeUtils = [
 		},
 	}),
 ]
+
+/** Every shape util a toucan editor uses: tldraw's own, drawn as above, and kit shapes (app/kit-shape.tsx). */
+export const canvasShapeUtils = [...lookShapeUtils, KitShapeUtil]
+/** What the document's schema is built from (useSync): tldraw's shapes and kits. Kept stable, so the schema is built once. */
+export const schemaShapeUtils = [...defaultShapeUtils, KitShapeUtil]

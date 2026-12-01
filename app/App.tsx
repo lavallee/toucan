@@ -17,7 +17,8 @@ import { keepPicturesWhole, overviewShowing, overviewVisibility, SystemOverview,
 import { useFormat } from './formats'
 import { myName, startComment } from './threads-store'
 import { canvasThemes } from './canvas-palettes'
-import { lookShapeUtils } from './looks'
+import { canvasShapeUtils, schemaShapeUtils } from './looks'
+import { loadKits } from './kits'
 import { getAppearance, setTheme, useAppearance, type Theme } from './theme'
 import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
 import geistItalic from '@fontsource-variable/geist/files/geist-latin-wght-italic.woff2?url'
@@ -95,7 +96,7 @@ function VersionPreview({ data, licenseKey }: { data: any; licenseKey?: string }
 		<Tldraw
 			components={previewComponents}
 			themes={canvasThemes}
-			shapeUtils={lookShapeUtils}
+			shapeUtils={canvasShapeUtils}
 			initialTheme={getAppearance().palette}
 			hideUi
 			autoFocus={false}
@@ -172,7 +173,10 @@ export function App({ licenseKey }: { licenseKey?: string }) {
 	}, [])
 
 	// One authoritative document per canvas on the server; every tab stays in sync.
-	const store = useSync({ uri: wsUrl('/ws/sync'), assets: inlineBase64AssetStore })
+	const store = useSync({ uri: wsUrl('/ws/sync'), assets: inlineBase64AssetStore, shapeUtils: schemaShapeUtils })
+	useEffect(() => {
+		loadKits()
+	}, [])
 	const preview = useCallback(({ data }: { data: any }) => <VersionPreview data={data} licenseKey={licenseKey} />, [licenseKey])
 
 	return (
@@ -181,7 +185,7 @@ export function App({ licenseKey }: { licenseKey?: string }) {
 			{helpers && <ThreadsLayer {...helpers} />}
 			{editor && <SystemOverview editor={editor} />}
 			{helpers && <DetailsCard {...helpers} />}
-			<Tldraw themes={canvasThemes} shapeUtils={lookShapeUtils} initialTheme={palette} store={store} onMount={onMount} components={components} assetUrls={assetUrls} getShapeVisibility={overviewVisibility} colorScheme="system" licenseKey={licenseKey} />
+			<Tldraw themes={canvasThemes} shapeUtils={canvasShapeUtils} initialTheme={palette} store={store} onMount={onMount} components={components} assetUrls={assetUrls} getShapeVisibility={overviewVisibility} colorScheme="system" licenseKey={licenseKey} />
 		</CanvasFrame>
 	)
 }

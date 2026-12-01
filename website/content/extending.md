@@ -373,7 +373,8 @@ an engine's lines.
 	{ "match": { "kind": "link", "line": "planned" }, "style": { "dash": "dotted" } } ] }
 ```
 
-Use one with `--style`: `files/ours.json` for one in the canvas's files, `ours` for `<data>/_styles/ours.json`, or a
+Besides `house`, the built-in `panels` style draws each panel as a kit panel (`"kit": "panel"` in a rule's style): open-diagram's
+header band, step badge and tiles, as one editable tldraw shape. Use one with `--style`: `files/ours.json` for one in the canvas's files, `ours` for `<data>/_styles/ours.json`, or a
 `toucan-style-ours` plugin that answers `get` with the style, so a team can ship its look as a program. A style is checked
 before anything is drawn.
 

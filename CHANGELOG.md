@@ -7,6 +7,12 @@ All notable changes to toucan are recorded here. The format follows
 
 ### Added
 
+- **Kit shapes.** One new tldraw shape type, `kit`, drawn from a JSON template in the canvas palette: built-in **panel**
+  (open-diagram's header band in its tone, step badge, title, subtitle and tiles) and **card** (a bold title over wrapped text that
+  grows). Kit shapes take arrows, resize, export to SVG, and open a form for their fields on a double-click. `toucan kit
+  list|show|use|put|remove|reload` manages them; a canvas's own kits live in `files/kits/`, shared ones in the data folder, and the
+  nearest wins. A graph node with `kit: { id, tone, fields }` draws one (Excalidraw draws a box). Native diagrams can draw their
+  panels as kit panels: `--style panels`, still edited by hand into the spec.
 - **A canvas palette everyone sees, and a Diagram palette.** `toucan meta --palette default|press|admiralty|diagram` sets how a
   tldraw canvas looks for everyone; **Appearance** can still pick another just for this browser, and offers to make it everyone's.
   **Diagram** is open-diagram's palette: charcoal ink, quiet greys, a soft yellow, hairline strokes, rounded corners and pill-shaped
