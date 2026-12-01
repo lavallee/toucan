@@ -3,8 +3,11 @@
 // double-click opens a small form for its fields and tone.
 
 import { useCallback } from 'react'
+import { createPortal } from 'react-dom'
+import { Textarea } from '@lyra-forge/leyline/ui/textarea'
+import { cn } from '@/lib/utils'
 import {
-	BaseBoxShapeUtil, HTMLContainer, Rectangle2d, SVGContainer, getColorValue, resizeBox, stopEventPropagation, useEditor, useValue,
+	BaseBoxShapeUtil, Rectangle2d, SVGContainer, getColorValue, resizeBox, stopEventPropagation, useEditor, useValue,
 	type Editor, type TLBaseShape, type TLResizeInfo, type TLShapePartial,
 } from 'tldraw'
 import { fieldsOf, layoutKit, toneOf } from '../lib/kits.mjs'
@@ -130,55 +133,101 @@ function drawKit(editor: Editor, shape: TLKitShape, dark: boolean) {
 	)
 }
 
-/** The fields and tone of one kit shape, edited in place: what a double-click opens. */
+/**
+ * The fields and tone of one kit shape: what a double-click opens. A popover beside the shape, in toucan's own UI, at screen
+ * size whatever the zoom, and above every shape: it's drawn in the editor's container, not in the shape's layer.
+ */
 function KitEditor({ shape }: { shape: TLKitShape }) {
 	const editor = useEditor()
 	const kit = kitFor(shape.props.kit)
-	const zoom = useValue('zoom', () => editor.getZoomLevel(), [editor])
 	const set = useCallback(
-		(patch: Partial<KitProps>) => editor.updateShape({ id: shape.id, type: KIT_SHAPE, props: patch } as TLShapePartial),
+		(patch: Partial<KitProps>) => {
+			const now = editor.getShape(shape.id) as TLKitShape | undefined
+			if (now) editor.updateShape({ id: shape.id, type: KIT_SHAPE, props: { ...patch, ...(patch.fields && { fields: { ...now.props.fields, ...patch.fields } }) } } as TLShapePartial)
+		},
 		[editor, shape.id],
 	)
-	// What the shape shows: its own fields, and the kit's defaults where it has none.
+	// Beside the shape, on whichever side has room; level with its top, kept on screen.
+	const place = useValue(
+		'kit editor place',
+		() => {
+			const b = editor.getShapePageBounds(shape.id)
+			const view = editor.getViewportScreenBounds()
+			if (!b) return null
+			const right = editor.pageToViewport({ x: b.maxX, y: b.y })
+			const left = editor.pageToViewport({ x: b.x, y: b.y })
+			const w = 288, gap = 12
+			const x = right.x + gap + w <= view.w - 8 ? right.x + gap : Math.max(8, left.x - gap - w)
+			const y = Math.min(Math.max(8, right.y), Math.max(8, view.h - 420))
+			return { x, y, w }
+		},
+		[editor, shape.id],
+	)
+	const container = editor.getContainer()
+	if (!place || !container) return null
+	// The shape's own fields, with the kit's defaults where it has none.
 	const fields = fieldsOf(kit, shape.props.fields ?? {}) as Record<string, string | string[]>
 	const tones = Object.keys(kit.tones ?? {})
-	return (
-		<HTMLContainer style={{ pointerEvents: 'all' }}>
-			<div
-				onPointerDown={stopEventPropagation}
-				onKeyDown={(e) => {
-					if (e.key === 'Escape') editor.setEditingShape(null)
-					e.stopPropagation()
-				}}
-				style={{ transform: `scale(${1 / zoom})`, transformOrigin: 'top left', width: 300, background: 'var(--color-panel, #fff)', color: 'var(--color-text, #111)', border: '1px solid var(--color-muted-1, #ccc)', borderRadius: 8, padding: 10, font: '12px system-ui, sans-serif', boxShadow: '0 6px 24px rgba(0,0,0,.18)', display: 'grid', gap: 6 }}
-			>
-				<div style={{ fontWeight: 600 }}>{kit.title ?? kit.id}</div>
-				{Object.entries(kit.fields ?? {}).map(([name, f]: [string, any]) => {
-					const v = fields[name]
-					const text = Array.isArray(v) ? v.join('\n') : v ?? ''
-					return (
-						<label key={name} style={{ display: 'grid', gap: 2 }}>
-							<span style={{ opacity: 0.7 }}>{name}{f.kind === 'list' ? ' (one per line)' : ''}</span>
-							<textarea
-								defaultValue={text}
-								rows={Math.min(6, Math.max(1, String(text).split('\n').length))}
-								autoFocus={name === Object.keys(kit.fields ?? {})[0]}
-								onChange={(e) => set({ fields: { ...shape.props.fields, [name]: f.kind === 'list' ? e.target.value.split('\n').filter((s) => s.trim()) : e.target.value } })}
-								style={{ font: 'inherit', resize: 'vertical', border: '1px solid #d0d4d9', borderRadius: 4, padding: '4px 6px', background: 'transparent', color: 'inherit' }}
-							/>
-						</label>
-					)
-				})}
-				{tones.length > 1 && (
-					<label style={{ display: 'grid', gap: 2 }}>
-						<span style={{ opacity: 0.7 }}>tone</span>
-						<select value={shape.props.tone} onChange={(e) => set({ tone: e.target.value })} style={{ font: 'inherit' }}>
-							{tones.map((t) => <option key={t} value={t}>{t}</option>)}
-						</select>
-					</label>
-				)}
+	const names = Object.keys(kit.fields ?? {})
+	return createPortal(
+		<div
+			role="dialog"
+			aria-label={`Edit ${kit.title ?? kit.id}`}
+			className="absolute z-[300] space-y-2.5 rounded-lg border border-border bg-popover p-3 font-sans text-popover-foreground shadow-lg"
+			style={{ left: place.x, top: place.y, width: place.w }}
+			onPointerDown={stopEventPropagation}
+			onPointerUp={stopEventPropagation}
+			onWheel={stopEventPropagation}
+			onKeyDown={(e) => {
+				if (e.key === 'Escape' || ((e.metaKey || e.ctrlKey) && e.key === 'Enter')) {
+					e.preventDefault()
+					editor.setEditingShape(null)
+				}
+				e.stopPropagation()
+			}}
+		>
+			<div className="flex items-baseline justify-between gap-2">
+				<p className="text-xs font-medium">{kit.title ?? kit.id}</p>
+				<p className="text-[11px] text-muted-foreground">Esc when done</p>
 			</div>
-		</HTMLContainer>
+			{names.map((name, i) => {
+				const f: any = (kit.fields as any)[name]
+				const v = fields[name]
+				const text = Array.isArray(v) ? v.join('\n') : v ?? ''
+				return (
+					<label key={name} className="block space-y-1">
+						<span className="text-[11px] font-medium capitalize text-muted-foreground">{name}{f.kind === 'list' ? ' · one per line' : ''}</span>
+						<Textarea
+							defaultValue={text}
+							autoFocus={i === 0}
+							className="min-h-0 resize-none border-input px-2 py-1.5 font-sans text-xs md:text-xs"
+							rows={f.kind === 'list' ? Math.min(6, Math.max(2, String(text).split('\n').length)) : 1}
+							onChange={(e) => set({ fields: { [name]: f.kind === 'list' ? e.target.value.split('\n').filter((l) => l.trim()) : e.target.value } as any })}
+						/>
+					</label>
+				)
+			})}
+			{tones.length > 1 && (
+				<div className="space-y-1">
+					<span className="text-[11px] font-medium text-muted-foreground">Tone</span>
+					<div role="radiogroup" aria-label="Tone" className="flex flex-wrap gap-1">
+						{tones.map((t) => (
+							<button
+								key={t}
+								type="button"
+								role="radio"
+								aria-checked={shape.props.tone === t}
+								onClick={() => set({ tone: t })}
+								className={cn('rounded-md border border-border px-2 py-0.5 font-sans text-[11px] capitalize transition-colors', shape.props.tone === t ? 'border-foreground/40 bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-accent/60')}
+							>
+								{t}
+							</button>
+						))}
+					</div>
+				</div>
+			)}
+		</div>,
+		container,
 	)
 }
 
