@@ -146,15 +146,17 @@ A tldraw canvas has a **palette** everyone sees it in: `toucan meta --palette de
 quiet greys and soft yellow, with rounded corners and pill-shaped arrow labels. A person can pick another for themselves in
 **Appearance → Canvas palette**, which persists in that browser. SVG exported by an editor uses its current palette.
 
-**Admiralty** is for Lyra Forge collateral. It also sets the type: labels in Source Sans 3 (the handwritten style too), `serif` in
-Instrument Serif and `mono` in Fragment Mono, all carried in an SVG export. Each colour has a role: `black` is navy ink (`fill: "fill"`
-with `label: "white"` for a navy box), `grey` slate for what's supporting, `blue` sea and shallows for systems underneath, `violet`
-magenta for the one or two things to look at, `yellow` land buff for the outside (people, organisations), `green` for what's live,
-`orange` a warning, and `red` only a fault. Its kits are `plate` (a figure's title block), `station` (a part of a system, with tones
-`accent`, `water`, `land`, `dark`, `neutral`), `beacon` (the thing to notice) and `sounding` (a figure worth reading). An engine's diagram
-takes `--style admiralty` or `--style admiralty-stations`. Head a figure with a `plate` or a serif text shape rather than a frame's
-name: frame headings keep tldraw's own font. `examples/admiralty-specimen.tg.json` imports every piece to copy from. The repository's
-`docs/admiralty.md` has the full guide.
+**Admiralty** is for Lyra Forge collateral. It also sets the type: every label in Source Sans 3 (the handwritten style too), `serif` in
+Instrument Serif and `mono` in Fragment Mono (only for data: an index number, a date), all carried in an SVG export. No uppercase
+mono labels. Each colour has a role: `black` is navy ink (`fill: "fill"` with `label: "white"` for a navy box), `grey` slate for
+what's supporting, `blue` sea and shallows for what's underneath, `violet` chart magenta for the one hot spot in a view, `red` port for
+the person (always a solid line) and `green` starboard for the agent (always a dotted line), `yellow` land buff for the outside and
+`orange` a fault. Status is the outline: live is filled, earlier is an outline, to come is a dotted outline. Its kits are `plate` (a
+figure's title block), `station` (a part of a system, with tones `accent`, `water`, `land`, `dark`, `neutral`), `beacon` (the one thing
+to notice) and `sounding` (a figure worth reading). An engine's diagram takes `--style admiralty` or `--style admiralty-stations`.
+Head a figure with a `plate` or a serif text shape rather than a frame's name: frame headings keep tldraw's own font.
+`examples/admiralty-specimen.tg.json` imports every piece to copy from, and the repository's `docs/admiralty.md` has the full guide.
+People set a canvas's palette from the index (each card, and **New canvas**) or **Appearance**; `toucan new --palette` does it at birth.
 
 ## Looks: rounded boxes and bold titles, still ordinary shapes
 

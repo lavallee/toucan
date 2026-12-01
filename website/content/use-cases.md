@@ -50,7 +50,7 @@ One audio upload takes two routes through Fieldnote Radio. The archive keeps the
 
 ### Illustrate the signal path
 
-For a station handbook, the same subject needs only three stops. Place an SVG illustration at each stop and keep the headings and captions as editable canvas text. Choose **Appearance → Canvas palette → Letterpress** on a tldraw canvas to switch the paper and ink colors in your browser. With the editor open, run `toucan --canvas NAME export field-guide.svg` using your canvas name. Open the exported file to check the captions at print size.
+For a station handbook, the same subject needs only three stops. Place an SVG illustration at each stop and keep the headings and captions as editable canvas text. Choose **Appearance → Canvas palette, for everyone → Letterpress** on a tldraw canvas to switch the paper and ink colors for everyone (or pick it from the canvas's card on the index). With the editor open, run `toucan --canvas NAME export field-guide.svg` using your canvas name. Open the exported file to check the captions at print size.
 
 ::: html
 <figure class="article-breakout case-capture">
