@@ -5,6 +5,8 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.25.0] — 2026-12-01
+
 ### Added
 
 - **Admiralty for collateral.** The Admiralty palette now draws a canvas the way Lyra Forge pages look, as the identity sets it, and the
