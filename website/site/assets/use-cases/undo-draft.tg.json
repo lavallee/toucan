@@ -1,0 +1,75 @@
+{
+  "tg": 1,
+  "groups": [],
+  "nodes": [
+    {
+      "key": "move",
+      "text": "Move to review",
+      "box": {
+        "x": 0,
+        "y": 112,
+        "w": 180,
+        "h": 78
+      },
+      "style": {
+        "color": "light-blue",
+        "fill": "solid",
+        "size": "m",
+        "dash": "solid"
+      },
+      "meta": {
+        "detail": "The engineer drags one task from In progress to In review."
+      }
+    },
+    {
+      "key": "undo",
+      "text": "Undo move",
+      "box": {
+        "x": 235,
+        "y": 112,
+        "w": 155,
+        "h": 78
+      },
+      "style": {
+        "color": "light-blue",
+        "fill": "solid",
+        "size": "m",
+        "dash": "solid"
+      },
+      "meta": {
+        "detail": "Undo puts the earlier card back on the canvas. The sync must decide whether to write it to the plan."
+      }
+    },
+    {
+      "key": "alone",
+      "text": "Restore In progress",
+      "box": {
+        "x": 545,
+        "y": 30,
+        "w": 220,
+        "h": 78
+      },
+      "style": {
+        "color": "light-green",
+        "fill": "solid",
+        "size": "m",
+        "dash": "solid"
+      },
+      "meta": {
+        "detail": "The draft always writes In progress back to the source plan."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "key": "drag-undo",
+      "from": "move",
+      "to": "undo"
+    },
+    {
+      "key": "own",
+      "from": "undo",
+      "to": "alone"
+    }
+  ]
+}

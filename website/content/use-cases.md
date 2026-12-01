@@ -29,12 +29,25 @@ On the canvas, start with the move and its ordinary undo. Ask an agent to trace 
 | The move is still the latest edit | Write **In progress** back to the plan. |
 | The producer has since approved the task | Keep **Approved** in the plan. Redraw the card and explain why its status stayed put. |
 
-These cases follow [Toucan’s plan-sync rules](https://github.com/lavallee/toucan/blob/6586da04758e570e6712ee1fe04651aa21a7ff0a/docs/agents/plans.md). To reuse the diagram, [download the editable spec](assets/use-cases/undo-review.tg.json), then run the following from the download directory.
+These cases follow [Toucan’s plan-sync rules](https://github.com/lavallee/toucan/blob/6586da04758e570e6712ee1fe04651aa21a7ff0a/docs/agents/plans.md).
+
+### Review the change on a canvas
+
+Download the [original draft](assets/use-cases/undo-draft.tg.json) and the [reviewed spec](assets/use-cases/undo-review.tg.json). From the download directory, open the original and attach the producer’s question to the **Undo move** shape.
 
 ```sh
-toucan new undo-spec --palette admiralty --from undo-review.tg.json
+toucan new undo-spec --palette admiralty --from undo-draft.tg.json
 toucan open undo-spec
+toucan --canvas undo-spec threads new "What if the producer already approved this?" --on undo
 ```
+
+Move the **Move to review** box by hand. Apply the reviewed spec to the same canvas.
+
+```sh
+toucan --canvas undo-spec import undo-review.tg.json --label "Handle a later approval"
+```
+
+The approval branch appears. The box stays where it was moved, and the question remains attached to **Undo move**. The two files share shape keys, so the reviewer can keep working on the drawing between revisions.
 
 ## Art-direct a photograph for two screen sizes
 
