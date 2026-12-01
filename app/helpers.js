@@ -11,6 +11,8 @@ import { fromTldraw, layoutMissing } from '../lib/tg.mjs'
 import { lookRichText } from '../lib/looks.mjs'
 import { kitText } from '../lib/kits.mjs'
 import { kitsAtom } from './kits'
+import { getAppearance } from './theme'
+import { paletteGuide } from '../lib/palettes.mjs'
 import { pulse as glow } from './pulses'
 import { FIXES, measureCanvas } from './measure'
 import { scopedTidy } from './tidy'
@@ -68,7 +70,10 @@ export function makeHelpers(editor) {
 		})
 		const openNotes = notes().length
 		const selected = editor.getSelectedShapes().map(keyOf)
-		return { page: editor.getCurrentPage().name, count: shapes.length, ...(selected.length && { selected }), ...(openNotes && { openNotes }), shapes: out }
+		// The canvas's palette (everyone's, not this browser's pick), with its rules for an agent drawing on it.
+		const palette = getAppearance().canvasPalette
+		const guide = paletteGuide(palette)
+		return { page: editor.getCurrentPage().name, count: shapes.length, ...(palette !== 'default' && { palette }), ...(guide && { paletteGuide: guide }), ...(selected.length && { selected }), ...(openNotes && { openNotes }), shapes: out }
 	}
 
 	// ---- proposals: dashed = proposed ------------------------------------------------------------

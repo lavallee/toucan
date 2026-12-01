@@ -158,7 +158,7 @@ figure's title block), `station` (a part of a system, with tones `accent`, `wate
 to notice) and `sounding` (a figure worth reading). An engine's diagram takes `--style admiralty` or `--style admiralty-stations`.
 Head a figure with a `plate` or a serif text shape rather than a frame's name: frame headings keep tldraw's own font.
 `examples/admiralty-specimen.tg.json` imports every piece to copy from, and the repository's `docs/admiralty.md` has the full guide.
-People set a canvas's palette from the index (each card, and **New canvas**) or **Appearance**; `toucan new --palette` does it at birth.
+People set a canvas's palette from the index (each card, and **New canvas**) or **Appearance**; `toucan new --palette` does it at birth. `toucan summary` gives the canvas's `palette` and, for Admiralty, a `paletteGuide` with these rules; the chat brief carries them too.
 
 ## Looks: rounded boxes and bold titles, still ordinary shapes
 

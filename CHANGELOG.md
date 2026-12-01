@@ -5,6 +5,17 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.25.1] — 2026-12-01
+
+### Fixed
+
+- **Exports of an Admiralty canvas keep its type.** Boxes, arrows, text and notes on a canvas whose palette has its own fonts now
+  carry those faces into an SVG, a PNG, a rendition, a thumbnail and the chat view. Before, tldraw embedded its own default faces
+  for them, so outside the tab their labels fell back to Arial (kit shapes were already right).
+- **An agent drawing on an Admiralty canvas is told its rules.** The chat brief and `toucan summary` carry the canvas's palette and,
+  for Admiralty, how to colour on it: categories as tinted fills, magenta only for the one hot spot, port and starboard only for the
+  person and the agent. Agents had been colouring categories the default palette's way, as magenta and green outlines.
+
 ## [0.25.0] — 2026-12-01
 
 ### Added
