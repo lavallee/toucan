@@ -1,0 +1,556 @@
+{
+ "tg": 1,
+ "groups": [
+  {
+   "key": "g-kits",
+   "label": "Kits \u2014 plate, station, beacon, sounding",
+   "box": {
+    "x": -40,
+    "y": 260,
+    "w": 1300,
+    "h": 560
+   }
+  },
+  {
+   "key": "g-shapes",
+   "label": "Ordinary shapes: roles, status, the person and the agent",
+   "box": {
+    "x": -40,
+    "y": 880,
+    "w": 1300,
+    "h": 420
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "key": "plate",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 520,
+    "h": 200
+   },
+   "kit": {
+    "id": "plate",
+    "tone": "default",
+    "fields": {
+     "kicker": "Fig. 1 \u00b7 Lyra Forge",
+     "title": "How a canvas reaches a page",
+     "body": "A shared canvas, drawn by people and agents, published as a rendition that a document includes by name.",
+     "source": "toucan 0.24, December 2026"
+    }
+   }
+  },
+  {
+   "key": "plate-dark",
+   "box": {
+    "x": 580,
+    "y": 0,
+    "w": 420,
+    "h": 200
+   },
+   "kit": {
+    "id": "plate",
+    "tone": "dark",
+    "fields": {
+     "kicker": "Plate, dark",
+     "title": "Night edition",
+     "body": "For a closing section or a slide.",
+     "source": "Admiralty at night"
+    }
+   }
+  },
+  {
+   "key": "s1",
+   "group": "g-kits",
+   "box": {
+    "x": 0,
+    "y": 320,
+    "w": 230,
+    "h": 150
+   },
+   "kit": {
+    "id": "station",
+    "tone": "default",
+    "fields": {
+     "step": "01",
+     "title": "Canvas",
+     "sub": "tldraw or Excalidraw",
+     "tiles": [
+      "shapes",
+      "kits",
+      "notes"
+     ]
+    }
+   }
+  },
+  {
+   "key": "s2",
+   "group": "g-kits",
+   "box": {
+    "x": 330,
+    "y": 320,
+    "w": 230,
+    "h": 150
+   },
+   "kit": {
+    "id": "station",
+    "tone": "water",
+    "fields": {
+     "step": "02",
+     "title": "Relay",
+     "sub": "Every tab in sync",
+     "tiles": [
+      "ws",
+      "sync"
+     ]
+    }
+   }
+  },
+  {
+   "key": "s3",
+   "group": "g-kits",
+   "box": {
+    "x": 660,
+    "y": 320,
+    "w": 230,
+    "h": 150
+   },
+   "kit": {
+    "id": "station",
+    "tone": "default",
+    "fields": {
+     "step": "03",
+     "title": "Rendition",
+     "sub": "A named picture",
+     "tiles": [
+      "svg",
+      "png"
+     ]
+    }
+   }
+  },
+  {
+   "key": "s4",
+   "group": "g-kits",
+   "box": {
+    "x": 990,
+    "y": 320,
+    "w": 230,
+    "h": 150
+   },
+   "kit": {
+    "id": "station",
+    "tone": "land",
+    "fields": {
+     "step": "04",
+     "title": "Collateral",
+     "sub": "Pages and decks",
+     "tiles": [
+      "artoo"
+     ]
+    }
+   }
+  },
+  {
+   "key": "s5",
+   "group": "g-kits",
+   "box": {
+    "x": 0,
+    "y": 560,
+    "w": 230,
+    "h": 120
+   },
+   "kit": {
+    "id": "station",
+    "tone": "dark",
+    "fields": {
+     "step": "05",
+     "title": "Agent",
+     "sub": "Codex, Claude",
+     "tiles": [
+      "exec"
+     ]
+    }
+   }
+  },
+  {
+   "key": "s6",
+   "group": "g-kits",
+   "box": {
+    "x": 330,
+    "y": 560,
+    "w": 230,
+    "h": 120
+   },
+   "kit": {
+    "id": "station",
+    "tone": "neutral",
+    "fields": {
+     "step": "06",
+     "title": "Archive",
+     "sub": "Versions kept"
+    }
+   }
+  },
+  {
+   "key": "beacon",
+   "group": "g-kits",
+   "box": {
+    "x": 660,
+    "y": 560,
+    "w": 280,
+    "h": 90
+   },
+   "kit": {
+    "id": "beacon",
+    "tone": "default",
+    "fields": {
+     "kicker": "Decision",
+     "body": "A rendition is redrawn only when a person asks."
+    }
+   }
+  },
+  {
+   "key": "sound1",
+   "group": "g-kits",
+   "box": {
+    "x": 990,
+    "y": 540,
+    "w": 110,
+    "h": 120
+   },
+   "kit": {
+    "id": "sounding",
+    "tone": "default",
+    "fields": {
+     "value": "26",
+     "label": "canvases",
+     "source": "live server, December 2026"
+    }
+   }
+  },
+  {
+   "key": "sound2",
+   "group": "g-kits",
+   "box": {
+    "x": 1120,
+    "y": 540,
+    "w": 110,
+    "h": 120
+   },
+   "kit": {
+    "id": "sounding",
+    "tone": "accent",
+    "fields": {
+     "value": "2 s",
+     "label": "to redraw",
+     "source": "the MCP view"
+    }
+   }
+  },
+  {
+   "key": "b1",
+   "group": "g-shapes",
+   "text": "Service\nnavy hairline, bold title",
+   "box": {
+    "x": 0,
+    "y": 940,
+    "w": 220,
+    "h": 90
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "black",
+    "fill": "semi"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "b2",
+   "group": "g-shapes",
+   "text": "Decision\nthe one hot spot",
+   "box": {
+    "x": 260,
+    "y": 940,
+    "w": 220,
+    "h": 90
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "violet",
+    "fill": "solid",
+    "label": "black"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "b3",
+   "group": "g-shapes",
+   "text": "Core\nnavy, white label",
+   "box": {
+    "x": 520,
+    "y": 940,
+    "w": 220,
+    "h": 90
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "black",
+    "fill": "fill",
+    "label": "white"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "b4",
+   "group": "g-shapes",
+   "text": "Underneath\nsea blue on shallows",
+   "box": {
+    "x": 780,
+    "y": 940,
+    "w": 220,
+    "h": 90
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "blue",
+    "fill": "solid",
+    "label": "black"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "b5",
+   "group": "g-shapes",
+   "text": "Outside\nland buff",
+   "box": {
+    "x": 1020,
+    "y": 940,
+    "w": 200,
+    "h": 90
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "yellow",
+    "fill": "solid",
+    "label": "black"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "b6",
+   "group": "g-shapes",
+   "text": "To come\ndotted outline",
+   "box": {
+    "x": 0,
+    "y": 1130,
+    "w": 220,
+    "h": 90
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "dotted",
+    "size": "s",
+    "align": "start",
+    "color": "black",
+    "fill": "none"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "b7",
+   "group": "g-shapes",
+   "text": "Earlier\nan outline",
+   "box": {
+    "x": 260,
+    "y": 1130,
+    "w": 220,
+    "h": 90
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "black",
+    "fill": "none"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "b8",
+   "group": "g-shapes",
+   "text": "Fault\namber",
+   "box": {
+    "x": 520,
+    "y": 1130,
+    "w": 220,
+    "h": 90
+   },
+   "style": {
+    "geo": "rectangle",
+    "dash": "solid",
+    "size": "s",
+    "align": "start",
+    "color": "orange",
+    "fill": "solid",
+    "label": "black"
+   },
+   "meta": {
+    "look": {
+     "title": "bold",
+     "padding": 12
+    }
+   }
+  },
+  {
+   "key": "b9",
+   "group": "g-shapes",
+   "text": "A person",
+   "box": {
+    "x": 800,
+    "y": 1120,
+    "w": 160,
+    "h": 110
+   },
+   "style": {
+    "geo": "ellipse",
+    "color": "red",
+    "fill": "semi",
+    "dash": "solid",
+    "size": "s"
+   }
+  },
+  {
+   "key": "b10",
+   "group": "g-shapes",
+   "text": "An agent",
+   "box": {
+    "x": 1040,
+    "y": 1120,
+    "w": 160,
+    "h": 110
+   },
+   "style": {
+    "geo": "ellipse",
+    "color": "green",
+    "fill": "semi",
+    "dash": "dotted",
+    "size": "s"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "from": "s1",
+   "to": "s2",
+   "label": "edits",
+   "style": {
+    "color": "grey",
+    "size": "s",
+    "dash": "solid"
+   }
+  },
+  {
+   "from": "s2",
+   "to": "s3",
+   "label": "publish",
+   "style": {
+    "color": "grey",
+    "size": "s",
+    "dash": "solid"
+   }
+  },
+  {
+   "from": "s3",
+   "to": "s4",
+   "label": "include",
+   "style": {
+    "color": "grey",
+    "size": "s",
+    "dash": "solid"
+   }
+  },
+  {
+   "from": "s5",
+   "to": "s1",
+   "label": "draws",
+   "style": {
+    "color": "grey",
+    "size": "s",
+    "dash": "dotted"
+   }
+  },
+  {
+   "from": "b1",
+   "to": "b2",
+   "style": {
+    "color": "grey",
+    "size": "s",
+    "dash": "solid"
+   }
+  },
+  {
+   "from": "b9",
+   "to": "b10",
+   "label": "asks",
+   "style": {
+    "color": "red",
+    "size": "s",
+    "dash": "solid"
+   }
+  }
+ ]
+}

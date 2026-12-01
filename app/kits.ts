@@ -11,7 +11,7 @@ export type Kit = {
 	id: string; title?: string; description?: string; w?: number; h?: number; source?: string
 	fields?: Record<string, { kind?: string; default?: unknown }>
 	tones?: Record<string, Record<string, string>>
-	frame?: { fill?: string; stroke?: string; width?: number; radius?: number; depth?: number }
+	frame?: { fill?: string; stroke?: string; width?: number; radius?: number; depth?: number; inset?: { stroke?: string; gap?: number; width?: number } }
 	rows?: any[]; parts?: any[]
 }
 const builtins = () => ({ ...BUILTIN_KITS }) as unknown as Record<string, Kit>

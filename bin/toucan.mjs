@@ -20,6 +20,7 @@
 //     url                         sign-in link for the browser (opens the index of canvases)
 //     canvases                    list canvases: title, shapes, scripts, open tabs
 //     new NAME [--engine tldraw|excalidraw] [--from CANVAS|FILE | --template ID] [--title T] [--description D] [--canvas-format F]
+//                                 [--palette default|press|admiralty|diagram]
 //     new NAME --plan SOURCE REF [--views board,gantt]   a canvas over a plan, with views of it (a file plan given by path is copied in)
 //     templates [show ID]         starters (whole canvases) and blocks (one diagram each) to start from or add (show: one in full, as an example)
 //     add TEMPLATE                put a block or a starter on --canvas, beside what's there
@@ -77,7 +78,7 @@
 //                                 a house style: house, files/PATH, a saved name or a toucan-style-* plugin). The spec is kept in
 //                                 files/diagrams/N.json; a person's drags, retitles and arrows go back into it by themselves
 //     diagram redraw NAME | set NAME [--mode M] [--style S] [--engine E] [--at X,Y] | sync NAME | release NAME
-//     kit [list] | show ID        kits: templates for kit shapes (built-in panel and card, the canvas's own, shared ones)
+//     kit [list] | show ID        kits: templates for kit shapes (built-in panel, card, plate, station, beacon, sounding; the canvas's own, shared ones)
 //     kit use ID [--key K] [--at X,Y] [--w W] [--tone T] [--fields JSON] [--set NAME=VALUE ...]   put a kit shape on --canvas
 //     kit put ID FILE|- [--shared] | remove ID [--shared] | reload   save a kit (the canvas's, or every canvas's), or re-read files
 //     kit bake ID [--keys a,b] [--title T] [--key K] [--keep] [--shared]   make a kit from shapes drawn on --canvas (the selection,
@@ -431,14 +432,14 @@ switch (cmd) {
 		break
 	}
 	case 'new': {
-		const title = flag('title'), description = flag('description'), engine = flag('engine', 'tldraw'), from = flag('from'), canvasFormat = flag('canvas-format'), template = flag('template')
+		const title = flag('title'), description = flag('description'), engine = flag('engine', 'tldraw'), from = flag('from'), canvasFormat = flag('canvas-format'), template = flag('template'), palette = flag('palette')
 		const [name] = positional()
 		if (!name) die('usage: new NAME [--engine tldraw|excalidraw] [--from CANVAS|FILE] [--title T] [--description D]')
 		const seed = from && existsSync(from) && statSync(from).isFile() ? { graph: readGraph(from, flag('format')) } : from ? { from } : {}
 		const planSource = flag('plan'), planViews = flag('views')
 		const planRef = positional()[1]
 		if (planSource !== undefined && (planSource === true || !planRef)) die('usage: new NAME --plan SOURCE REF [--views board,gantt]   (see `toucan sources`)')
-		await call('/api/canvases', { method: 'POST', body: JSON.stringify({ name, title, description, engine, ...seed, ...(canvasFormat && { format: canvasFormat }), ...(typeof template === 'string' && { template }) }) })
+		await call('/api/canvases', { method: 'POST', body: JSON.stringify({ name, title, description, engine, ...seed, ...(canvasFormat && { format: canvasFormat }), ...(typeof template === 'string' && { template }), ...(typeof palette === 'string' && { palette }) }) })
 		if (planSource) {
 			const bound = await bindPlan(name, planSource, planRef, { views: viewKinds(planViews === undefined ? 'board' : planViews), copy: true })
 			console.error(`toucan: ${name} shows "${bound.source.title}" (${bound.items} items) as ${bound.views.map((v) => v.id).join(', ') || 'no views yet'}${bound.state === 'waiting' ? '; the views are drawn when the canvas is opened' : ''}`)

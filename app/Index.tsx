@@ -5,7 +5,8 @@ import { Input } from '@lyra-forge/leyline/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@lyra-forge/leyline/ui/popover'
 import { cn } from '@/lib/utils'
 import { api, token } from './net'
-import { AppearanceMenu } from './Appearance'
+import { AppearanceMenu, PALETTE_NAMES } from './Appearance'
+import { CANVAS_PALETTES, type CanvasPalette } from './theme'
 
 type Canvas = {
 	engine: string
@@ -20,7 +21,16 @@ type Canvas = {
 	openThreads?: number
 	open: number
 	thumb: number | null
+	palette?: string | null
 }
+
+// The palette a new canvas starts in: the last one picked here, so a team that draws in one keeps getting it.
+const lastPalette = (): CanvasPalette => {
+	const v = localStorage.getItem('toucan.newPalette') as CanvasPalette
+	return CANVAS_PALETTES.includes(v) ? v : 'default'
+}
+/** Set the palette everyone sees a canvas in ('' or 'default' for tldraw's own). */
+export const setCanvasPaletteFor = (name: string, palette: string) => api(`/api/canvases/${encodeURIComponent(name)}/meta`, { method: 'PATCH', body: JSON.stringify({ palette: palette === 'default' ? '' : palette }) })
 
 document.title = 'toucan'
 
@@ -43,6 +53,7 @@ export function Index() {
 	const [nameEdited, setNameEdited] = useState(false)
 	const [engine, setEngine] = useState('tldraw')
 	const [from, setFrom] = useState('')
+	const [palette, setPalette] = useState<CanvasPalette>(lastPalette)
 	const [templates, setTemplates] = useState<{ id: string; title: string; use: string; type?: string; group?: string; parts?: string[] }[]>([])
 	const [groups, setGroups] = useState<{ id: string; label: string }[]>([])
 	useEffect(() => {
@@ -61,8 +72,18 @@ export function Index() {
 		const n = nameEdited ? name : slug(title) || (from.startsWith('template:') ? `${from.slice(9)}-${Date.now().toString(36).slice(-4)}` : '')
 		if (!n) return
 		try {
-			await api('/api/canvases', { method: 'POST', body: JSON.stringify({ name: n, ...(title && { title }), engine, ...(from.startsWith('template:') ? { template: from.slice(9) } : from && { from }) }) })
+			await api('/api/canvases', { method: 'POST', body: JSON.stringify({ name: n, ...(title && { title }), engine, ...(engine === 'tldraw' && { palette }), ...(from.startsWith('template:') ? { template: from.slice(9) } : from && { from }) }) })
+			localStorage.setItem('toucan.newPalette', palette)
 			location.href = href(n)
+		} catch (err: any) {
+			setError(err.message)
+		}
+	}
+
+	async function repaint(c: Canvas, next: string) {
+		try {
+			await setCanvasPaletteFor(c.name, next)
+			load()
 		} catch (err: any) {
 			setError(err.message)
 		}
@@ -110,6 +131,14 @@ export function Index() {
 										<option value="excalidraw">Excalidraw</option>
 									</select>
 								</label>
+								{engine === 'tldraw' && (
+									<label className="block space-y-1 text-xs font-medium">
+										Palette, for everyone
+										<select className={cn(SELECT, 'w-full font-normal')} value={palette} onChange={(e) => setPalette(e.target.value as CanvasPalette)}>
+											{CANVAS_PALETTES.map((p) => <option key={p} value={p}>{PALETTE_NAMES[p]}</option>)}
+										</select>
+									</label>
+								)}
 								<label className="block space-y-1 text-xs font-medium">
 									Start from
 									<select className={cn(SELECT, 'w-full font-normal')} value={from} onChange={(e) => setFrom(e.target.value)}>
@@ -197,6 +226,19 @@ export function Index() {
 										</p>
 									</div>
 								</a>
+								{c.engine === 'tldraw' && (
+									<label className="flex items-center gap-2 border-t px-3 py-1.5 text-xs text-muted-foreground">
+										Palette
+										<select
+											aria-label={`Palette for ${c.title}`}
+											className="h-6 min-w-0 flex-1 rounded-md border-0 bg-transparent px-1 text-xs text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+											value={c.palette ?? 'default'}
+											onChange={(e) => repaint(c, e.target.value)}
+										>
+											{CANVAS_PALETTES.map((p) => <option key={p} value={p}>{PALETTE_NAMES[p]}</option>)}
+										</select>
+									</label>
+								)}
 								<Button
 									variant="secondary"
 									size="icon-xs"

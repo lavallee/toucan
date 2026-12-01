@@ -1,0 +1,12 @@
+{ "title": "How Lyra Forge collateral is made",
+  "columns": [
+    [{ "id": "people", "title": "People", "sub": "and their agents", "tone": "neutral" }, { "id": "agents", "title": "Agents", "sub": "Codex, Claude", "tone": "dark" }],
+    [{ "id": "toucan", "title": "toucan", "sub": "shared canvas", "tone": "accent", "tiles": ["kits", "palette"] }],
+    [{ "id": "artoo", "title": "artoo", "sub": "artifacts" }, { "id": "site", "title": "lyra-forge.com", "sub": "published" }]
+  ],
+  "links": [
+    { "from": "people", "to": "toucan", "label": "draw" },
+    { "from": "agents", "to": "toucan", "label": "exec" },
+    { "from": "toucan", "to": "artoo", "label": "rendition" },
+    { "from": "artoo", "to": "site", "label": "deploy", "kind": "planned" }
+  ] }
