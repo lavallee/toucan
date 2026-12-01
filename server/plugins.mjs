@@ -7,6 +7,8 @@
 //
 //   profiles   toucan-profiles-NAME   named agents a canvas can work with    (server/profiles.mjs)
 //   source     toucan-source-NAME     plans a canvas can show and write to   (server/sources.mjs)
+//   diagram    toucan-diagram-NAME    engines that lay diagram specs out      (server/diagrams.mjs)
+//   style      toucan-style-NAME      house styles for diagrams' shapes       (server/diagrams.mjs)
 //
 // A new kind is an entry here and the code that calls it: finding, trusting, running and listing come with it.
 // (Extension commands, `toucan-NAME`, are the older, simpler sort: the CLI runs them as the person, with the terminal,
@@ -33,6 +35,8 @@ import { delimiter, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 export const KINDS = {
 	profiles: { prefix: 'toucan-profiles-', title: 'Agent profiles', about: 'named agents a canvas can work with', verbs: ['list', 'get ID'], env: { TOUCAN_PROFILES_PROTOCOL: '1' }, reserved: ['local'] },
 	source: { prefix: 'toucan-source-', title: 'Plan sources', about: 'systems of record a canvas can show views of, and write to', verbs: ['list', 'read -- REF', 'changes --after CURSOR -- REF', 'write -- REF'], env: { TOUCAN_SOURCE_PROTOCOL: '1' }, reserved: ['file'] },
+	diagram: { prefix: 'toucan-diagram-', title: 'Diagram engines', about: 'lay a diagram spec out, draw its pieces, and apply edits to it', verbs: ['layout < {spec, pictures}', 'edit < {spec, edits}'], env: { TOUCAN_DIAGRAM_PROTOCOL: '1' } },
+	style: { prefix: 'toucan-style-', title: 'House styles', about: 'how a diagram\'s pieces look as ordinary shapes', verbs: ['get'], env: { TOUCAN_STYLE_PROTOCOL: '1' }, reserved: ['house'] },
 }
 export const ERROR_CODES = ['not_found', 'invalid', 'conflict', 'forbidden', 'unavailable']
 const ID = /^[a-z0-9][a-z0-9_-]{0,63}$/i

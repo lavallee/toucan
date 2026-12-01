@@ -4,7 +4,8 @@ import { DefaultDashStyle, Tldraw, inlineBase64AssetStore, loadSnapshot, react, 
 import 'tldraw/tldraw.css'
 import { useSync } from '@tldraw/sync'
 import { makeHelpers } from './helpers.js'
-import { wsUrl, headless } from './net'
+import { wsUrl, headless, api, canvasName } from './net'
+import { tldrawDiagrams } from './diagram.js'
 import { connectRelay, keepThumbnail, applySeed } from './relay'
 import { makeCopy } from './sandbox'
 import { CanvasFrame } from './CanvasFrame'
@@ -127,6 +128,10 @@ export function App({ licenseKey }: { licenseKey?: string }) {
 		setEditor(editor)
 		keepPicturesWhole(editor)
 		const toucan = makeHelpers(editor)
+		// Diagrams an engine lays out (app/diagram.js): placed and read here, and a person's gesture on one syncs it. The headless
+		// page places and reads for agents but doesn't watch: nobody gestures there.
+		;(toucan as any).diagram = tldrawDiagrams(editor, toucan, { call: api, canvas: canvasName })
+		const stopDiagrams = headless ? () => {} : (toucan as any).diagram.watch()
 		// A hidden copy of the canvas, for trying a reflex without touching the real one (app/sandbox.tsx).
 		;(toucan as any)._copy = makeCopy(editor, makeHelpers, assetUrls, licenseKey)
 		setHelpers({ toucan, subscribe: (f) => editor.store.listen(f) })
@@ -160,6 +165,7 @@ export function App({ licenseKey }: { licenseKey?: string }) {
 			stopRelay()
 			stopThumbnail()
 			stopTheme()
+			stopDiagrams()
 		}
 	}, [])
 

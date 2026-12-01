@@ -57,6 +57,24 @@ Plain tldraw also works: `editor.updateShapes([...])`, `editor.createShape({...}
 `parentId` (a frame id or `editor.getCurrentPageId()`), or tldraw drops new shapes into whatever frame
 is under them. Text uses rich text: `props.richText = tl.toRichText('…')`.
 
+## Diagrams from an engine: the spec is the record
+
+A diagram engine (a `toucan-diagram-NAME` plugin, such as `examples/toucan-diagram-open-diagram` for open-diagram) lays a spec out with
+its own rules and checks, and toucan draws the result. `toucan plugins` lists the engines found.
+
+- `toucan diagram draw system.json --mode exact` draws the engine's own picture of each panel, group and line (tldraw only):
+  it looks exactly like the engine's output. `--mode native` draws ordinary boxes and arrows in a **house style** (`--style house`,
+  the default; `files/PATH` for one in the canvas's files; a name saved in the data folder's `_styles/`; or a `toucan-style-NAME`
+  plugin). Native works in both engines and its text can be edited on the canvas.
+- The spec is kept in `files/diagrams/NAME.json`. **Change the diagram by editing the spec**, then `toucan diagram redraw NAME`: the
+  engine lays it out again. Don't move, restyle or retitle shapes keyed `diagram:NAME:…` with `exec`. In the person's tab, those
+  gestures are edits to the spec: a panel dropped in another column moves there in the spec, a retitled box retitles the panel, a
+  deleted one is removed, and an arrow drawn between two panels becomes a link. Each syncs as soon as the gesture ends, and the
+  engine lays the diagram out again. `toucan diagram sync NAME` does the same on demand, for example on an Excalidraw canvas.
+- `diagram draw` and `diagram redraw` report the engine's `problems` (crossing lines, labels on boxes...). Fix them in the spec.
+  `toucan diagram show NAME` gives the spec, the binding and the last problems. `diagram set NAME --mode native` switches how it's
+  drawn, and `diagram release NAME` lets go: the shapes stay, as ordinary ones.
+
 ## Templates and layout: don't place boxes by hand
 
 Most diagrams are a known shape, and a canvas *has* diagrams rather than *being* one. `toucan templates` lists two sorts, each a realistic

@@ -318,6 +318,63 @@ toucan new garden --plan example demo/garden --views board,gantt
 system on one SQLite file: stages become board columns, planned dates become gantt bars, and a project's own types,
 milestones and custom fields arrive as fields a view can group by.
 
+### Diagram engines
+
+A diagram engine lays a diagram's spec out with its own rules (where panels go, how lines route, what counts as a problem), and
+toucan draws the result on a canvas, where a person can rearrange it by hand. The principles: the spec is the record and the
+canvas a view of it; the engine owns what the spec means; a gesture on the canvas is an edit (move, relabel, remove, link), not
+geometry to keep; and the engine lays the whole diagram out again after each one, so the drawing stays tidy.
+
+`toucan-diagram-NAME` answers two verbs, each reading JSON on stdin:
+
+```sh
+toucan-diagram-NAME layout < {"spec": {…}, "pictures": true}   # {"diagram": 1, "title", "description", "problems", "pieces"}
+toucan-diagram-NAME edit   < {"spec": {…}, "edits": […]}        # {"spec": {…}, "applied": […], "skipped": [{"edit", "why"}]}
+```
+
+A **piece** is one thing a person can point at: `{"key", "kind": "group" | "panel" | "link", "box": {x, y, w, h}, "text", "sub"?,
+"detail"?: […], "role": {…}, "from"?, "to"?, "svg"?}`. Keys must stay the same for as long as the spec keeps the thing (`panel:api`,
+`link:api->db`). `box` is in the engine's own coordinates. `role` is what the piece means, in the engine's words (a panel's
+`tone`, `status` and `step`; a link's `kind`); house styles match on it. `svg` is the engine's drawing of just that piece, sized
+to its box, and is only needed when `pictures` is true (exact mode). Groups come first, larger ones before smaller.
+
+An **edit** is one of `{"op": "move", "key", "box", "layout": {key: box}}` (a panel dropped at `box`, with every panel's last box
+for comparison), `{"op": "relabel", "key", "text"}` (lines: a title, then a subtitle), `{"op": "remove", "key"}` and
+`{"op": "link", "from", "to", "text"?}`. Apply what you can, and put the rest in `skipped` with the reason. A move should mean what it
+looked like in your layout: open-diagram's engine puts a panel dropped in another column into that column, in the order its top
+edge says, rather than pinning it at a position. Refuse a spec you can't draw with the `invalid` code, and toucan keeps the old one.
+
+[`examples/toucan-diagram-open-diagram`](https://github.com/lavallee/toucan/blob/main/examples/toucan-diagram-open-diagram)
+is a whole engine for [open-diagram](https://open-diagram.dev) in one Python file:
+
+```sh
+pip install open-diagram
+cp examples/toucan-diagram-open-diagram ~/.local/bin/ && chmod +x ~/.local/bin/toucan-diagram-open-diagram
+toucan plugins
+toucan diagram draw system.json --mode exact
+```
+
+### House styles
+
+In native mode a diagram's pieces are ordinary shapes, and a house style decides how each one looks. It is a list of rules, most
+general first. Every rule whose `match` fits a piece adds its `style`, so later rules win. `match` keys are the piece's `kind` and
+anything in its `role`. A link's own kind (flow, planned) is matched as `line`, and a value may be a list. `style` uses tldraw's
+vocabulary: `geo`, `color`, `fill`, `dash`, `size`, plus `route` (arc or elbow) for links. `text` says what a box's label holds
+(`title`, `title+sub` or `title+sub+detail`), and `spread` (1 to 4) moves pieces apart, since tldraw's labels need more room than
+an engine's lines.
+
+```json
+{ "name": "ours", "text": "title", "spread": 1.6, "rules": [
+	{ "match": { "kind": "panel" }, "style": { "geo": "rectangle", "color": "grey", "fill": "semi" } },
+	{ "match": { "kind": "panel", "tone": ["accent", "dark"] }, "style": { "color": "violet", "fill": "solid" } },
+	{ "match": { "kind": "panel", "status": "planned" }, "style": { "dash": "dashed" } },
+	{ "match": { "kind": "link", "line": "planned" }, "style": { "dash": "dotted" } } ] }
+```
+
+Use one with `--style`: `files/ours.json` for one in the canvas's files, `ours` for `<data>/_styles/ours.json`, or a
+`toucan-style-ours` plugin that answers `get` with the style, so a team can ship its look as a program. A style is checked
+before anything is drawn.
+
 ## Deployment notes for agents
 
 An `AGENTS.md` placed in the data directory is handed to the chat agent as extra instructions. Use it

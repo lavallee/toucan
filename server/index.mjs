@@ -32,6 +32,7 @@ import { ReviewError, reviewDir, reviewImage, reviewView, reviewWrite } from './
 import * as refs from './references.mjs'
 import { createProfiles, makeLocalProfile, profileInstructions, ProfileError } from './profiles.mjs'
 import { createSources } from './sources.mjs'
+import { createDiagrams, DiagramError } from './diagrams.mjs'
 import { createPlugins } from './plugins.mjs'
 import { createPlans, sidecarPath as planPath } from './plan.mjs'
 import { createReflexes, reflexesPath, ReflexError } from './reflexes.mjs'
@@ -910,6 +911,25 @@ const server = createServer(async (req, res) => {
 			if (action === 'restore' && req.method === 'POST') return json(res, 200, restoreVersion(canvas, version))
 			return json(res, 405, { error: 'method' })
 		}
+		// Diagrams laid out by a diagram engine (server/diagrams.mjs, lib/diagram.mjs). The answers carry `place`, which the
+		// caller puts on the canvas with toucan.diagram.place: the server never draws into a tab on its own.
+		if (sub === 'diagrams') {
+			if (!canvasNames().includes(canvas)) return json(res, 404, { error: `no canvas ${canvas}` })
+			const action = url.pathname.split('/')[6]
+			try {
+				if (!subName && req.method === 'GET') return json(res, 200, { diagrams: diagrams.list(canvas) })
+				if (subName && !action && req.method === 'GET') return json(res, 200, diagrams.get(canvas, subName))
+				if (subName && !action && req.method === 'PUT') return json(res, 200, await diagrams.put(canvas, subName, JSON.parse(await body(req) || '{}')))
+				if (subName && !action && req.method === 'DELETE') return json(res, 200, diagrams.release(canvas, subName))
+				if (subName && action === 'redraw' && req.method === 'POST') return json(res, 200, await diagrams.redraw(canvas, subName))
+				if (subName && action === 'sync' && req.method === 'POST') return json(res, 200, await diagrams.sync(canvas, subName, JSON.parse(await body(req) || '{}').now))
+			} catch (e) {
+				if (e instanceof DiagramError) return json(res, e.status, { error: e.message })
+				if (e instanceof SyntaxError) return json(res, 400, { error: `not JSON: ${e.message}` })
+				throw e
+			}
+			return json(res, 405, { error: 'method' })
+		}
 		if (sub === 'files' && req.method === 'GET' && !canvasNames().includes(canvas)) return json(res, 404, { error: `no canvas ${canvas}` }) // it hands out a place to write
 		if (sub === 'files' && req.method === 'GET') return json(res, 200, { dir: filesDir(canvas), files: listFiles(canvas) })
 		// The agent this canvas works with (server/profiles.mjs).
@@ -1114,6 +1134,7 @@ const profiles = createProfiles({ data: CANVASES, exclude: [ROOT] })
 if (typeof args['plugin-path'] === 'string') process.env.TOUCAN_PLUGIN_PATH = args['plugin-path']
 const plugins = createPlugins({ data: CANVASES, exclude: [ROOT], pluginPath: typeof args['plugin-path'] === 'string' ? args['plugin-path'] : process.env.TOUCAN_PLUGIN_PATH ?? '' })
 const planSources = createSources({ plugins, roots: (canvas) => refs.rootsOf(canvas, { filesDir }) })
+const diagrams = createDiagrams({ data: CANVASES, filesDir, plugins, engineOf })
 const personTabs = (canvas) => (tabs.get(canvas) ?? []).filter((w) => !w.headless && w.readyState === 1)
 /** Every page of the canvas as one graph: a plan's views may be on any of them. */
 function planGraph(canvas) {

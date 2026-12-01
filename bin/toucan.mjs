@@ -69,7 +69,13 @@
 //     reflexes add --starter NAME [--on]   one of the starters (`reflexes starters`), with the node it hangs under
 //     reflexes on|watch|off NAME | rm NAME | try NAME [--stage CODE] | starters | suggest
 //     reflexes asks [--all] | asks dismiss ID | wake on|off   what the tree couldn't answer; whether it may wake the agent for it
-//     plugins                     every plugin on PATH by kind (profiles, plan sources), with any found but refused and why; and extension commands
+//     plugins                     every plugin on PATH by kind (profiles, plan sources, diagram engines, house styles), with any found but refused and why; and extension commands
+//     diagram [list] | show NAME   diagrams a diagram engine (toucan-diagram-*) lays out on --canvas: the spec is the record
+//     diagram draw FILE|- [--name N] [--engine E] [--mode exact|native] [--style S] [--at X,Y]
+//                                 lay a spec out and draw it: exact (the engine's own drawing, tldraw only) or native (shapes in
+//                                 a house style: house, files/PATH, a saved name or a toucan-style-* plugin). The spec is kept in
+//                                 files/diagrams/N.json; a person's drags, retitles and arrows go back into it by themselves
+//     diagram redraw NAME | set NAME [--mode M] [--style S] [--engine E] [--at X,Y] | sync NAME | release NAME
 //     sources                     where plans can come from: the built-in file source, and toucan-source-* adapters with what each lists
 //     plan                        the plan --canvas shows: source, state, views, problems
 //     plan bind SOURCE REF [--views board,gantt] [--copy] | unbind | sync | dismiss
@@ -129,7 +135,7 @@ function die(msg) {
 }
 
 // Needs a server to talk to, and starts one if there's none.
-const BUILTIN = ['url', 'canvases', 'summary', 'exec', 'screenshot', 'script', 'new', 'meta', 'graph', 'import', 'archive', 'notes', 'selection', 'proposals', 'log', 'versions', 'routine', 'threads', 'files', 'templates', 'draw', 'init', 'open', 'say', 'references', 'show', 'profiles', 'profile', 'add', 'animate', 'export', 'describe', 'plan', 'sources', 'plugins', 'reflexes', 'review', 'rendition', 'reload']
+const BUILTIN = ['url', 'canvases', 'summary', 'exec', 'screenshot', 'script', 'new', 'meta', 'graph', 'import', 'archive', 'notes', 'selection', 'proposals', 'log', 'versions', 'routine', 'threads', 'files', 'templates', 'draw', 'init', 'open', 'say', 'references', 'show', 'profiles', 'profile', 'add', 'animate', 'export', 'describe', 'plan', 'sources', 'plugins', 'reflexes', 'review', 'rendition', 'reload', 'diagram']
 // Works without one, or manages it.
 const LOCAL = ['setup', 'doctor', 'agents', 'mcp', 'guide', 'status', 'start', 'stop', 'restart', 'update', 'version', '--version', '-v', 'help', '--help', '-h']
 let client
@@ -673,6 +679,61 @@ switch (cmd) {
 		const named = typeof label === 'string' ? label : `draw ${spec.title ?? spec.kind}`
 		const out = await exec(`return await toucan.applyGraph(${JSON.stringify(tg)}, ${JSON.stringify({ move })})`, 120000, named, typeof label === 'string' ? label : `drawing ${spec.title ?? spec.kind}`)
 		print(placed.prefix ? { ...out, keysPrefixed: placed.prefix } : out)
+		break
+	}
+	case 'diagram': {
+		// Diagrams an engine lays out (server/diagrams.mjs): the spec is the record, the canvas a view of it you can edit.
+		const [, sub = 'list', arg] = argv
+		const engine = flag('engine'), mode = flag('mode'), style = flag('style'), at = flag('at'), nameFlag = flag('name')
+		for (const [k, v] of [['engine', engine], ['mode', mode], ['style', style], ['at', at], ['name', nameFlag]]) if (v === true) die(`--${k} needs a value`)
+		const usage = 'usage: diagram [list] | draw FILE|- [--name N] [--engine E] [--mode exact|native] [--style S] [--at X,Y] | show NAME | redraw NAME | set NAME [--mode M] [--style S] [--engine E] [--at X,Y] | sync NAME | release NAME'
+		const dpath = (name, action) => cpath(`/diagrams${name ? `/${encodeURIComponent(name)}` : ''}${action ? `/${action}` : ''}`)
+		const origin = () => {
+			if (at === undefined) return undefined
+			const [x, y] = String(at).split(',').map(Number)
+			if (!Number.isFinite(x) || !Number.isFinite(y)) die('--at: X,Y in page coordinates')
+			return { x, y }
+		}
+		/** Clear of what's on the page: to the right of it, level with its top. */
+		const room = async () => {
+			const b = await exec('const g = toucan.graph(); const bs = [...g.nodes, ...g.groups].map((n) => n.box).filter(Boolean); return bs.length ? { x: Math.max(...bs.map((b) => b.x + b.w)) + 200, y: Math.min(...bs.map((b) => b.y)) } : { x: 0, y: 0 }', undefined, undefined, 'finding room to draw')
+			return { x: Math.round(b.x), y: Math.round(b.y) }
+		}
+		const put = async (r, label, doing) => {
+			const placed = await exec(`return await toucan.diagram.place(${JSON.stringify(r.place)})`, 120000, label, doing)
+			const { place, ...rest } = r
+			return { ...rest, placed }
+		}
+		if (sub === 'list') print((await call(dpath())).diagrams)
+		else if (sub === 'show') {
+			if (!arg) die(usage)
+			print(await call(dpath(arg)))
+		} else if (sub === 'draw') {
+			if (!arg) die(usage)
+			let spec
+			try {
+				spec = JSON.parse(readFileSync(arg === '-' ? 0 : arg, 'utf8'))
+			} catch (e) {
+				die(`${arg}: ${e.message}`)
+			}
+			const name = typeof nameFlag === 'string' ? nameFlag : arg === '-' ? die('--name: a name for a spec from stdin') : basename(arg).replace(/\.json$/i, '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[^a-z0-9]+/, '')
+			const known = (await call(dpath())).diagrams.some((d) => d.name === name)
+			const r = await call(dpath(name), { method: 'PUT', body: JSON.stringify({ spec, engine, mode, style, origin: origin() ?? (known ? undefined : await room()) }) })
+			print(await put(r, `diagram draw ${name}`, `drawing ${r.title ?? name}`))
+		} else if (sub === 'set') {
+			if (!arg) die(usage)
+			const r = await call(dpath(arg), { method: 'PUT', body: JSON.stringify({ engine, mode, style, origin: origin() }) })
+			print(await put(r, `diagram set ${arg}`, `redrawing ${arg}`))
+		} else if (sub === 'redraw') {
+			if (!arg) die(usage)
+			print(await put(await call(dpath(arg, 'redraw'), { method: 'POST' }), `diagram redraw ${arg}`, `redrawing ${arg}`))
+		} else if (sub === 'sync') {
+			if (!arg) die(usage)
+			print(await exec(`return await toucan.diagram.sync(${JSON.stringify(arg)})`, 120000, `diagram sync ${arg}`, `syncing ${arg}`))
+		} else if (sub === 'release') {
+			if (!arg) die(usage)
+			print(await call(dpath(arg), { method: 'DELETE' }))
+		} else die(usage)
 		break
 	}
 	case 'add': {

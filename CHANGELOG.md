@@ -5,6 +5,18 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Diagrams laid out by an engine, edited by hand.** `toucan diagram draw SPEC` has a diagram engine (a new plugin kind,
+  `toucan-diagram-NAME`) lay a spec out and draws it. With `--mode exact`, it draws the engine's own picture of each piece (tldraw),
+  so the drawing looks exactly like the engine's. With `--mode native`, it draws ordinary boxes and arrows in a **house style**
+  (`--style`: the built-in `house`, a file, a saved style or a `toucan-style-NAME` plugin). The spec is kept in
+  `files/diagrams/NAME.json`. What a person does to the drawing goes back into it: drop a panel in another column, retitle a box,
+  delete one or draw an arrow between two panels, and the engine lays the diagram out again around the change.
+  `examples/toucan-diagram-open-diagram` is an engine for [open-diagram](https://open-diagram.dev). `diagram redraw`, `set`,
+  `sync`, `show` and `release` manage a drawing, and `toucan_cli` runs them over MCP. `npm run test:diagram-engines` runs the whole
+  loop in a browser.
+
 ## [0.23.0] — 2026-11-26
 
 ### Added
