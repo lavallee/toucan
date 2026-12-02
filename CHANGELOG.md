@@ -17,6 +17,7 @@ All notable changes to toucan are recorded here. The format follows
 ### Fixed
 
 - Comment threads ask for attention only when the agent needs input or approval. Finished, stopped and failed turns have their own statuses.
+- Descriptions and graph exports wait for new shapes to sync when an edit just finished, including from the headless editor.
 
 ## [0.25.1] — 2026-12-01
 

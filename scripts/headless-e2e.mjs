@@ -77,6 +77,9 @@ try {
 
 		const imp = await json('--canvas', name, 'import', mermaid)
 		step(`${engine}: import flow.mmd → ${JSON.stringify(imp)}`)
+		const said = (await toucan('--canvas', name, 'describe')).out
+		assert.match(said, /Boxes, left to right:\n- Alpha\n/)
+		assert.match(said, /Arrows:\n(- .*\n)*- Gamma -> Delta/)
 		const after = JSON.parse((await toucan('--canvas', name, 'summary')).out).shapes.map((s) => s.key)
 		assert.ok(after.includes('c') && after.includes('d'), 'import added c and d')
 
@@ -92,9 +95,6 @@ try {
 		const svg = readFileSync(svgOut, 'utf8')
 		assert.match(svg, /^<svg[^>]*>\s*<title>Headless (tldraw|excalidraw)<\/title><desc>[^<]*Alpha -&gt; Beta/, 'the SVG opens with the canvas title and what it says in words')
 		assert.ok(svg.includes('Gamma') || svg.length > 2000, 'the SVG has the drawing in it')
-		const said = (await toucan('--canvas', name, 'describe')).out
-		assert.match(said, /Boxes, left to right:\n- Alpha\n/)
-		assert.match(said, /Arrows:\n(- .*\n)*- Gamma -> Delta/)
 		const mmdOut = join(home, `${name}.mmd`)
 		await toucan('--canvas', name, 'export', mmdOut)
 		assert.match(readFileSync(mmdOut, 'utf8'), /^flowchart /)

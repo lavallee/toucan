@@ -105,6 +105,7 @@ const authed = (req, url) =>
 // with --headless, the server's own headless page (server/headless.mjs) is the last resort.
 const tabs = new Map() // canvas -> [ws...] (most recently focused last)
 const unlanded = new Map() // canvas -> { sentAt, changes } of its last run that changed something, whose changes reach this server through sync
+const EDIT_SYNC_MS = 3500
 const pending = new Map() // exec id -> {resolve, reject, timer, acked}
 const agentWork = new Map() // canvas -> { n: agent calls running, at: when one last started or ended }
 let execSeq = 0
@@ -351,6 +352,17 @@ function graphOf(n, opts) {
 	if (engineOf(n) === 'excalidraw') return fromExcalidraw(sceneElements(n))
 	const snapshot = rooms.has(n) ? rooms.get(n).room.getCurrentSnapshot() : existsSync(docPath(n)) ? JSON.parse(readFileSync(docPath(n), 'utf8')).room : null
 	return fromTldraw((snapshot?.documents ?? []).map((d) => d.state), opts)
+}
+
+/** The relay can acknowledge an edit before the separate document socket delivers it. */
+async function waitForGraphEdits(canvas) {
+	const deadline = Date.now() + EDIT_SYNC_MS
+	for (;;) {
+		const run = unlanded.get(canvas)
+		if (!run || Date.now() - run.reportedAt > 30000 || landed(canvas, run)) return true
+		if (Date.now() >= deadline) return false
+		await new Promise((resolve) => setTimeout(resolve, 25))
+	}
 }
 /** Palettes a tldraw canvas can be drawn in (app/canvas-palettes.ts). */
 const CANVAS_PALETTES = ['default', 'press', 'admiralty', 'diagram']
@@ -717,6 +729,7 @@ const server = createServer(async (req, res) => {
 		if (sub === 'graph' && req.method === 'GET') {
 			const format = url.searchParams.get('format') ?? 'tg'
 			if (!FORMATS[format]?.export) return json(res, 400, { error: `format: one of ${Object.keys(FORMATS).join(', ')}` })
+			if (!await waitForGraphEdits(canvas)) return json(res, 503, { error: 'The latest canvas edit is still syncing. Try again shortly.' })
 			const tg = { ...graphOf(canvas, { raw: url.searchParams.has('raw') }), canvas }
 			if (format === 'tg') return json(res, 200, tg)
 			res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' })
@@ -1480,7 +1493,7 @@ function onCanvas(ws, canvas, nonce) {
 			// What this run touched is its own, not a person's, when the edits come through sync (server/activity.mjs).
 			activity.ran(canvas, p.internal || p.agent === 'Reflex' ? { kind: 'canvas', name: p.internal ? 'plan' : 'Reflex' } : { kind: 'agent', name: p.agent }, msg.changes)
 			if (msg.changes && (msg.changes.added?.length || msg.changes.updated?.length || msg.changes.removed?.length)) {
-				unlanded.set(canvas, { sentAt: p.sentAt, changes: msg.changes })
+				unlanded.set(canvas, { sentAt: p.sentAt, reportedAt: Date.now(), changes: msg.changes })
 				if (p.before) saveBefore(canvas, p.before)
 				snapshotSoon(canvas, { label: p.label ?? 'Agent edit' })
 			}
@@ -1557,11 +1570,11 @@ function landed(n, { sentAt, changes }) {
 	if (!(changes.added ?? []).every((c) => has(c.id)) || (changes.removed ?? []).some((c) => has(c.id))) return false
 	return !changes.updated?.length || (room ?? scene).changed >= sentAt
 }
-const allLanded = () => [...unlanded].every(([n, run]) => Date.now() - run.sentAt > 30000 || landed(n, run))
+const allLanded = () => [...unlanded].every(([n, run]) => Date.now() - run.reportedAt > 30000 || landed(n, run))
 for (const sig of ['SIGINT', 'SIGTERM']) {
 	process.once(sig, async () => {
 		setTimeout(() => process.exit(0), 6000).unref()
-		for (let i = 0; i < 70 && !allLanded(); i++) await new Promise((r) => setTimeout(r, 50))
+		for (let i = 0; i < EDIT_SYNC_MS / 50 && !allLanded(); i++) await new Promise((r) => setTimeout(r, 50))
 		await new Promise((r) => setTimeout(r, 100)) // and whatever came just behind it
 		try {
 			flushAll()
