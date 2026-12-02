@@ -5,6 +5,8 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-12-02
+
 ### Added
 
 - Press **C** with shapes selected to open a comment on them in either canvas engine. Change or turn off the shortcut in **Appearance**.

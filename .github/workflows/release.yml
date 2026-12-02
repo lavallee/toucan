@@ -1,17 +1,17 @@
 name: Release
 
-# Pushing a tag vX.Y.Z builds what people install and publishes it with the release, so that
-# releases/latest/download/{install.sh,toucan.tgz} always holds a pair that belong together.
+# The normal release uses a locally qualified package. Dispatch this workflow on a vX.Y.Z
+# tag only for a release approved to use hosted coverage.
 # Packing runs dependencies' install scripts, so it gets no write access; publishing runs no code of the repository's or its dependencies'.
 on:
-  push:
-    tags: ['v*.*.*']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   pack:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
