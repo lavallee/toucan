@@ -5,6 +5,11 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `import --move` of a graph that updates a text shape already on a tldraw canvas no longer reloads the tab. The text moves and takes the
+  box's width; its height still follows its words, and text set to size itself stays that way.
+
 ## [0.26.0] — 2026-12-02
 
 ### Added

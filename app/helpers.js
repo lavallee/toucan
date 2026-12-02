@@ -595,9 +595,8 @@ export function makeHelpers(editor) {
 				const props = styleProps(n.style, existing.type)
 				if (n.text !== undefined && existing.props.richText) props.richText = labelOf(n)
 				const update = { id: existing.id, type: existing.type, props, meta: { ...existing.meta, ...n.meta, key: n.key } }
-				if (move && n.box) {
-					if ('w' in existing.props) Object.assign(props, { w: n.box.w, h: n.box.h })
-				}
+				// Only the size its type has: text has a width and no height, a note neither. tldraw refuses a prop a type doesn't have.
+				if (move && n.box) for (const k of ['w', 'h']) if (k in existing.props) props[k] = n.box[k]
 				editor.updateShape(update)
 				if (n.group !== undefined && existing.parentId !== parentId) {
 					editor.reparentShapes([existing.id], parentId)

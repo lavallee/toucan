@@ -6,7 +6,7 @@
 // Throwaway HOME and data directory, like the other e2e checks.
 import assert from 'node:assert/strict'
 import { execFile, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { homedir, platform, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -85,6 +85,23 @@ try {
 	await assert.rejects(ex('styles', "editor.createShape({ type: 'geo', parentId: editor.getCurrentPageId(), props: { geo: 'cylinder' } }); return 1"), /closed before it finished/)
 	assert.ok(Date.now() - started < 15000, 'a reloaded tab fails the run at once')
 	console.log('ok  styles: refused by name, fallen back from on import, and a tab that reloads ends the run with why')
+
+	// Text and notes have no height of their own (text has a width), so an import that moves them sets only what each has. A text
+	// shape the graph made keeps wrapping at its box's width; one that sizes itself to its words still does.
+	await toucan('new', 'moved')
+	await settle('moved')
+	const graphFile = join(home, 'moved.tg.json')
+	const kinds = (dx, w) => ({ tg: 1, groups: [], edges: [], nodes: ['text', 'note', 'rectangle'].map((geo, i) => ({ key: geo, text: geo, style: { geo }, box: { x: dx, y: i * 300, w, h: 80 } })) })
+	const importMoved = async (g) => (writeFileSync(graphFile, JSON.stringify(g)), JSON.parse(await toucan('--canvas', 'moved', 'import', graphFile, '--move')))
+	const at = () => ex('moved', "return ['text', 'note', 'rectangle'].map((k) => { const s = toucan.get(k); return [s.x, s.props.w ?? null, s.props.h ?? null, s.props.autoSize ?? null] })")
+	assert.equal((await importMoved(kinds(0, 240))).created, 3)
+	assert.deepEqual(await at(), [[0, 240, null, false], [0, null, null, null], [0, 240, 80, null]])
+	assert.equal((await importMoved(kinds(500, 320))).updated, 3)
+	assert.deepEqual(await at(), [[500, 320, null, false], [500, null, null, null], [500, 320, 80, null]])
+	await ex('moved', "editor.updateShape({ id: toucan.get('text').id, type: 'text', props: { autoSize: true } }); return 1")
+	assert.equal((await importMoved(kinds(700, 200))).updated, 3)
+	assert.deepEqual((await at())[0], [700, 200, null, true], 'text that sizes itself still does')
+	console.log('ok  import --move: text, notes and boxes already there move, and take only the size each kind has')
 
 	// An animated build: a box per frame, but a fork's branches together; a real GIF, on both engines, and the canvas untouched.
 	for (const engine of ['tldraw', 'excalidraw']) {
