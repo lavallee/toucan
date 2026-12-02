@@ -132,11 +132,12 @@ export function makeHelpers(editor) {
 	 * this code (the person's most recently focused tab). `others`: other tabs' selections on this page,
 	 * from tldraw presence, most recently active first.
 	 */
-	function selection() {
+	function selection(keys) {
 		const row = (s) => {
 			const b = editor.getShapePageBounds(s)
 			return { key: keyOf(s), type: s.type, ...(text(s) && { text: text(s).slice(0, 120) }), x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) }
 		}
+		if (keys) return { here: keys.map(get).filter((s) => s && editor.getAncestorPageId(s) === editor.getCurrentPageId()).map(row), others: [] }
 		const others = editor
 			.getCollaboratorsOnCurrentPage()
 			.filter((p) => p.selectedShapeIds.length)

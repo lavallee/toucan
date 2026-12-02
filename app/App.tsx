@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as tl from 'tldraw'
-import { DefaultDashStyle, Tldraw, inlineBase64AssetStore, loadSnapshot, react, useEditor, useValue, type Editor, type TLComponents } from 'tldraw'
+import { DefaultDashStyle, Tldraw, inlineBase64AssetStore, loadSnapshot, react, useEditor, useValue, type Editor, type TLComponents, type TLShapeId } from 'tldraw'
 import 'tldraw/tldraw.css'
 import { useSync } from '@tldraw/sync'
 import { makeHelpers } from './helpers.js'
@@ -181,9 +181,19 @@ export function App({ licenseKey }: { licenseKey?: string }) {
 		loadKits()
 	}, [])
 	const preview = useCallback(({ data }: { data: any }) => <VersionPreview data={data} licenseKey={licenseKey} />, [licenseKey])
+	const showChanges = (ids: string[]) => {
+		if (!editor) return
+		const shapes = ids.map((id) => editor.getShape(id as TLShapeId)).filter(Boolean)
+		const here = editor.getCurrentPageId()
+		const page = shapes.some((s) => editor.getAncestorPageId(s) === here) ? here : shapes[0] && editor.getAncestorPageId(shapes[0])
+		if (!page) return
+		if (page !== here) editor.setCurrentPage(page)
+		const bounds = editor.getShapesPageBounds(shapes.filter((s) => editor.getAncestorPageId(s) === page).map((s) => s.id))
+		if (bounds) editor.zoomToBounds(bounds, { inset: 80, animation: { duration: 250 } })
+	}
 
 	return (
-		<CanvasFrame live={status === 'live' && store.status === 'synced-remote'} engine="tldraw" preview={preview} onComment={() => startComment(helpers?.toucan)}>
+		<CanvasFrame live={status === 'live' && store.status === 'synced-remote'} engine="tldraw" preview={preview} onComment={(source) => startComment(helpers?.toucan, source)} onShowChanges={showChanges}>
 			{helpers && <ProposalBar {...helpers} />}
 			{helpers && <ThreadsLayer {...helpers} />}
 			{editor && <SystemOverview editor={editor} />}

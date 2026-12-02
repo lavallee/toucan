@@ -80,12 +80,13 @@ Run `toucan help` for arguments. The [review protocol](extending.html#screenshot
 
 If the server was started with `--headless`, `exec`, `summary`, `screenshot` and `import` still work
 when nobody has the canvas open: the server opens it in headless Chromium (the first call takes a
-second or two) and closes it when idle. A person's tab is always used first. `toucan canvases` shows
+second or two) and closes it when idle. Background commands use this editor while people work in their own tabs.
+The person's page and selected shapes are available through `toucan.summary()` and `toucan.selection()`. `toucan canvases` shows
 `open` (people's tabs) and `headless` (whether the server's page is up). Without headless mode, those
 commands fail with "no browser tab has canvas … open"; ask the person to open the link from
 `toucan url --canvas NAME`.
 
-Nobody watches a headless edit land, so each one goes on the canvas's trail, and the next person to
+Headless edits made while the canvas is unattended go on its trail, and the next person to
 open the canvas is told how many there were. Make them easy to read: one purpose per exec, keyed
 shapes, and an `import` of a named Mermaid file rather than an opaque blob of code.
 
@@ -110,7 +111,8 @@ message lists the open ones.
 
 - `toucan --canvas NAME threads` lists the open ones, each with `attached`: the shapes it's on as they are now, or what's
   inside its region. `threads show N` is one thread; `--all` includes closed ones.
-- `threads reply N "what I did or found"` answers. The CLI speaks as the agent unless told `--as NAME`.
+- `threads reply N "what I did or found"` answers. The CLI speaks as the agent unless told `--as NAME`. Add
+  `--needs-input` when the reply asks for a human decision before work can continue.
 - `threads new "worth checking" --on KEY` raises something yourself, on a shape or `--region X,Y,W,H`.
 - `threads close N --reply "done"` closes one. **Leave that to people** unless they ask, or it was your own.
 - `threads adopt-notes` brings sticky notes in as threads attached to them, once each. The notes stay.
@@ -119,6 +121,9 @@ A person chooses who each message is for. **Agent** starts or steers that thread
 message in a turn becomes its reply there, so several threads can be worked at once. **Main chat** sends it to the chat
 panel, where it adjusts the turn in progress if one is running; answer that with `threads reply`. **People** leaves it
 for people. A reply in a closed thread reopens it.
+
+The panel marks a thread **Needs your input** when its agent asks you a question or requests approval. **Agent finished**
+leaves the thread available for follow-up without asking for attention.
 
 ## Notes: sticky notes addressed to you
 

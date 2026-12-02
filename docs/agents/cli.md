@@ -90,11 +90,13 @@ once at the start rather than taking screenshots to show the person progress. Th
 
 A server started by toucan has this on; one a person runs themselves has it only if started with `--headless`. Then `exec`, `summary`, `screenshot` and `import` still work
 when nobody has the canvas open: the server opens it in headless Chromium, using the browser already on the machine (the first call takes a
-second or two), and closes it when idle. A person's tab is always used first. `toucan canvases` shows
+second or two), and closes it when idle. The same editor runs background commands while a person has the canvas open.
+The agent still receives the person's page and selected shapes through `toucan.summary()` and `toucan.selection()`.
+`toucan canvases` shows
 `open` (people's tabs) and `headless` (whether the server's page is up). Without headless mode, those
 commands fail with "no browser tab has canvas … open"; open it with `toucan open NAME`, or ask the person to open the link from
 `toucan url --canvas NAME`.
 
-Nobody watches a headless edit land, so each one goes on the canvas's trail, and the next person to
+Headless edits made while the canvas is unattended go on its trail, and the next person to
 open the canvas is told how many there were. Make them easy to read: one purpose per exec, keyed
 shapes, and an `import` of a named Mermaid file rather than an opaque blob of code.

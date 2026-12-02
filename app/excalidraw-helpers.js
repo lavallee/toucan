@@ -112,10 +112,10 @@ export function makeExcalidrawHelpers(api, ex) {
 	 * What the person selected in the tab running this code (`here`), to resolve "this" and "these".
 	 * Excalidraw tabs here share no presence, so other tabs' selections aren't visible (`others` is empty).
 	 */
-	function selection() {
+	function selection(keys) {
 		const ids = api.getAppState().selectedElementIds ?? {}
 		const here = shapes()
-			.filter((e) => ids[e.id])
+			.filter((e) => keys ? keys.includes(keyOf(e)) : ids[e.id])
 			.map((e) => ({ key: keyOf(e), type: e.type, ...(text(e) && { text: text(e).slice(0, 120) }), x: Math.round(e.x), y: Math.round(e.y), w: Math.round(e.width), h: Math.round(e.height) }))
 		return { here, others: [] }
 	}

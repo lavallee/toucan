@@ -26,7 +26,11 @@ Open a canvas and its chat panel. Try “Draw the steps from requesting a passwo
 
 ## Start parallel comment threads
 
-Select the shapes you want to discuss and start a comment. Choose **Agent** and ask a question about those shapes. Start a second thread on a different part of the drawing while the first is running. Each agent replies beside the shapes it was asked about.
+Select the shapes you want to discuss and press **C** to start a comment. You can change the letter or turn it off in **Appearance → Comment shortcut**. Choose **Agent** and ask a question about those shapes. Start a second thread on a different part of the drawing while the first is running. Each agent replies beside the shapes it was asked about.
+
+The **Threads** panel shows which agents are working, which need your input, and which have finished. Keep working in your own view while they edit. Click **Show changes** in the activity indicator to jump to the latest edit.
+
+Use **Bulk close** to clear finished or inactive threads. Active work and requests for input stay open. Use **Show closed** to reopen a thread.
 
 Choose **People** for a teammate or **Main chat** to steer the conversation already open in the chat panel. Close the thread when its question is settled.
 

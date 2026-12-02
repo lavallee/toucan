@@ -5,6 +5,7 @@
 
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { canBulkClose } from '../lib/thread-state.mjs'
 
 export const threadsPath = (dir, canvas) => join(dir, `${canvas}.threads.json`)
 
@@ -61,9 +62,11 @@ export function create(dir, canvas, { anchor, author, text, source }) {
 }
 
 /** Adds to a thread. Saying something in a closed thread opens it again. */
-export const reply = (dir, canvas, id, { author, text }) =>
+export const reply = (dir, canvas, id, { author, text, needsInput }) =>
 	change(dir, canvas, id, (t) => {
-		t.messages.push(message(author, text))
+		const said = message(author, text)
+		if (said.author.kind === 'agent' && needsInput === true) said.outcome = 'needs-input'
+		t.messages.push(said)
 		if (t.status === 'closed') {
 			t.status = 'open'
 			delete t.closed
@@ -74,22 +77,54 @@ export const reply = (dir, canvas, id, { author, text }) =>
  * The thread's own agent finishing a turn. It may have been closed meanwhile, by a person or at their request, and
  * this doesn't undo that. Its own words count as seen by its conversation, if it had seen everything before them.
  */
-export const agentAnswered = (dir, canvas, id, text, name) =>
+export const agentAnswered = (dir, canvas, id, text, name, outcome = 'finished') =>
 	change(dir, canvas, id, (t) => {
 		const upToDate = (t.seen ?? 0) === t.messages.length
-		t.messages.push(message({ kind: 'agent', ...(name && { name }) }, text))
+		t.messages.push({ ...message({ kind: 'agent', ...(name && { name }) }, text), outcome })
 		if (upToDate) t.seen = t.messages.length
 	})
 
+const NEEDS_INPUT = '[needs-human-input]'
+
+/** The final line is a signal for Toucan. Keep it out of the conversation people read. */
+export function agentOutcome(text) {
+	const lines = String(text ?? '').trim().split('\n')
+	if (lines.at(-1)?.trim() !== NEEDS_INPUT) return { text: lines.join('\n'), outcome: 'finished' }
+	const question = lines.slice(0, -1).join('\n').trim()
+	return { text: question, outcome: question ? 'needs-input' : 'finished' }
+}
+
 /** The thread's own conversation has now been told everything so far. */
 export const markSeen = (dir, canvas, id) => change(dir, canvas, id, (t) => void (t.seen = t.messages.length))
+
+const closure = (by) => ({ by: message(by, 'x').author, t: new Date().toISOString() })
 
 export const close = (dir, canvas, id, { by, reply: last }) =>
 	change(dir, canvas, id, (t) => {
 		if (last) t.messages.push(message(by, last))
 		t.status = 'closed'
-		t.closed = { by: message(by, 'x').author, t: new Date().toISOString() }
+		t.closed = closure(by)
 	})
+
+export function closeMany(dir, canvas, { by, mode, targets }, withWork) {
+	if (mode !== 'finished' && mode !== 'inactive') throw new Invalid('mode: finished or inactive')
+	if (!Array.isArray(targets) || targets.some((t) => !Number.isSafeInteger(t?.id) || !Number.isSafeInteger(t?.messages))) {
+		throw new Invalid('targets: [{ id, messages }]')
+	}
+	const requested = new Map(targets.map(({ id, messages }) => [id, messages]))
+	const data = load(dir, canvas)
+	const closedBy = closure(by)
+	let closed = 0
+	for (const t of data.threads) {
+		// Work and new replies may have arrived from another tab since this list was displayed.
+		if (requested.get(t.id) !== t.messages.length || !canBulkClose(withWork(t), mode)) continue
+		t.status = 'closed'
+		t.closed = closedBy
+		closed++
+	}
+	if (closed) store(dir, canvas, data)
+	return closed
+}
 
 export const reopen = (dir, canvas, id) =>
 	change(dir, canvas, id, (t) => {
@@ -129,7 +164,7 @@ export function anchorLine(thread, tg) {
  */
 export function promptFor(thread, tg) {
 	const fresh = thread.messages.slice(thread.seen ?? 0).map((m) => `${m.author.name}: ${m.text}`).join('\n')
-	return `Comment thread #${thread.id}, ${anchorLine(thread, tg)}.\n${fresh || 'Nothing new has been said: take this thread from where it stands.'}`
+	return `Comment thread #${thread.id}, ${anchorLine(thread, tg)}.\n${fresh || 'Nothing new has been said: take this thread from where it stands.'}\n\nIf you need a person to answer a question or make a decision before work can continue, ask them directly and put ${NEEDS_INPUT} on its own final line. Leave that line out when your work is finished and no response is needed.`
 }
 
 /** The whole conversation, for handing a thread to someone new. */

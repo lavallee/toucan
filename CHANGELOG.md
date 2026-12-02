@@ -5,6 +5,17 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Press **C** with shapes selected to open a comment on them in either canvas engine. Change or turn off the shortcut in **Appearance**.
+- Agent activity offers **Show changes** to jump to recent shapes. Background edits keep the person's view in place.
+  With headless mode enabled, the agent runs in a separate editor and still receives the person's page and selection.
+- **Bulk close** in Threads clears finished threads or all inactive threads while protecting agent work and requests for input.
+
+### Fixed
+
+- Comment threads ask for attention only when the agent needs input or approval. Finished, stopped and failed turns have their own statuses.
+
 ## [0.25.1] — 2026-12-01
 
 ### Fixed

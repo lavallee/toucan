@@ -1,7 +1,6 @@
-// Headless pages: when an agent's exec finds no browser tab on a canvas, the server can open the
-// canvas itself in headless Chromium (Playwright) and run the code there. The page is the normal
-// app, so edits still go through the real editor and sync like anyone else's; it registers on
-// /ws/canvas like a tab, behind every human tab, and closes after it has sat idle.
+// Headless pages let background commands use their own editor in Chromium (Playwright). The page
+// runs the normal app, so its edits sync like anyone else's. It registers on /ws/canvas and closes
+// after it has sat idle.
 //
 // Opt-in (--headless / TOUCAN_HEADLESS=1). playwright-core is an optional dependency: without it,
 // or without its Chromium, the server runs as before and exec says why it can't go headless.

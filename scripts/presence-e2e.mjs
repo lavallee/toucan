@@ -53,7 +53,7 @@ writeFileSync(plan2, 'flowchart LR\n  web[Web app] --> sign_in[Sign-in]\n  web -
 let browser
 try {
 	const token = JSON.parse(readFileSync(join(home, '.config/toucan/server.json'), 'utf8')).token
-	browser = await chromium.launch()
+	browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 	for (const engine of (process.env.ENGINES ?? 'tldraw,excalidraw').split(',')) {
 		const name = `presence-${engine}`
 		await toucan('new', name, '--engine', engine)
@@ -68,7 +68,7 @@ try {
 		await toucan('--canvas', name, '--agent', 'Claude', 'notes').catch(() => {}) // excalidraw has no notes; still a call
 		await toucan('--canvas', name, '--agent', 'Claude', 'say', 'Merging Sign-in and Login page', '--at', 'sign_in,login_page')
 		const pill = page.locator('.toucan-agent-status')
-		await pill.waitFor({ timeout: 3000 })
+		await pill.getByText('Merging Sign-in and Login page').waitFor({ timeout: 5000 })
 		assert.match(await pill.innerText(), /Claude\s+Merging Sign-in and Login page/, `${engine}: the pill names the agent and what it said`)
 		assert.equal(await page.locator('.toucan-agent-ring').count(), 1, `${engine}: the ring is up`)
 		const cursor = page.locator('.toucan-agent-cursor')
@@ -80,11 +80,54 @@ try {
 
 		await sleep(600)
 		await toucan('--canvas', name, '--agent', 'Claude', 'import', plan2)
-		await sleep(700) // the cursor glides to what changed
-		const moved = await cursor.boundingBox()
-		assert.ok(at && moved && (Math.abs(at.x - moved.x) > 2 || Math.abs(at.y - moved.y) > 2), `${engine}: the cursor moves to the shapes the import changed`)
+		assert.ok(at)
+		await page.waitForFunction(({ x, y }) => {
+			const moved = document.querySelector('.toucan-agent-cursor')?.getBoundingClientRect()
+			return moved && (Math.abs(x - moved.x) > 2 || Math.abs(y - moved.y) > 2)
+		}, at, { timeout: 5000 })
 		step(`${engine}: the cursor follows the agent's edits`)
 		if (shots) await page.screenshot({ path: join(shots, `${engine}-edit.png`) })
+
+		// The person keeps their camera and can keep typing while an agent adds something out of view.
+		const input = page.getByRole('textbox', { name: 'Message' })
+		await input.focus()
+		await input.fill('Keep this draft')
+		const view = () => page.evaluate(() => {
+			const e = window.editor
+			if (e.getCamera) {
+				const { x, y, z } = e.getCamera()
+				return [x, y, z]
+			}
+			const { scrollX, scrollY, zoom } = e.getAppState()
+			return [scrollX, scrollY, zoom.value]
+		})
+		const before = await view()
+		const selection = await page.evaluate((engine) => {
+			const e = window.editor, t = window.toucan
+			if (engine === 'tldraw') e.select(t.idFor('sign_in'))
+			else e.updateScene({ appState: { selectedElementIds: { [t.get('sign_in').id]: true } } })
+			return ['sign_in']
+		}, engine)
+		await input.focus()
+		await sleep(650) // let the relay report the person's current selection
+		const isolated = /^(1|true|yes)$/i.test(env.TOUCAN_HEADLESS ?? '')
+		const command = `const selection = toucan.selection().here.map(s => s.key)
+await toucan.applyGraph({ nodes: [{ key: 'far_away', text: 'Far away', box: { x: 24000, y: 16000, w: 200, h: 100 } }] })
+toucan.zoomTo(['far_away'])
+if (window.__toucanHeadless && toucan.engine === 'tldraw') editor.focus()
+return { selection, isolated: Boolean(window.__toucanHeadless) }`
+		const result = JSON.parse(await toucan('--canvas', name, '--agent', 'Claude', 'exec', '-e', command))
+		assert.deepEqual(result, { selection, isolated })
+		await page.waitForFunction(() => window.toucan.get('far_away'))
+		await sleep(400)
+		assert.deepEqual(await view(), before, `${engine}: the agent's edit and zoom leave the person's camera in place`)
+		assert.equal(await input.evaluate((el) => document.activeElement === el), true)
+		await page.keyboard.type(' intact')
+		assert.equal(await input.inputValue(), 'Keep this draft intact')
+		await page.getByRole('button', { name: 'Show changes by Claude' }).click()
+		await sleep(550)
+		assert.notDeepEqual(await view(), before, `${engine}: the person can explicitly jump to the changes`)
+		step(`${engine}: background edits preserve focus and camera, inherit the selection, and reveal changes on request`)
 
 		await sleep(LINGER + 1500)
 		assert.equal(await page.locator('.toucan-agent-status').count(), 0, `${engine}: the pill clears once the agent goes quiet`)

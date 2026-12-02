@@ -169,7 +169,7 @@ try {
 		step(`${engine}: the first command on a canvas just made from a template sees the template (${count} shapes)`)
 	}
 
-	human = await chromium.launch()
+	human = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 	for (const engine of ['tldraw', 'excalidraw']) {
 		const name = `hl-${engine}`
 		const page = await (await human.newContext({ viewport: { width: 1400, height: 900 } })).newPage()
@@ -198,11 +198,12 @@ try {
 		step(`${engine}: the Export menu downloads an SVG and a Mermaid file`)
 		step(`${engine}: notice lists ${list.length} edits: ${list.map((l) => l.replace(/\s+/g, ' ').slice(0, 70)).join(' | ')}`)
 
-		// With a person's tab open, exec goes there, and the trail doesn't grow.
-		await toucan('--canvas', name, 'exec', '-e', engine === 'tldraw' ? 'toucan.node("e",{x:0,y:300,text:"Echo"}); return 1' : 'await toucan.applyGraph({groups:[],nodes:[{key:"e",text:"Echo",box:{x:0,y:300,w:180,h:64}}],edges:[]}); return 1')
+		// With a person's tab open, exec stays isolated and the away trail doesn't grow.
+		const result = await json('--canvas', name, 'exec', '-e', engine === 'tldraw' ? 'toucan.node("e",{x:0,y:300,text:"Echo"}); return Boolean(window.__toucanHeadless)' : 'await toucan.applyGraph({groups:[],nodes:[{key:"e",text:"Echo",box:{x:0,y:300,w:180,h:64}}],edges:[]}); return Boolean(window.__toucanHeadless)')
+		assert.equal(result, true, 'background exec stayed in the headless editor')
 		await page.waitForFunction(() => window.toucan.get('e'), null, { timeout: 5000 })
 		assert.equal((await json('--canvas', name, 'log')).length, 2, 'edits with a person watching are not on the trail')
-		step(`${engine}: with a person's tab open, exec lands there and is not logged`)
+		step(`${engine}: isolated exec syncs to a person's open tab and stays out of the away trail`)
 
 		await page.getByRole('button', { name: 'Mark seen' }).click()
 		await page.reload()

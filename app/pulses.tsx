@@ -127,6 +127,7 @@ export type Agent = {
 	/** Shapes its cursor sits on: the ones it last changed or pointed at. */
 	target: string[]
 	targetAt: number
+	changed?: string[]
 }
 
 let agents = new Map<string, Agent>()
@@ -152,6 +153,10 @@ function update(name: string, f: (a: Agent) => Partial<Agent>) {
 
 function aim(name: string, ids: string[]) {
 	update(name, () => ({ target: ids, targetAt: Date.now() }))
+}
+
+export function agentEdited(name = 'agent', ids: string[]) {
+	update(name, () => ({ changed: ids }))
 }
 
 /** A call from an agent started or finished (the server's `agent-activity`). */
@@ -209,7 +214,7 @@ export function union(boxes: Box[]): Box | null {
 }
 
 /** Above the canvas (any engine): who is at work and on what, and a soft ring round the canvas. */
-export function AgentStatus({ top = 52 }: { top?: number }) {
+export function AgentStatus({ top = 52, onShowChanges }: { top?: number; onShowChanges: (ids: string[]) => void }) {
 	const list = useAgents()
 	if (!list.length) return null
 	return (
@@ -217,11 +222,12 @@ export function AgentStatus({ top = 52 }: { top?: number }) {
 			<div className="toucan-agent-ring" aria-hidden />
 			<div className="toucan-ui toucan-agent-status" style={{ top }} role="status" aria-live="polite">
 				{list.map((a) => (
-					<span key={a.name} className="flex items-center gap-2">
+					<div key={a.name} className="flex items-center gap-2">
 						<span className="toucan-agent-dot" aria-hidden />
 						<b className="font-semibold text-foreground">{a.name}</b>
-						<span className="max-w-[48ch] truncate">{lineFor(a)}</span>
-					</span>
+						<span className="max-w-[32ch] truncate">{lineFor(a)}</span>
+						{!!a.changed?.length && <button type="button" aria-label={`Show changes by ${a.name}`} className="pointer-events-auto shrink-0 rounded px-1.5 py-0.5 text-xs text-foreground underline-offset-2 hover:underline focus-visible:outline-2" onClick={() => onShowChanges(a.changed!)}>Show changes</button>}
+					</div>
 				))}
 			</div>
 		</>

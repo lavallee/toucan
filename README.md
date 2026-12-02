@@ -274,11 +274,11 @@ status pill with its name and what it is doing, a ring round the canvas, and its
 changed or pointed at.
 
 The canvas comes from `--canvas`, then `TOUCAN_CANVAS`, then the project you're in (`toucan init`). `exec`, `summary`,
-`screenshot` and `import` run in a browser tab on the canvas; with no tab they use headless mode, or fail if it's off.
+`screenshot` and `import` use the server's editor in headless mode. With headless mode off, they need an open canvas tab.
 
 ## Headless mode
 
-A server started by toucan has this on: it costs nothing until an agent runs code with no tab open. It uses the Chrome, Chromium, Edge or Brave already on your machine. If there's none, `toucan setup --browser` downloads Chromium (about 150 MB). `toucan start --no-headless` turns it off.
+A server started by toucan has this on and opens the server editor on the first background command. It uses the Chrome, Chromium, Edge or Brave already on your machine. If there's none, `toucan setup --browser` downloads Chromium (about 150 MB). `toucan start --no-headless` turns it off.
 
 A server you run yourself has it off unless you ask:
 
@@ -286,15 +286,14 @@ A server you run yourself has it off unless you ask:
 npm start -- --headless                # or TOUCAN_HEADLESS=1 npm start
 ```
 
-When an `exec` (and so `summary`, `screenshot` or `import`) finds no tab on the canvas, or no tab
-answers, the server opens the canvas itself in headless Chromium and runs the code there. It is the
-normal app, so edits go through the real editor and sync like anyone's. People's tabs always come
-first. There is at most one headless page per canvas and `TOUCAN_HEADLESS_MAX` in all; a page closes
+Background commands run in the server's editor while people work in their own tabs. Edits sync to
+everyone's canvas, and **Show changes** in the agent's activity indicator jumps to its latest edit.
+There is at most one headless page per canvas and `TOUCAN_HEADLESS_MAX` in all. A page closes
 after `TOUCAN_HEADLESS_IDLE` seconds without an exec, and Chromium closes with the last page. Expect
 about half a second to two seconds for the first exec on a cold canvas and a few hundred MB of memory
 per open page.
 
-Edits made there are recorded in `<data>/<name>.log.jsonl`: time, source, what ran, and the keys
+Edits made while nobody has the canvas open are recorded in `<data>/<name>.log.jsonl`: time, source, what ran, and the keys
 added, updated or removed. `toucan log` prints them; the app shows "N agent edits while you were
 away" until you mark them seen (per browser).
 
@@ -341,7 +340,7 @@ disagree with himself?". Every quotation was checked word for word against its s
 | `--host` / `TOUCAN_HOST` | `127.0.0.1` | interface to listen on |
 | `--port` / `TOUCAN_PORT` | `8893` | |
 | `--data` / `TOUCAN_DATA` | see [Where things live](#where-things-live) | where canvases, scripts and previews live |
-| `--headless` / `TOUCAN_HEADLESS=1` | on with `toucan start`, off with `npm start` | run exec in headless Chromium when no tab has the canvas open |
+| `--headless` / `TOUCAN_HEADLESS=1` | on with `toucan start`, off with `npm start` | run background commands in a separate editor in headless Chromium |
 | `TOUCAN_CHAT_FAST_MODEL`, `TOUCAN_CHAT_THOROUGH_MODEL` | Codex's default | model for each chat speed |
 | `TOUCAN_CHAT_FAST_EFFORT`, `TOUCAN_CHAT_THOROUGH_EFFORT` | `low`, `medium` | reasoning effort for each chat speed |
 | `TOUCAN_HEADLESS_IDLE` | `120` | seconds a headless page stays open after its last exec |

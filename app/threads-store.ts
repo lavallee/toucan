@@ -4,11 +4,12 @@
 
 import { useSyncExternalStore } from 'react'
 import { api, canvasName } from './net'
+import type { BulkCloseMode } from '../lib/thread-state.mjs'
 
 export type Box = { x: number; y: number; w: number; h: number }
 export type Anchor = { shapes?: string[]; box?: Box; region?: Box; page?: string }
 export type Author = { kind: 'person' | 'agent'; name: string }
-export type Message = { author: Author; text: string; t: string }
+export type Message = { author: Author; text: string; t: string; outcome?: 'finished' | 'needs-input' | 'failed' | 'stopped' }
 export type Thread = {
 	id: number
 	anchor: Anchor
@@ -41,19 +42,23 @@ export function openThread(t: Thread) {
 	reveal(t)
 }
 
-/** The Comment button: on what's selected if anything is, or else let the person pick a spot. */
-export function startComment(toucan: any) {
-	if (state.placing || state.draft) return update({ placing: false, draft: null })
-	const keys: string[] = (toucan?.selection?.().here ?? []).map((s: any) => s.key)
-	if (keys.length) update({ draft: { shapes: keys, box: toucan.boundsOf(keys) ?? undefined, page: toucan.pageId?.() }, active: null })
-	else update({ placing: true, active: null })
+type CommentTarget = {
+	selection: () => { here: { key: string }[] }
+	boundsOf: (keys: string[]) => Box | null
+	pageId?: () => string
 }
 
-/** Whose move is it? Shown on pins and in the list. */
-export function stateOf(t: Thread): 'closed' | 'working' | 'yours' | 'open' {
-	if (t.status === 'closed') return 'closed'
-	if (t.working || t.approval) return 'working'
-	return t.messages.at(-1)?.author.kind === 'agent' ? 'yours' : 'open'
+/** Start a draft on the selection, or let the toolbar button toggle comment placement. */
+export function startComment(toucan: CommentTarget | undefined, source: 'button' | 'shortcut') {
+	if (state.placing || state.draft) {
+		if (source === 'button') update({ placing: false, draft: null })
+		return false
+	}
+	const keys = toucan?.selection().here.map((s) => s.key) ?? []
+	if (toucan && keys.length) update({ draft: { shapes: keys, box: toucan.boundsOf(keys) ?? undefined, page: toucan.pageId?.() }, active: null })
+	else if (source === 'button') update({ placing: true, active: null })
+	else return false
+	return true
 }
 
 // Who's speaking, kept per browser and shared with tldraw's own presence name.
@@ -74,6 +79,8 @@ const post = (path: string, body: object = {}) => api(`${base}${path}`, { method
 export const createThread = (anchor: Anchor, text: string, ask: Ask) => post('', { anchor, text, ask, mode: mode() })
 export const replyTo = (id: number, text: string, ask: Ask) => post(`/${id}/messages`, { text, ask, mode: mode() })
 export const closeThread = (id: number) => post(`/${id}/close`)
+export const closeThreads = (mode: BulkCloseMode, threads: Thread[]): Promise<{ closed: number }> =>
+	post('/close', { mode, targets: threads.map((t) => ({ id: t.id, messages: t.messages.length })) })
 export const reopenThread = (id: number) => post(`/${id}/reopen`)
 export const stopThread = (id: number) => post(`/${id}/stop`)
 export const routeThread = (id: number, ask: Ask) => post(`/${id}/route`, { ask, mode: mode() })

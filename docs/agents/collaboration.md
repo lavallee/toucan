@@ -16,9 +16,13 @@ back-and-forth that someone eventually closes. Threads live beside the canvas, n
 and with no tab open, survive undo and version restores, and stay out of exports. The brief at the top of a chat
 message lists the open ones.
 
+In either editor, select one or more shapes and press **C** to open the comment composer. **Appearance → Comment shortcut**
+changes the letter or turns it off for this browser. To comment on a region, use **Comment** in the app bar.
+
 - `toucan --canvas NAME threads` lists the open ones, each with `attached`: the shapes it's on as they are now, or what's
   inside its region. `threads show N` is one thread; `--all` includes closed ones.
-- `threads reply N "what I did or found"` answers. The CLI speaks as the agent unless told `--as NAME`.
+- `threads reply N "what I did or found"` answers. The CLI speaks as the agent unless told `--as NAME`. Add
+  `--needs-input` when the reply asks for a human decision before work can continue.
 - `threads new "worth checking" --on KEY` raises something yourself, on a shape or `--region X,Y,W,H`.
 - `threads close N --reply "done"` closes one. **Leave that to people** unless they ask, or it was your own.
 - `threads adopt-notes` brings sticky notes in as threads attached to them, once each. The notes stay.
@@ -27,6 +31,14 @@ A person chooses who each message is for. **Agent** starts or steers that thread
 message in a turn becomes its reply there, so several threads can be worked at once. **Main chat** sends it to the chat
 panel, where it adjusts the turn in progress if one is running; answer that with `threads reply`. **People** leaves it
 for people. A reply in a closed thread reopens it.
+
+An agent's thread shows **Agent working** during its turn and **Needs your input** for an approval or a specific question
+the agent needs answered to continue. **Agent finished** means there's no next step for you. Finished threads stay open
+for follow-up or closing.
+
+Use **Threads → Bulk close** to clear **Finished** threads or all **Inactive** threads. Inactive includes open conversations,
+earlier replies, and stopped or failed runs. Threads where an agent is working or needs input stay open. Use **Show closed**
+to revisit or reopen a conversation.
 
 ## Notes: sticky notes addressed to you
 
@@ -65,8 +77,9 @@ selected proposals, or all of them. Leave that choice to them: run `toucan propo
 
 ## What people see: presence and undo
 
-- **New shapes come into view.** On tldraw, a run that adds shapes outside the view fits the canvas in view,
-  unless the person is mid-gesture, so don't call `zoomTo` just to show your work.
+- **People control the view.** Background changes leave the person's camera in place. They can click **Show changes**
+  in the agent's activity indicator to jump to the most recent added or updated shapes. Use `say --at` to point out
+  work. When headless mode is enabled, an agent's own camera and selection changes happen in its separate editor.
 - **People see you at work.** While you're busy on a canvas, every open tab shows it: a pill above the
   canvas with your name and what your current call does ("reading the notes", "importing plan.mmd", or
   your `--label`), a soft ring round the canvas, and your cursor on the shape you last changed or pointed
@@ -82,7 +95,8 @@ selected proposals, or all of them. Leave that choice to them: run `toucan propo
 - **One exec is one undo step** on tldraw: one Cmd-Z in the tab that ran it undoes the whole run, and it
   never merges with the person's previous action. So make one exec per idea (a feature, a fix) rather
   than many tiny ones, or one large one that mixes unrelated changes. Undo is per tab: another tab's
-  Cmd-Z doesn't undo your run. On Excalidraw each `updateScene` call is its own undo step
+  Cmd-Z doesn't undo your run. When a run used the headless editor, its changes are available in **History**.
+  On Excalidraw each `updateScene` call is its own undo step
   (`applyGraph` makes one), so batch your element changes into a single `updateScene`.
 
 ## What people do while you work

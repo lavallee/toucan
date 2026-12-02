@@ -34,7 +34,7 @@ writeFileSync(
 	`#!${process.execPath}
 const { appendFileSync } = require('node:fs')
 const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
-let timer, n = 0
+let timer, n = 0, approvalThread
 require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
 	const m = JSON.parse(line)
 	const p = m.params ?? {}
@@ -46,6 +46,20 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
 	else if (m.method === 'turn/start') {
 		send({ id: m.id, result: { turn: { id: 'tu1', status: 'inProgress' } } })
 		send({ method: 'turn/started', params: { threadId: p.threadId, turn: { id: 'tu1' } } })
+		const fixture = p.input.at(-1)?.text
+		if (fixture?.includes('Status fixture: ')) {
+			if (fixture.includes('Status fixture: approval')) {
+				approvalThread = p.threadId
+				send({ id: 9001, method: 'item/commandExecution/requestApproval', params: { threadId: p.threadId, command: 'echo approved', reason: 'A fixture approval' } })
+				return
+			}
+			const text = fixture.includes('Status fixture: question') ? 'Which label should I use?\\n\\n[needs-human-input]' : 'Updated the label.'
+			setTimeout(() => {
+				send({ method: 'item/completed', params: { threadId: p.threadId, item: { type: 'agentMessage', id: 'reply-' + (++n), text } } })
+				send({ method: 'turn/completed', params: { threadId: p.threadId, turn: { id: 'tu1', status: 'completed' } } })
+			}, 1400)
+			return
+		}
 		clearInterval(timer)
 		timer = setInterval(() => send({ method: 'item/completed', params: { threadId: p.threadId, item: { type: 'commandExecution', id: 'c' + (++n), command: 'node bin/toucan.mjs summary', status: 'completed' } } }), 600)
 	} else if (m.method === 'turn/steer') send({ id: m.id, result: {} })
@@ -53,6 +67,10 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
 		clearInterval(timer)
 		send({ id: m.id, result: {} })
 		send({ method: 'turn/completed', params: { threadId: p.threadId, turn: { id: 'tu1', status: 'interrupted' } } })
+	} else if (m.id === 9001 && m.result && approvalThread) {
+		send({ method: 'item/completed', params: { threadId: approvalThread, item: { type: 'agentMessage', id: 'reply-' + (++n), text: 'Work complete.' } } })
+		send({ method: 'turn/completed', params: { threadId: approvalThread, turn: { id: 'tu1', status: 'completed' } } })
+		approvalThread = undefined
 	} else if (m.id !== undefined) send({ id: m.id, result: {} })
 })
 `,
@@ -94,7 +112,7 @@ writeFileSync(plan, 'flowchart LR\n  web[Web app] --> sign_in[Sign-in]\n  web --
 let browser
 try {
 	const token = JSON.parse(readFileSync(join(home, '.config/toucan/server.json'), 'utf8')).token
-	browser = await chromium.launch()
+	browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 	for (const engine of (process.env.ENGINES ?? 'tldraw,excalidraw').split(',')) {
 		const name = `activity-${engine}`
 		await toucan('new', name, '--engine', engine)
@@ -195,6 +213,77 @@ try {
 		ws.send(JSON.stringify({ type: 'interrupt' }))
 		await until('the turn to stop', () => events.filter((e) => e.type === 'turn' && e.status === 'interrupted').length > 1)
 		ws.close()
+
+		const threads = page.getByRole('button', { name: /^Threads,/ })
+		await threads.click()
+		const panel = page.getByRole('region', { name: 'Threads' })
+		const postThread = async (text) => {
+			const response = await page.request.post(`http://127.0.0.1:${port}/api/canvases/${name}/threads`, {
+				headers: { authorization: `Bearer ${token}` },
+				data: { anchor: { shapes: ['todo'] }, author: { kind: 'person', name: 'Ana' }, ask: 'agent', text },
+			})
+			assert.equal(response.status(), 201)
+			return (await response.json()).id
+		}
+		await postThread('Status fixture: done')
+		const done = panel.getByRole('button', { name: /Status fixture: done/ })
+		await done.getByText(/Agent working/).waitFor({ timeout: 5000 })
+		await done.getByText(/Agent finished/).waitFor({ timeout: 5000 })
+		assert.doesNotMatch(await threads.getAttribute('aria-label'), /needs? input/)
+
+		const id = await postThread('Status fixture: question to answer')
+		const question = panel.getByRole('button', { name: /Status fixture: question to answer/ })
+		await question.getByText(/Needs your input/).waitFor({ timeout: 5000 })
+		assert.match(await threads.getAttribute('aria-label'), /1 needs input/)
+		assert.doesNotMatch(await question.innerText(), /needs-human-input/)
+		await page.reload()
+		await threads.click()
+		await question.getByText(/Needs your input/).waitFor({ timeout: 5000 })
+		const response = await page.request.post(`http://127.0.0.1:${port}/api/canvases/${name}/threads/${id}/messages`, {
+			headers: { authorization: `Bearer ${token}` },
+			data: { author: { kind: 'person', name: 'Ana' }, ask: 'none', text: 'Use Website.' },
+		})
+		assert.equal(response.status(), 200)
+		await question.getByText(/Open · Ana/).waitFor({ timeout: 5000 })
+		assert.doesNotMatch(await threads.getAttribute('aria-label'), /needs? input/)
+		await toucan('--canvas', name, 'threads', 'reply', String(id), 'One more note.', '--needs-input')
+		await question.getByText(/Needs your input/).waitFor({ timeout: 5000 })
+		await toucan('--canvas', name, 'threads', 'reply', String(id), 'All set.')
+		await question.getByText(/Agent replied/).waitFor({ timeout: 5000 })
+		assert.doesNotMatch(await threads.getAttribute('aria-label'), /needs? input/)
+
+		await postThread('Status fixture: approval')
+		const approval = panel.getByRole('button', { name: /Status fixture: approval/ })
+		await approval.getByText(/Needs your input/).waitFor({ timeout: 5000 })
+		await approval.click()
+		await page.getByRole('button', { name: 'Allow', exact: true }).click()
+		await approval.getByText(/Agent finished/).waitFor({ timeout: 5000 })
+		assert.doesNotMatch(await threads.getAttribute('aria-label'), /needs? input/)
+		step(`${engine}: working, finished and needs-input threads show distinct statuses, and replying clears the request`)
+
+		await postThread('Status fixture: question to keep')
+		const pendingQuestion = panel.getByRole('button', { name: /Status fixture: question to keep/ })
+		await pendingQuestion.getByText(/Needs your input/).waitFor({ timeout: 5000 })
+		const activeId = await postThread('Keep working')
+		const working = panel.getByRole('button', { name: /Keep working/ })
+		await working.getByText(/Agent working/).waitFor({ timeout: 5000 })
+		await panel.getByRole('button', { name: 'Bulk close' }).click()
+		await page.getByRole('button', { name: 'Close finished (2)', exact: true }).click()
+		await panel.getByText('Closed 2 threads.', { exact: true }).waitFor()
+		await done.waitFor({ state: 'hidden' })
+		await question.getByText(/Agent replied/).waitFor()
+		await panel.getByRole('button', { name: 'Bulk close' }).click()
+		await page.getByRole('button', { name: 'Close inactive (2)', exact: true }).click()
+		await question.waitFor({ state: 'hidden' })
+		await working.getByText(/Agent working/).waitFor()
+		await pendingQuestion.getByText(/Needs your input/).waitFor()
+		await panel.getByRole('checkbox', { name: 'Show 4 closed' }).check()
+		await done.getByText(/Closed/).waitFor()
+		await done.click()
+		await page.getByRole('button', { name: 'Reopen', exact: true }).click()
+		await done.getByText(/Agent finished/).waitFor()
+		await page.request.post(`http://127.0.0.1:${port}/api/canvases/${name}/threads/${activeId}/stop`, { headers: { authorization: `Bearer ${token}` } })
+		step(`${engine}: bulk close keeps work and questions open, and a closed thread can be reopened`)
 		await page.context().close()
 	}
 } catch (e) {

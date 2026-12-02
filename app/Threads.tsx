@@ -5,10 +5,13 @@ import { Button } from '@lyra-forge/leyline/ui/button'
 import { Textarea } from '@lyra-forge/leyline/ui/textarea'
 import { cn } from '@/lib/utils'
 import { AppBarButton } from '@lyra-forge/leyline/app-bar'
+import { Popover, PopoverContent, PopoverTrigger } from '@lyra-forge/leyline/ui/popover'
+import { canBulkClose, stateOf, type BulkCloseMode } from '../lib/thread-state.mjs'
 import {
 	adoptNotes,
 	answerApproval,
 	closeThread,
+	closeThreads,
 	createThread,
 	getThreads,
 	lastAsk,
@@ -19,7 +22,6 @@ import {
 	reopenThread,
 	replyTo,
 	routeThread,
-	stateOf,
 	stopThread,
 	update,
 	useThreads,
@@ -33,11 +35,17 @@ const CARD_W = 320
 const time = (t: string) => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 const PIN: Record<ReturnType<typeof stateOf>, string> = {
 	working: 'bg-violet-600 text-white',
-	yours: 'bg-amber-400 text-amber-950',
+	'needs-input': 'bg-amber-400 text-amber-950',
+	finished: 'bg-muted text-foreground',
+	replied: 'bg-muted text-foreground',
+	failed: 'bg-destructive text-white',
+	stopped: 'bg-muted text-muted-foreground',
 	open: 'bg-primary text-primary-foreground',
 	closed: 'bg-muted text-muted-foreground',
 }
-const STATE_LABEL: Record<ReturnType<typeof stateOf>, string> = { working: 'The agent is on it', yours: 'Waiting on you', open: 'Open', closed: 'Closed' }
+const STATE_LABEL: Record<ReturnType<typeof stateOf>, string> = {
+	working: 'Agent working', 'needs-input': 'Needs your input', finished: 'Agent finished', replied: 'Agent replied', failed: 'Agent couldn’t finish', stopped: 'Agent stopped', open: 'Open', closed: 'Closed',
+}
 const ASKS: { value: Ask; label: string; title: string }[] = [
 	{ value: 'agent', label: 'Agent', title: 'This thread’s own agent works on it and replies here' },
 	{ value: 'chat', label: 'Main chat', title: 'Send it to the main chat, adjusting what that agent is doing now' },
@@ -170,7 +178,7 @@ function ThreadBody({ thread }: { thread: Thread }) {
 						</Button>
 					</div>
 				) : (
-					<Composer placeholder={thread.working ? 'Add to what it’s doing…' : 'Reply…'} submitLabel="Send" onSend={(text, ask) => replyTo(thread.id, text, ask)} />
+					<Composer placeholder={state === 'working' ? 'Add to what it’s doing…' : 'Reply…'} submitLabel="Send" onSend={(text, ask) => replyTo(thread.id, text, ask)} />
 				)}
 			</footer>
 		</>
@@ -369,7 +377,7 @@ export function ThreadsLayer({ toucan, subscribe }: { toucan: any; subscribe: (o
 					className={cn('pointer-events-auto absolute z-10 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full rounded-bl-none text-xs font-semibold shadow-md ring-2 ring-background outline-none focus-visible:ring-ring', PIN[stateOf(t)], t.id === active && 'scale-110')}
 					style={{ left: x, top: y }}
 				>
-					{t.working ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : t.id}
+					{stateOf(t) === 'working' ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : t.id}
 				</button>
 			))}
 			{draft && (
@@ -404,19 +412,20 @@ export function ThreadsLayer({ toucan, subscribe }: { toucan: any; subscribe: (o
 }
 
 /** The app bar's way in: leave a comment on what's selected, or pick a spot. Comes with the list's count. */
-export function CommentButton({ onComment }: { onComment: () => void }) {
+export function CommentButton({ onComment, shortcut }: { onComment: () => void; shortcut: string }) {
 	const { placing } = useThreads()
+	const key = shortcut.toUpperCase()
 	return (
-		<AppBarButton icon={MessageSquarePlusIcon} label="Comment" pressed={placing} title="Comment on a shape or a region" onClick={onComment} />
+		<AppBarButton icon={MessageSquarePlusIcon} label="Comment" pressed={placing} aria-keyshortcuts={key || undefined} title={key ? `Comment on a shape or a region (${key} on selection)` : 'Comment on a shape or a region'} onClick={onComment} />
 	)
 }
 
 export function ThreadsButton() {
 	const { threads, panel } = useThreads()
 	const open = threads.filter((t) => t.status === 'open')
-	const yours = open.filter((t) => stateOf(t) === 'yours').length
+	const needsInput = open.filter((t) => stateOf(t) === 'needs-input').length
 	return (
-		<AppBarButton icon={MessagesSquareIcon} label="Threads" count={open.length} attention={yours && open.length > 0} pressed={panel} aria-expanded={panel} aria-label={`Threads, ${open.length} open`} title="Threads" onClick={() => update({ panel: !panel })} />
+		<AppBarButton icon={MessagesSquareIcon} label="Threads" count={open.length} attention={needsInput > 0} pressed={panel} aria-expanded={panel} aria-label={`Threads, ${open.length} open${needsInput ? `, ${needsInput} ${needsInput === 1 ? 'needs' : 'need'} input` : ''}`} title="Threads" onClick={() => update({ panel: !panel })} />
 	)
 }
 
@@ -424,23 +433,58 @@ export function ThreadsButton() {
 export function ThreadsPanel() {
 	const { threads, showClosed, active } = useThreads()
 	const [notes, setNotes] = useState(0)
+	const [bulkOpen, setBulkOpen] = useState(false)
+	const [closing, setClosing] = useState(false)
+	const [closeResult, setCloseResult] = useState<{ text: string; error?: true }>()
 	useEffect(() => {
 		notesToAdopt().then(setNotes, () => {})
 	}, [threads.length])
 	const open = threads.filter((t) => t.status === 'open')
 	const closed = threads.filter((t) => t.status === 'closed')
-	const order = { yours: 0, working: 1, open: 2, closed: 3 }
+	const order = { 'needs-input': 0, working: 1, failed: 2, open: 3, stopped: 4, replied: 5, finished: 5, closed: 6 }
 	const rows = [...open].sort((a, b) => order[stateOf(a)] - order[stateOf(b)] || b.id - a.id).concat(showClosed ? [...closed].reverse() : [])
+	const finished = open.filter((t) => canBulkClose(t, 'finished'))
+	const inactive = open.filter((t) => canBulkClose(t, 'inactive'))
+	async function bulkClose(mode: BulkCloseMode, targets: Thread[]) {
+		setClosing(true)
+		setCloseResult(undefined)
+		try {
+			const { closed } = await closeThreads(mode, targets)
+			setCloseResult({ text: closed ? `Closed ${closed} ${closed === 1 ? 'thread' : 'threads'}.` : 'No eligible threads to close.' })
+		} catch (error) {
+			setCloseResult({ text: error instanceof Error ? error.message : 'Couldn’t close threads.', error: true })
+		} finally {
+			setClosing(false)
+			setBulkOpen(false)
+		}
+	}
 	return (
 		<section {...stop} aria-label="Threads" className="toucan-ui absolute inset-y-2 right-2 z-[460] flex w-80 max-w-[calc(100%-1rem)] flex-col overflow-hidden rounded-xl border bg-background text-sm shadow-lg max-md:inset-x-2 max-md:top-auto max-md:h-[55%] max-md:w-auto">
 			<header className="flex items-center gap-1.5 border-b py-1.5 pr-1.5 pl-3">
 				<MessagesSquareIcon className="size-4 text-muted-foreground" />
 				<h2 className="font-medium">Threads</h2>
 				<span className="flex-1" />
+				{threads.length > 0 && (
+					<Popover open={bulkOpen} onOpenChange={setBulkOpen}>
+						<PopoverTrigger asChild>
+							<Button variant="ghost" size="xs">Bulk close</Button>
+						</PopoverTrigger>
+						<PopoverContent className="w-64 space-y-1 p-1">
+							<Button variant="ghost" size="sm" className="w-full justify-start" disabled={closing || !finished.length} onClick={() => bulkClose('finished', finished)}>
+								Close finished ({finished.length})
+							</Button>
+							<Button variant="ghost" size="sm" className="w-full justify-start" disabled={closing || !inactive.length} onClick={() => bulkClose('inactive', inactive)}>
+								Close inactive ({inactive.length})
+							</Button>
+							<p className="px-2 pb-1 text-xs text-muted-foreground">Inactive includes open conversations, earlier replies, and stopped or failed runs.</p>
+						</PopoverContent>
+					</Popover>
+				)}
 				<Button variant="ghost" size="icon-sm" aria-label="Close threads" onClick={() => update({ panel: false })}>
 					<XIcon />
 				</Button>
 			</header>
+			{closeResult && <p role={closeResult.error ? 'alert' : 'status'} className={cn('border-b px-3 py-1.5 text-xs', closeResult.error ? 'text-destructive' : 'text-muted-foreground')}>{closeResult.text}</p>}
 			<ol className="min-h-0 flex-1 overflow-y-auto py-1">
 				{!rows.length && <li className="px-3 py-2 text-xs text-muted-foreground">{closed.length ? 'Nothing open.' : 'No threads yet. Use Comment to leave one on a shape or a region.'}</li>}
 				{rows.map((t) => {

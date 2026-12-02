@@ -143,8 +143,13 @@ export function ExcalidrawApp() {
 		}
 	}, [api])
 
+	const showChanges = (ids: string[]) => {
+		const elements = api?.getSceneElements().filter((element: { id: string }) => ids.includes(element.id))
+		if (elements?.length) api.scrollToContent(elements, { fitToContent: true, animate: true })
+	}
+
 	return (
-		<CanvasFrame live={relay === 'live' && sync === 'synced'} engine="excalidraw" preview={VersionPreview} onComment={() => startComment(helpers?.toucan)}>
+		<CanvasFrame live={relay === 'live' && sync === 'synced'} engine="excalidraw" preview={VersionPreview} onComment={(source) => startComment(helpers?.toucan, source)} onShowChanges={showChanges}>
 			<div className="absolute inset-0">
 				<Excalidraw excalidrawAPI={setApi} theme={dark ? 'dark' : 'light'} initialData={{ appState: initialAppState }} UIOptions={{ canvasActions: { loadScene: false } }} />
 				<ExcalidrawPulses api={api} />

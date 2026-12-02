@@ -126,18 +126,30 @@ function exec(canvas, code, timeoutMs, label, who = {}) {
 		if (working) agentWork.set(canvas, { n: Math.max(0, (agentWork.get(canvas)?.n ?? 1) - 1), at: Date.now() })
 		broadcast(canvas, { type: 'agent-activity', phase: 'end', agent })
 	}
-	return run(canvas, code, timeoutMs, label, agent, who.internal).finally(end)
+	return run(canvas, code, { timeoutMs, label, agent, internal: who.internal, background: who.background ?? Boolean(who.agent || who.internal) }).finally(end)
 }
 
 // `read`: code that only looks (a picture for a view elsewhere): the tab runs it outside its edit tracking, so it adds no undo step.
-function run(canvas, code, timeoutMs = 30000, label, agent, internal = false, read = false) {
+const backgroundRuns = new Map()
+function run(canvas, code, options = {}) {
+	if (!options.background || !headless.enabled) return runInTab(canvas, code, options)
+	// Each isolated editor has one page and one edit tracker. Give each command its own turn in it.
+	const previous = backgroundRuns.get(canvas) ?? Promise.resolve()
+	const next = previous.catch(() => {}).then(() => runInTab(canvas, code, { ...options, isolated: true }))
+	backgroundRuns.set(canvas, next)
+	return next.finally(() => {
+		if (backgroundRuns.get(canvas) === next) backgroundRuns.delete(canvas)
+	})
+}
+function runInTab(canvas, code, { timeoutMs = 30000, label, agent, internal = false, read = false, background = false, isolated = false }) {
 	// So the person's edits and the agent's stay separate steps, note the unsaved state before a run; it's
 	// saved only if the run turns out to change something, so reads (summary, notes) cost nothing.
 	// (A previous run still reaching the server's copy waits its turn: quick runs share one version.)
 	const pendingEdits = unsaved.get(canvas)
 	const before = pendingEdits && !pendingEdits.label ? currentDocument(canvas) : null
 	const live = [...(tabs.get(canvas) ?? [])].reverse().filter((w) => w.readyState === 1)
-	const candidates = [...live.filter((w) => !w.headless), ...live.filter((w) => w.headless)]
+	const people = live.filter((w) => !w.headless)
+	const candidates = [...(isolated ? [] : people), ...live.filter((w) => w.headless)]
 	if (!candidates.length && !headless.enabled) return Promise.reject(new Error(`no browser tab has canvas "${canvas}" open — open it with \`toucan open ${canvas}\`, or ask the person to open ${publicUrl(canvas)}`))
 	return new Promise((resolve, reject) => {
 		const send = (ws, next) => {
@@ -154,7 +166,14 @@ function run(canvas, code, timeoutMs = 30000, label, agent, internal = false, re
 				p.timer = setTimeout(() => (pending.delete(id), p.reject(new Error('exec timed out'))), timeoutMs)
 			}
 			pending.set(id, p)
-			ws.send(JSON.stringify({ type: 'exec', id, code, agent, ...(read && { read: true }) }))
+			const view = isolated && people[0]?.view
+			const selection = view && {
+				page: view.page,
+				here: view.keys,
+				others: people.slice(1).map((w) => w.view).filter((v) => v?.page && v.page === view.page && v.keys.length)
+					.map(({ user, keys }) => ({ user, keys })),
+			}
+			ws.send(JSON.stringify({ type: 'exec', id, code, agent, background, ...(selection && { selection }), ...(read && { read: true }) }))
 		}
 		const tryTab = (i) => {
 			if (i < candidates.length) return send(candidates[i], () => tryTab(i + 1))
@@ -689,7 +708,7 @@ const server = createServer(async (req, res) => {
 			if (String(info.updated) === url.searchParams.get('since')) return json(res, 200, { ...head, same: true })
 			// The tab draws it, and is ahead of the count here for a moment after an edit, so only it can say the canvas is empty.
 			try {
-				const r = await run(canvas, 'return toucan.svg({ padding: 24 })', 20000, undefined, 'toucan', true, true)
+				const r = await run(canvas, 'return toucan.svg({ padding: 24 })', { timeoutMs: 20000, agent: 'toucan', internal: true, read: true })
 				return json(res, 200, { ...head, svg: r?.svg ?? null, width: r?.width ?? 0, height: r?.height ?? 0 })
 			} catch (e) {
 				return json(res, 200, { ...head, svg: null, ...(info.shapes && { error: String(e.message ?? e) }) })
@@ -816,7 +835,7 @@ const server = createServer(async (req, res) => {
 		if (sub === 'exec' && req.method === 'POST') {
 			const { code, timeoutMs, label, agent, doing } = JSON.parse(await body(req))
 			try {
-				return json(res, 200, { ok: true, result: await exec(canvas, code, timeoutMs, label, { agent, doing }) })
+				return json(res, 200, { ok: true, result: await exec(canvas, code, timeoutMs, label, { agent, doing, background: true }) })
 			} catch (e) {
 				return json(res, 200, { ok: false, error: String(e.message ?? e) })
 			}
@@ -828,7 +847,7 @@ const server = createServer(async (req, res) => {
 			// An agent running it names itself; from the Routines menu it's the person's own action, shown as "toucan".
 			const { args, agent } = JSON.parse((await body(req)) || '{}')
 			try {
-				return json(res, 200, { ok: true, result: await exec(canvas, routines.program(routine, args), 120000, `routine ${subName}`, { agent: agent || 'toucan', doing: `running ${routine.title}` }) })
+				return json(res, 200, { ok: true, result: await exec(canvas, routines.program(routine, args), 120000, `routine ${subName}`, { agent: agent || 'toucan', doing: `running ${routine.title}`, background: Boolean(agent) }) })
 			} catch (e) {
 				return json(res, 200, { ok: false, error: String(e.message ?? e) })
 			}
@@ -873,6 +892,11 @@ const server = createServer(async (req, res) => {
 					announceThreads(canvas)
 					return json(res, 200, { adopted: adopted.length })
 				}
+				if (subName === 'close' && !action && req.method === 'POST') {
+					const closed = threads.closeMany(CANVASES, canvas, { by: input.author, mode: input.mode, targets: input.targets }, (t) => threadWithWork(canvas, t))
+					if (closed) announceThreads(canvas)
+					return json(res, 200, { closed })
+				}
 				if (subName === undefined && req.method === 'POST') {
 					const thread = threads.create(CANVASES, canvas, { anchor: input.anchor, author: input.author, text: input.text })
 					commented(canvas, thread, 'started')
@@ -885,7 +909,7 @@ const server = createServer(async (req, res) => {
 				if (req.method !== 'POST') return json(res, 405, { error: 'method' })
 				let thread
 				if (action === 'messages') {
-					thread = threads.reply(CANVASES, canvas, n, { author: input.author, text: input.text })
+					thread = threads.reply(CANVASES, canvas, n, { author: input.author, text: input.text, needsInput: input.needsInput })
 					commented(canvas, thread, 'replied in')
 					routeThread(canvas, thread, input.ask, input.mode)
 				} else if (action === 'close') thread = threads.close(CANVASES, canvas, n, { by: input.author, reply: input.text })
@@ -1031,9 +1055,9 @@ const server = createServer(async (req, res) => {
 			if (!spec) return json(res, 404, { error: `no template ${template}: see toucan templates` })
 			try {
 				const tg = await (spec.parts ? compose(spec) : layOut(spec))
-				const here = await exec(canvas, 'const g = toucan.graph(); return { keys: [...g.nodes, ...g.groups].map((n) => n.key), boxes: [...g.nodes, ...g.groups].map((n) => n.box).filter(Boolean) }', 30000, undefined, { agent: agent || 'toucan', doing: `adding ${spec.title}` })
+				const here = await exec(canvas, 'const g = toucan.graph(); return { keys: [...g.nodes, ...g.groups].map((n) => n.key), boxes: [...g.nodes, ...g.groups].map((n) => n.box).filter(Boolean) }', 30000, undefined, { agent: agent || 'toucan', doing: `adding ${spec.title}`, background: Boolean(agent) })
 				const { prefix } = placeBeside(tg, here)
-				const result = await exec(canvas, `return await toucan.applyGraph(${JSON.stringify(tg)})`, 120000, `add ${spec.title}`, { agent: agent || 'toucan', doing: `adding ${spec.title}` })
+				const result = await exec(canvas, `return await toucan.applyGraph(${JSON.stringify(tg)})`, 120000, `add ${spec.title}`, { agent: agent || 'toucan', doing: `adding ${spec.title}`, background: Boolean(agent) })
 				return json(res, 200, { ok: true, added: spec.title, ...(prefix && { keysPrefixed: prefix }), result })
 			} catch (e) {
 				return json(res, 200, { ok: false, error: String(e.message ?? e) })
@@ -1236,7 +1260,7 @@ const reflexes = createReflexes({
 	engineOf,
 	routines,
 	exec: (canvas, code, timeoutMs, label, who) => exec(canvas, code, timeoutMs, label, who),
-	judge: (canvas, code, timeoutMs) => run(canvas, code, timeoutMs, undefined, 'Reflex', true),
+	judge: (canvas, code, timeoutMs) => run(canvas, code, { timeoutMs, agent: 'Reflex', internal: true, background: true }),
 	busy: (canvas) => personTabs(canvas).some((w) => w.busyKeys?.length && Date.now() - w.busyAt < 6000),
 	agentBusy: (canvas) => {
 		const w = agentWork.get(canvas)
@@ -1263,16 +1287,16 @@ const workOf = (canvas, id) => {
 	if (!threadWork.has(key)) threadWork.set(key, {})
 	return threadWork.get(key)
 }
-const threadsView = (canvas) =>
-	threads.list(CANVASES, canvas).map((t) => {
-		const { working, approvals } = threadWork.get(`${canvas}#${t.id}`) ?? {}
-		return { ...t, ...(working && { working: true }), ...(approvals?.length && { approval: approvals[0] }) }
-	})
+function threadWithWork(canvas, t) {
+	const { working, approvals } = threadWork.get(`${canvas}#${t.id}`) ?? {}
+	return { ...t, ...(working && { working: true }), ...(approvals?.length && { approval: approvals[0] }) }
+}
+const threadsView = (canvas) => threads.list(CANVASES, canvas).map((t) => threadWithWork(canvas, t))
 const announceThreads = (canvas) => broadcast(canvas, { type: 'threads', threads: threadsView(canvas) })
 
 function onThreadEvent(canvas, id, e) {
 	const work = workOf(canvas, id)
-	const say = (text) => threads.agentAnswered(CANVASES, canvas, id, text, bound.get(canvas)?.name)
+	const say = (text, outcome) => threads.agentAnswered(CANVASES, canvas, id, text, bound.get(canvas)?.name, outcome)
 	try {
 		if (e.type === 'item' && e.phase === 'completed' && e.item?.type === 'agentMessage' && e.item.text) work.last = e.item.text
 		else if (e.type === 'approval') (work.approvals ??= []).push({ key: e.key, command: Array.isArray(e.command) ? e.command.join(' ') : e.command, reason: e.reason, kind: e.kind })
@@ -1280,7 +1304,7 @@ function onThreadEvent(canvas, id, e) {
 		else if (e.type === 'error') work.error = e.message // the turn's end reports it, once
 		else if (e.type === 'send-failed') {
 			work.working = false
-			say(`Couldn't start: ${e.message}`)
+			say(`Couldn't start: ${e.message}`, 'failed')
 		} else if (e.type === 'direct-done') work.working = false // nothing was running when asked to stop
 		else if (e.type === 'turn') {
 			work.working = e.status === 'inProgress'
@@ -1288,10 +1312,13 @@ function onThreadEvent(canvas, id, e) {
 			if (!work.working) {
 				delete work.approvals
 				delete work.stop
-				const said = work.last ?? (e.status === 'interrupted' ? 'Stopped.' : e.error || work.error ? `Couldn't finish: ${e.error || work.error}` : null)
+				const said = threads.agentOutcome(work.last)
+				const error = e.error || work.error
 				delete work.last
 				delete work.error
-				if (said) say(said)
+				if (e.status === 'interrupted') say(said.text || 'Stopped.', 'stopped')
+				else if (e.status === 'failed' || error) say(error ? `Couldn't finish: ${error}` : "Couldn't finish.", 'failed')
+				else say(said.text || 'The agent finished without leaving a reply.', said.outcome)
 			}
 		} else return
 		announceThreads(canvas)
@@ -1349,7 +1376,7 @@ async function chatBrief(canvas) {
 		return formatBrief(graphOf(canvas), null, openThreadLines(canvas), briefGuide(canvas))
 	}
 	const asked = exec(canvas, `const s = toucan.summary({ limit: 0 }), sel = toucan.selection?.()
-return { page: toucan.engine === 'tldraw' ? editor.getCurrentPageId() : undefined, selected: s.selected ?? [], openNotes: s.openNotes, others: (sel?.others ?? []).map((o) => ({ user: o.user, shapes: o.shapes.map((x) => x.key) })) }`, 1000, undefined, { agent: 'Codex', doing: 'reading the canvas' })
+return { page: toucan.engine === 'tldraw' ? editor.getCurrentPageId() : undefined, selected: s.selected ?? [], openNotes: s.openNotes, others: (sel?.others ?? []).map((o) => ({ user: o.user, shapes: o.shapes.map((x) => x.key) })) }`, 1000, undefined, { agent: 'Codex', doing: 'reading the canvas', background: false })
 	const live = await Promise.race([asked, new Promise((r) => setTimeout(r, 800))]).catch(() => null)
 	// The brief describes the page the person is on, not just the first one.
 	const tg = graphOf(canvas, live?.page ? { page: live.page } : undefined)
@@ -1365,10 +1392,10 @@ async function chatDirect(canvas, text) {
 			const routine = routines.get(what.routine)
 			if (!routine) return null // not one of ours: perhaps the agent knows what was meant
 			if (!routine.engines.includes(engineOf(canvas))) return `${routine.title} doesn't run on ${engineOf(canvas)}.`
-			const result = await exec(canvas, routines.program(routine), 120000, `routine ${what.routine}`, { agent: 'toucan', doing: `running ${routine.title}` })
+			const result = await exec(canvas, routines.program(routine), 120000, `routine ${what.routine}`, { agent: 'toucan', doing: `running ${routine.title}`, background: false })
 			return `**${routine.title}:** ${result?.summary ?? 'done'}`
 		}
-		const r = await exec(canvas, `return await toucan.applyGraph(${JSON.stringify(what.graph)}, {})`, 120000, 'Mermaid from chat', { agent: 'toucan', doing: 'adding your Mermaid' })
+		const r = await exec(canvas, `return await toucan.applyGraph(${JSON.stringify(what.graph)}, {})`, 120000, 'Mermaid from chat', { agent: 'toucan', doing: 'adding your Mermaid', background: false })
 		return `Added ${r?.created ?? 0} and updated ${r?.updated ?? 0} on the canvas.`
 	} catch (e) {
 		return `Couldn't do that: ${e.message ?? e}`
@@ -1420,8 +1447,13 @@ function onCanvas(ws, canvas, nonce) {
 			ws.busyAt = Date.now()
 		}
 		// What this tab's person has selected, and their name if they gave one: what "this" means, as it changes.
-		else if (msg.type === 'presence' && !ws.headless) activity.selected(canvas, ws.tabId, typeof msg.user === 'string' ? msg.user.slice(0, 40) : '', Array.isArray(msg.selected) ? msg.selected.filter((k) => typeof k === 'string') : [])
-		else if (msg.type === 'focus') {
+		else if (msg.type === 'presence' && !ws.headless) {
+			const user = typeof msg.user === 'string' ? msg.user.slice(0, 40) : ''
+			const keys = Array.isArray(msg.selected) ? msg.selected.filter((k) => typeof k === 'string').slice(0, 50) : []
+			const page = typeof msg.page === 'string' ? msg.page : undefined
+			ws.view = { user, keys, page }
+			activity.selected(canvas, ws.tabId, user, keys)
+		} else if (msg.type === 'focus') {
 			const l = tabs.get(canvas).filter((w) => w !== ws)
 			l.push(ws)
 			tabs.set(canvas, l)
@@ -1442,7 +1474,7 @@ function onCanvas(ws, canvas, nonce) {
 			}
 			// Nobody watched a headless edit land, so it goes on the canvas's trail.
 			// (A plan's own redraws aren't an agent's edits: the plan control says when it last synced.)
-			if (ws.headless && !p.internal) trail.record(CANVASES, canvas, { source: 'headless', label: p.label, code: p.code, changes: msg.changes, ok: msg.ok, error: msg.error })
+			if (ws.headless && !p.internal && !personTabs(canvas).length) trail.record(CANVASES, canvas, { source: 'headless', label: p.label, code: p.code, changes: msg.changes, ok: msg.ok, error: msg.error })
 			// A box an agent's run put in a plan's board column is an annotation, not a new item (server/plan.mjs).
 			if (!p.internal && msg.changes?.added?.length) plans.agentAdded(canvas, msg.changes.added.map((c) => c.key))
 			// What this run touched is its own, not a person's, when the edits come through sync (server/activity.mjs).
@@ -1499,7 +1531,7 @@ server.listen(PORT, HOST, () => {
 	console.log(`toucan ${VERSION} listening on ${HOST}:${PORT}, canvases in ${CANVASES}`)
 	console.log(`open: ${publicUrl()} — \`toucan open\` opens it signed in (the token stays out of logs)`)
 	if (args.dev) console.log(`dev: vite serves the app on :5173 and proxies /api and /ws here`)
-	if (headless.enabled) console.log(`headless: on — exec with no tab open runs in headless Chromium (idle close ${headless.idleMs / 1000}s, at most ${headless.max} pages)`)
+	if (headless.enabled) console.log(`headless: on — background exec runs in headless Chromium (idle close ${headless.idleMs / 1000}s, at most ${headless.max} pages)`)
 })
 /** Write what's only in memory: saves wait a second for edits to pause, and a stop shouldn't lose that second. */
 function flushAll() {

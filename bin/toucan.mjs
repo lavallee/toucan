@@ -851,20 +851,24 @@ return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [
 		break
 	}
 	case 'threads': {
+		const inputFlag = argv.indexOf('--needs-input')
+		const needsInput = inputFlag !== -1
+		if (needsInput) argv.splice(inputFlag, 1)
 		const all = !!flag('all'), on = flag('on'), region = flag('region'), reply = flag('reply'), as = flag('as'), ask = flag('ask')
 		const author = typeof as === 'string' ? { kind: 'person', name: as } : { kind: 'agent' }
 		const [, sub, ...args] = argv
+		if (needsInput && (sub !== 'reply' || as || ask)) die('--needs-input marks an agent reply that requires a person to respond')
 		const post = (path, body) => call(cpath(`/threads${path}`), { method: 'POST', body: JSON.stringify({ author, ...body }) })
 		if (!sub) print((await call(cpath(`/threads${all ? '?all' : ''}`))).threads)
 		else if (sub === 'show' && args[0]) print(await call(cpath(`/threads/${args[0]}`)))
 		else if (sub === 'new' && args.length && (on || region)) {
 			const [x, y, w, h] = String(region).split(',').map(Number)
 			print(await post('', { text: args.join(' '), anchor: on ? { shapes: String(on).split(',') } : { region: { x, y, w, h } }, ask: ask ? 'agent' : undefined }))
-		} else if (sub === 'reply' && args[1]) print(await post(`/${args[0]}/messages`, { text: args.slice(1).join(' '), ask: ask ? 'agent' : undefined }))
+		} else if (sub === 'reply' && args[1]) print(await post(`/${args[0]}/messages`, { text: args.slice(1).join(' '), ask: ask ? 'agent' : undefined, ...(needsInput && { needsInput }) }))
 		else if (sub === 'close' && args[0]) print(await post(`/${args[0]}/close`, { text: typeof reply === 'string' ? reply : undefined }))
 		else if (sub === 'reopen' && args[0]) print(await post(`/${args[0]}/reopen`))
 		else if (sub === 'adopt-notes') print(await post('/adopt-notes'))
-		else die('usage: threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] | reply N TEXT [--ask] | close N [--reply T] | reopen N | adopt-notes')
+		else die('usage: threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] | reply N TEXT [--ask | --needs-input] | close N [--reply T] | reopen N | adopt-notes')
 		break
 	}
 	case 'routine': {

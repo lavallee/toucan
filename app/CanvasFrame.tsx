@@ -29,10 +29,11 @@ import { close as closeReferences, openReference, toggle as toggleReferences, us
 document.title = `${canvasName} · toucan`
 
 const BANK_PROMPT = 'Bank what you just did as a routine I can run on any canvas. '
+const COMMENT_SHORTCUT = 'toucan.shortcuts.comment'
 
 /** The page around any engine's canvas: toucan's app bar, the canvas, its history, and the chat panel. */
-export function CanvasFrame({ live, engine, preview, onComment, children }: { live: boolean; engine: string; preview: VersionPreview; onComment: () => void; children: ReactNode }) {
-	const { panel: threadsOpen } = useThreads()
+export function CanvasFrame({ live, engine, preview, onComment, onShowChanges, children }: { live: boolean; engine: string; preview: VersionPreview; onComment: (source: 'button' | 'shortcut') => boolean; onShowChanges: (ids: string[]) => void; children: ReactNode }) {
+	const { panel: threadsOpen, draft: commentDraft } = useThreads()
 	const format = useFormat()
 	const formats = useFormatList()
 	const [chatOpen, setChatOpen] = useState(() => !headless && localStorage.getItem('toucan.chat') !== 'closed')
@@ -67,6 +68,39 @@ export function CanvasFrame({ live, engine, preview, onComment, children }: { li
 	const [draftRequest, setDraftRequest] = useState<{ text: string } | null>(null)
 	const takeDraft = useCallback(() => setDraftRequest(null), [])
 	const stage = useRef<HTMLDivElement>(null)
+	const canvas = useRef<HTMLDivElement>(null)
+	const commentFocus = useRef<HTMLElement>(null)
+	const [commentKey, setCommentKey] = useState(() => {
+		const saved = localStorage.getItem(COMMENT_SHORTCUT)
+		return saved === '' || /^[a-z]$/.test(saved ?? '') ? saved : 'c'
+	})
+	function changeCommentKey(key: string) {
+		setCommentKey(key)
+		try {
+			localStorage.setItem(COMMENT_SHORTCUT, key)
+		} catch {}
+	}
+	useEffect(() => {
+		if (commentDraft || !commentFocus.current) return
+		if (document.activeElement === document.body) commentFocus.current.focus({ preventScroll: true })
+		commentFocus.current = null
+	}, [commentDraft])
+	useEffect(() => {
+		const el = canvas.current
+		if (!el || !commentKey) return
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key.toLowerCase() !== commentKey || e.defaultPrevented || e.isComposing || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+			if (!(e.target instanceof Element) || e.target.closest('.toucan-ui, input, textarea, select, button, a, [role="textbox"]')) return
+			if (e.target instanceof HTMLElement && e.target.isContentEditable) return
+			if (!onComment('shortcut')) return
+			commentFocus.current = e.target instanceof HTMLElement ? e.target : null
+			e.preventDefault()
+			e.stopPropagation()
+		}
+		// Capture before the drawing engine handles its own letter shortcuts.
+		el.addEventListener('keydown', onKey, true)
+		return () => el.removeEventListener('keydown', onKey, true)
+	}, [commentKey, onComment])
 	const chat = useChatLayout()
 	useEffect(() => {
 		try {
@@ -106,7 +140,7 @@ export function CanvasFrame({ live, engine, preview, onComment, children }: { li
 				<PlanMenu />
 				<AddMenu />
 				<ReferencesButton open={referencesOpen} onToggle={toggleReferences} />
-				<CommentButton onComment={onComment} />
+				<CommentButton onComment={() => onComment('button')} shortcut={commentKey} />
 				<ThreadsButton />
 				<AppBarButton icon={HistoryIcon} label="History" pressed={historyOpen} aria-expanded={historyOpen} onClick={() => (setHistoryOpen((o) => !o), updateThreads({ panel: false }))} />
 				{!headless && <ReviewButton />}
@@ -124,13 +158,13 @@ export function CanvasFrame({ live, engine, preview, onComment, children }: { li
 						setDraftRequest({ text: text ?? BANK_PROMPT })
 					}}
 				/>
-				<AppearanceMenu tldraw={engine === 'tldraw'} />
+				<AppearanceMenu tldraw={engine === 'tldraw'} commentShortcut={{ key: commentKey, onChange: changeCommentKey }} />
 				<AppBarButton icon={MessageSquareIcon} label="Chat" variant="outline" pressed={chatOpen} aria-expanded={chatOpen} aria-label={chatOpen ? 'Hide chat' : 'Show chat'} title={chatOpen ? 'Hide chat' : 'Show chat'} className={cn(chatOpen && 'bg-muted')} onClick={() => setChatOpen((o) => !o)} />
 			</AppBar>
 			<div ref={stage} className={cn('relative flex min-h-0 flex-1', chat.dock === 'left' ? 'flex-row-reverse' : chat.dock === 'bottom' ? 'flex-col' : 'flex-row')}>
-				<div className="relative min-h-0 min-w-0 flex-1">
+				<div ref={canvas} className="relative min-h-0 min-w-0 flex-1">
 					{children}
-					{!headless && <AgentStatus top={engine === 'excalidraw' ? 84 : 52} />}
+					{!headless && <AgentStatus top={engine === 'excalidraw' ? 84 : 52} onShowChanges={onShowChanges} />}
 					{!headless && <PlanNotice />}
 					{historyOpen && !threadsOpen && <History Preview={preview} onClose={() => setHistoryOpen(false)} />}
 					{threadsOpen && <ThreadsPanel />}

@@ -41,7 +41,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
 }
 
 /** The theme override (and the lettering choice), in the app bar and on the index. */
-export function AppearanceMenu({ tldraw = true }: { tldraw?: boolean }) {
+export function AppearanceMenu({ tldraw = true, commentShortcut }: { tldraw?: boolean; commentShortcut?: { key: string; onChange: (key: string) => void } }) {
 	const { theme, dark, lettering, chosen, canvasPalette, palette } = useAppearance()
 	const Icon = theme === 'system' ? MonitorIcon : dark ? MoonIcon : SunIcon
 	const onLettering = (next: Lettering) => {
@@ -85,6 +85,15 @@ export function AppearanceMenu({ tldraw = true }: { tldraw?: boolean }) {
 						{lettering === 'clean' ? "tldraw's handwritten font is drawn in a plain sans. Canvases aren't changed." : "tldraw's own handwritten font."} Applies in this browser{palette === 'admiralty' ? ", except on Admiralty, which letters everything in Source Sans 3" : ''}.
 					</p>
 				</div>
+				{commentShortcut && (
+					<label className="block space-y-1.5 text-xs font-medium">
+						Comment shortcut
+						<select className="h-7 w-full rounded-md border bg-transparent px-2 text-xs font-normal" value={commentShortcut.key} onChange={(e) => commentShortcut.onChange(e.target.value)}>
+							<option value="">Off</option>
+							{Array.from('abcdefghijklmnopqrstuvwxyz', (key) => <option key={key} value={key}>{key.toUpperCase()}</option>)}
+						</select>
+					</label>
+				)}
 			</PopoverContent>
 		</Popover>
 	)
