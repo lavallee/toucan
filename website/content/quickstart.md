@@ -134,3 +134,15 @@ prints into the sign-in page. Add more names with `TOUCAN_HOSTS=toucan.example,.
 
 Over plain `http://`, tldraw runs in development mode. Behind HTTPS it needs a licence key; see
 [licences](extending.html#licences).
+
+## Keep a diagram in your repository
+
+Inside a project, `toucan init` remembers its canvas. Bind an export file once, then preview and write its accepted graph as the canvas changes:
+
+```sh
+toucan repo bind docs/architecture.mmd
+toucan repo diff
+toucan repo write
+```
+
+To accept a particular proposal and write the file in one command, use `toucan proposals accept KEY --writeback`. Pending proposals stay on the canvas. A repository file changed since binding or the previous write is preserved for review. After inspecting that edit, bind the target again to use it as the baseline. The change appears in your ordinary Git diff for staging and commit.

@@ -84,3 +84,16 @@ console.log('ok  layoutMissing: a group with no new members still has a size')
 
 // Every format carries a laid-out graph through.
 roundTrip('sample', laid)
+
+// Native proposal markers must survive graph projection without surviving native acceptance.
+{
+ const graph = { tg: 1, groups: [], nodes: [{ key: 'pending', text: 'Pending', box: {x:0,y:0,w:160,h:60}, meta: {proposed: {dash:'solid'}, owner:'test'} }], edges: [] }
+ const native = T.toExcalidrawElements(graph)
+ const shape = native.find(e => e.id === 'pending')
+ assert.deepEqual(shape.customData.proposed, {dash:'solid'})
+ assert.equal(shape.customData.meta.proposed, undefined)
+ assert.deepEqual(T.fromExcalidraw(native).nodes[0].meta, graph.nodes[0].meta)
+ delete shape.customData.proposed
+ assert.deepEqual(T.fromExcalidraw(native).nodes[0].meta, {owner:'test'})
+}
+console.log('ok  Excalidraw proposal metadata and acceptance')

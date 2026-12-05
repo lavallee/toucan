@@ -1,0 +1,5 @@
+# Exact historical documentation examples; do not suppress source directories or rules.
+# Literal YOUR_API_TOKEN bearer placeholder.
+0e413da525f9b9764c97e99241fcf34958e13e7d:research/sources/raw/F29.txt:curl-auth-header:13
+# JSON-RPC request idempotencyKey in external protocol documentation, not an API credential.
+94a6c79151fe153c2f5c64019afe1b2818b65d19:research/sources/raw/A12.txt:generic-api-key:1701

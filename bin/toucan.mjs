@@ -26,6 +26,7 @@
 //     add TEMPLATE                put a block or a starter on --canvas, beside what's there
 //     draw FILE|- [--update] [--move] [--label T]   lay out a diagram described as data (same form as a template) onto --canvas
 //                                 make a canvas; --from copies another canvas (or a graph file) via TG
+//     repo bind FILE [--format F] | status | diff | write | unbind   remembered repository export
 //     graph [--format tg|jsoncanvas|mermaid|dot|excalidraw] [OUT]   export (no tab needed)
 //     import FILE|- [--format F] [--move] [--prune] [--propose] [--label T]   keyed upsert of a graph file into the open canvas
 //                                 (--propose: what it adds arrives dashed, as a proposal)
@@ -47,7 +48,7 @@
 //     rendition publish NAME [--no-catalogue]   draw it now, beside the canvas, with a manifest; and list it in the include catalogue
 //     rendition list [--json] | remove NAME [--no-catalogue]   each with whether it is current or behind the canvas, and its picture
 //     script list | put NAME FILE | rm NAME     canvas scripts (persistent behaviour)
-//     proposals [accept|reject [KEY...]]   dashed = proposed: list, or accept (solid) / reject (remove)
+//     proposals [accept|reject [KEY...]] [--writeback]   dashed = proposed: list, or accept (solid) / reject (remove)
 //     selection                   what people have selected (to resolve "this"), in the tab you run in and others
 //     notes [--all]               sticky notes left for the agent, with the shapes they sit on and near
 //     notes resolve KEY --reply TEXT   mark a note handled: green, plus a one-line reply (never deleted)
@@ -109,6 +110,7 @@ import { spawnSync } from 'node:child_process'
 import { FORMATS } from '../lib/tg.mjs'
 import { connect } from '../lib/client.mjs'
 import * as control from '../lib/control.mjs'
+import { exportAccepted, repository } from '../lib/repo.mjs'
 import { chooseCanvas, findProject, linkProject, projectRoot, tooGeneral } from '../lib/projects.mjs'
 import { openInBrowser } from '../lib/open.mjs'
 
@@ -142,7 +144,7 @@ function die(msg) {
 }
 
 // Needs a server to talk to, and starts one if there's none.
-const BUILTIN = ['url', 'canvases', 'summary', 'exec', 'screenshot', 'script', 'new', 'meta', 'graph', 'import', 'archive', 'notes', 'selection', 'proposals', 'log', 'versions', 'routine', 'threads', 'files', 'templates', 'draw', 'init', 'open', 'say', 'references', 'show', 'profiles', 'profile', 'add', 'animate', 'export', 'describe', 'plan', 'sources', 'plugins', 'reflexes', 'review', 'rendition', 'reload', 'diagram', 'kit']
+const BUILTIN = ['url', 'canvases', 'summary', 'exec', 'screenshot', 'script', 'new', 'meta', 'graph', 'import', 'archive', 'notes', 'selection', 'proposals', 'log', 'versions', 'routine', 'threads', 'files', 'templates', 'draw', 'init', 'open', 'say', 'references', 'show', 'profiles', 'profile', 'add', 'animate', 'export', 'describe', 'plan', 'sources', 'plugins', 'reflexes', 'review', 'rendition', 'reload', 'diagram', 'kit', 'repo']
 // Works without one, or manages it.
 const LOCAL = ['setup', 'doctor', 'agents', 'mcp', 'guide', 'status', 'start', 'stop', 'restart', 'update', 'version', '--version', '-v', 'help', '--help', '-h']
 let client
@@ -527,6 +529,23 @@ switch (cmd) {
 		} else die('usage: plan [bind SOURCE REF | unbind | sync | catalog | views | view add|set|put|rm | items | set ITEM f=v | add --title T | dismiss]')
 		break
 	}
+	case 'repo': {
+		const format = flag('format')
+		const [, sub = 'status', file] = argv
+		if (format !== undefined && typeof format !== 'string') die('--format needs a format name')
+		if (argv.length > (sub === 'bind' ? 3 : 2) || (format !== undefined && sub !== 'bind')) die('usage: repo bind FILE [--format F] | status | diff | write | unbind')
+		const repo = repository({ root: projectRoot(here), canvas: canvas ?? die('which canvas? Run `toucan init` first, or pass --canvas'), server: server ?? cfg.url })
+		if (sub === 'bind' && file) print(repo.bind(file, typeof format === 'string' ? format : undefined))
+		else if (sub === 'unbind') print(repo.unbind())
+		else if (sub === 'status') print(repo.status())
+		else if (sub === 'diff' || sub === 'write') {
+			const state = repo.status()
+			const text = exportAccepted(await call(cpath('/graph?format=tg')), state.format)
+			if (sub === 'diff') process.stdout.write(repo.diff(text))
+			else print(repo.write(text))
+		} else die('usage: repo bind FILE [--format F] | status | diff | write | unbind')
+		break
+	}
 	case 'graph': {
 		const format = flag('format', 'tg')
 		if (!FORMATS[format]?.export) die(`--format: one of ${Object.keys(FORMATS).filter((f) => FORMATS[f].export).join(', ')}`)
@@ -550,10 +569,23 @@ switch (cmd) {
 		break
 	}
 	case 'proposals': {
+		const writeback = !!flag('writeback')
 		const [, sub, ...keys] = argv
+		if (writeback && sub !== 'accept') die('--writeback is used with proposals accept')
+		const repo = writeback && repository({ root: projectRoot(here), canvas, server: server ?? cfg.url })
+		if (repo) repo.check()
 		if (!sub) print(await exec('return toucan.proposals()', undefined, undefined, 'reading the proposals'))
-		else if (sub === 'accept' || sub === 'reject') print(await exec(`return toucan.${sub}(...${JSON.stringify(keys)})`, undefined, undefined, `${sub === 'accept' ? 'accepting' : 'rejecting'} proposals`))
-		else die('usage: proposals [accept|reject [KEY...]]   (no keys: all of them)')
+		else if (sub === 'accept' || sub === 'reject') {
+			const result = await exec(`return toucan.${sub}(...${JSON.stringify(keys)})`, undefined, undefined, `${sub === 'accept' ? 'accepting' : 'rejecting'} proposals`)
+			if (!repo) print(result)
+			else {
+				try {
+					const state = repo.status()
+					const text = exportAccepted(await call(cpath('/graph?format=tg')), state.format)
+					print({ ...result, writeback: repo.write(text) })
+				} catch (error) { die(`proposals accepted on the canvas; repository writeback failed: ${error.message}. Use repo diff and repo write to finish.`) }
+			}
+		} else die('usage: proposals [accept|reject [KEY...]] [--writeback]')
 		break
 	}
 	case 'selection':

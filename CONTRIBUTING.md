@@ -14,6 +14,7 @@ npm run dev        # server + vite with hot reload
 
 ## Make a change
 
+- Use maintainer judgment and reproducible checks to ship useful, bounded additions. Outside examples inform priorities and usability work.
 - Keep the agent path single: the chat agent, terminal agents and the MCP server all go through `bin/toucan.mjs`.
   A new capability belongs in the CLI or the `toucan.*` helpers, then in the relevant guide under `docs/agents/`.
 - Never let an agent path delete or move a person's shapes by default. Imports are keyed upserts;
