@@ -8,7 +8,7 @@ import { homedir, tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { checkProfile, findSources, getProfile, listProfiles, profileInstructions } from '../server/profiles.mjs'
+import { checkProfile, createProfiles, findSources, getProfile, listProfiles, profileInstructions } from '../server/profiles.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const tmp = mkdtempSync(join(tmpdir(), 'toucan-profiles-'))
@@ -28,6 +28,13 @@ try {
 	// A registry, as a program on PATH.
 	writeFileSync(join(bin, 'toucan-profiles-reg'), `#!/usr/bin/env node
 const [cmd, id] = process.argv.slice(2)
+const fs = require('node:fs'), flag = ${JSON.stringify(join(tmp, 'eligibility'))}
+if (cmd === 'get' && id === 'dynamic') {
+	const state = fs.readFileSync(flag, 'utf8')
+	if (state === 'available') console.log(JSON.stringify({ name: 'Dynamic', workdir: ${JSON.stringify(work)}, revalidateOnUse: true }))
+	else { console.error(JSON.stringify({ error: state, message: state })); process.exitCode = 1 }
+	return
+}
 if (cmd === 'list') console.log(JSON.stringify({ profiles: [{ id: 'astrid', name: 'Astrid', description: 'Runs the newsroom' }, { id: '../bad' }] }))
 else if (cmd === 'get' && id === 'astrid') console.log(JSON.stringify({ name: 'Astrid', workdir: ${JSON.stringify(work)}, instructions: 'You run the newsroom.' }))
 else if (cmd === 'get' && id === 'loose') console.log(JSON.stringify({ name: 'Loose', workdir: 'relative/path' }))
@@ -45,6 +52,25 @@ else { console.error('no such agent: ' + id); process.exit(1) }
 	chmodSync(open, 0o777)
 	const sources = findSources({ data, path: [bin, '/nonexistent', 'relative/bin', planted, open, mine].join(delimiter), exclude: [join(tmp, 'toucan-root')] })
 	assert.deepEqual(sources.map((s) => s.id).sort(), ['broken', 'local', 'reg'], 'files, and programs that can run')
+	const previous = process.env.TOUCAN_PLUGIN_PATH
+	process.env.TOUCAN_PLUGIN_PATH = bin
+	try {
+		const cache = createProfiles({ data })
+		const flag = join(tmp, 'eligibility')
+		for (const denial of ['forbidden', 'not_found']) {
+			writeFileSync(flag, 'available')
+			assert.equal((await cache.get('reg/dynamic')).name, 'Dynamic')
+			writeFileSync(flag, 'unavailable')
+			assert.equal((await cache.get('reg/dynamic')).name, 'Dynamic')
+			writeFileSync(flag, denial)
+			await assert.rejects(cache.get('reg/dynamic'), e => e.cause.code === denial)
+			writeFileSync(flag, 'unavailable')
+			await assert.rejects(cache.get('reg/dynamic'), e => e.cause.code === 'unavailable')
+		}
+	} finally {
+		if (previous === undefined) delete process.env.TOUCAN_PLUGIN_PATH
+		else process.env.TOUCAN_PLUGIN_PATH = previous
+	}
 	const listed = await listProfiles(sources)
 	assert.deepEqual(listed.profiles.map((p) => p.ref).sort(), ['local/kiefer', 'reg/astrid'], 'a bad id is dropped')
 	assert.equal(listed.errors.length, 1)

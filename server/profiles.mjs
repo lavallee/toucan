@@ -40,7 +40,7 @@ async function ask(source, args, timeout = 15000) {
 	try {
 		return await askPlugin(source.command, args, { timeout, maxBuffer: 4 << 20, env: PLUGIN_KINDS.profiles.env })
 	} catch (e) {
-		throw new ProfileError(`${PREFIX}${source.id} ${args.join(' ')}: ${e.why ?? e.message}`)
+		throw new ProfileError(`${PREFIX}${source.id} ${args.join(' ')}: ${e.why ?? e.message}`, { cause: e })
 	}
 }
 
@@ -81,7 +81,7 @@ export async function getProfile(ref, sources) {
 	let raw
 	if (source.kind === 'files') {
 		const file = join(source.dir, `${id}.json`)
-		if (!existsSync(file)) throw new ProfileError(`no profile ${ref}: put one in ${file}`)
+		if (!existsSync(file)) throw new ProfileError(`no profile ${ref}: put one in ${file}`, { cause: { code: 'not_found' } })
 		try {
 			raw = JSON.parse(readFileSync(file, 'utf8'))
 		} catch (e) {
@@ -181,6 +181,7 @@ export function checkProfile(raw, ref) {
 		skills,
 		references,
 		...(str(raw.model, 80) && { model: str(raw.model, 80) }),
+		...(raw.revalidateOnUse === true && { revalidateOnUse: true }),
 		budget,
 		problems,
 	}
@@ -235,14 +236,18 @@ export function createProfiles({ data, exclude = [], ttl = 60000 }) {
 		list: () => listProfiles(current()),
 		async get(ref, { fresh = false } = {}) {
 			const hit = cache.get(ref)
-			if (!fresh && hit && Date.now() - hit.t < ttl) return hit.p
+			if (!fresh && hit && !hit.p.revalidateOnUse && Date.now() - hit.t < ttl) return hit.p
 			try {
 				const p = await getProfile(ref, current())
 				cache.set(ref, { t: Date.now(), p })
 				return p
 			} catch (e) {
-				// A source that hiccups shouldn't strand a conversation in progress: keep the last good profile a while.
-				if (!fresh && hit && Date.now() - hit.t < ttl * 30) return hit.p
+				if (e.cause?.code === 'forbidden' || e.cause?.code === 'not_found') {
+					cache.delete(ref)
+					throw e
+				}
+				// A temporary source outage can use the previous profile only while it remains cached.
+				if (!fresh && hit && cache.get(ref) === hit && Date.now() - hit.t < ttl * 30) return hit.p
 				throw e
 			}
 		},
