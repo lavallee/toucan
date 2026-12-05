@@ -28,6 +28,11 @@ without toucan knowing about it. A profile (`toucan.profile/1`):
 Paths are relative to `workdir`. Context and shared folders must be inside it and not hidden, and context is read within `budget`
 characters, with anything missing reported. A profile grants no writing: the agent writes in the canvas's files folder like any chat
 agent, since anyone who can reach the server can bind a profile. Sources are only looked for in PATH folders an agent can't write to.
+A provider whose permissions can change between turns can set `"revalidateOnUse": true`
+in its profile. Toucan then asks the provider on each use. A temporary outage can use the
+recent cached profile. A plugin `get` that exits with a structured `forbidden` or
+`not_found` error invalidates that profile, including for canvases that already selected it.
+
 `toucan profiles` lists every source's profiles, and `toucan --canvas NAME profile` shows what the bound one reads and its skills.
 
 ## Routines: chores worth keeping

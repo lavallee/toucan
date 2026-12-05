@@ -5,6 +5,10 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Bound canvases respect explicit withdrawal of an agent profile. Providers can request a fresh eligibility check on each use.
+
 ## [0.26.0] — 2026-12-02
 
 ### Added

@@ -442,3 +442,6 @@ Revisions include `id`, `artifact`, `producer`, `title`, `caption`, `previous`, 
 Polling leaves unanswered feedback pending. Use `note.id` to deduplicate deliveries in the adapter. If a reply needs an after screenshot, post that screenshot first and use its returned ID in the reply. After interruption, retry the post with its original mutation key before attempting the reply. The producer key is a routing value under Toucan's existing shared server token. Everyone with access to that server can read its review data. The review log and images are saved with the canvas and move with it on archive. Editor undo and canvas history affect the editable document. Review revisions remain available in **Review**.
 
 Inspired by [Rounds by Kris Puckett](https://github.com/krispuckett/rounds/tree/c74886b8f98332a258a235aa2183556119260533).
+
+Profile providers can request a fresh lookup on each use with `revalidateOnUse`. When a
+provider explicitly withdraws a profile, existing canvas bindings honor that decision.
