@@ -183,7 +183,7 @@ try {
 	assert.equal((await ask('tools/call', { name: 'toucan_guide', arguments: null })).result?.isError, undefined, 'null arguments are no arguments')
 	assert.equal(await handle({ jsonrpc: '2.0', method: 'notifications/initialized' }, () => assert.fail('a notification gets no reply')), undefined)
 	// It runs outside the agent's sandbox, so these must all be refused: other programs, files by path, the token, another server.
-	const refused = [['setup'], ['update'], ['url'], ['my-extension'], ['--canvas', 'x', 'stop'], ['--server', 'http://elsewhere', 'canvases'], ['--server=http://elsewhere', 'canvases'], ['canvases', '--server', 'http://elsewhere'],
+	const refused = [['proposals', 'accept', '--writeback'], ['repo', 'write'], ['setup'], ['update'], ['url'], ['my-extension'], ['--canvas', 'x', 'stop'], ['--server', 'http://elsewhere', 'canvases'], ['--server=http://elsewhere', 'canvases'], ['canvases', '--server', 'http://elsewhere'],
 		['--canvas', '--x/evil', 'summary'], ['exec', '/etc/hostname'], ['import', '/etc/hostname'], ['draw', '/etc/hostname'], ['graph', '/tmp/out'], ['routine', 'save', 'leak', '/etc/hostname'], ['script', 'put', 'x', '/etc/hostname'],
 		['new', 'x', '--from', '/etc/hostname'], ['new', 'x', '--from=/etc/hostname'], ['routine', 'save', 'leak'], [], 'nope', [1]]
 	for (const args of refused) {

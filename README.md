@@ -84,7 +84,7 @@ Canvases are your documents, so they live outside the install, and an upgrade or
 | macOS | `~/Library/Application Support/toucan/canvases` |
 | Windows | `%LOCALAPPDATA%\\toucan\\canvases` |
 
-Choose another with `toucan setup --data ~/Documents/toucan`, then `toucan restart`. (That's for the server toucan runs; for your own, pass `--data` or `TOUCAN_DATA`.) A project's canvas lives there too: `toucan init` remembers the link in `~/.config/toucan/projects.json` and adds nothing to your repository. To keep a diagram in the repo, export it: `toucan graph --format mermaid docs/architecture.mmd`.
+Choose another with `toucan setup --data ~/Documents/toucan`, then `toucan restart`. (That's for the server toucan runs; for your own, pass `--data` or `TOUCAN_DATA`.) A project's canvas lives there too: `toucan init` remembers the link in `~/.config/toucan/projects.json` and adds nothing to your repository. To keep a diagram in the repo, export it: `toucan graph --format mermaid docs/architecture.mmd`. For repeated writeback, remember the file with `toucan repo bind docs/architecture.mmd`, inspect `toucan repo diff`, then run `toucan repo write` or `toucan proposals accept KEY --writeback`.
 
 A checkout that already has canvases in `canvases/` keeps using them. To move them, stop the server, move the folder, and use `--data`.
 
@@ -247,7 +247,8 @@ toucan [--canvas NAME] <command>
   animate [OUT.gif]           GIF of the page building up, box by box along the arrows
   reload [--all]              make open tabs reload: after an upgrade
   script list | put NAME FILE | rm NAME
-  proposals [accept|reject [KEY...]]   dashed = proposed: list, accept or reject
+  repo bind FILE [--format F] | status | diff | write | unbind
+  proposals [accept|reject [KEY...]] [--writeback]   dashed = proposed: list, accept or reject
   selection                   what people have selected, to resolve "this"
   notes [--all]               sticky notes left for the agent, with the shapes they're on and near
   notes resolve KEY --reply T mark a note handled: green, plus a one-line reply

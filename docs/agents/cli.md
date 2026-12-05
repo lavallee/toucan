@@ -20,10 +20,11 @@ toucan --canvas NAME script list|put NAME FILE|rm NAME   # persistent canvas scr
 toucan canvases                               # every canvas: title, description, shapes, open tabs
 toucan reload [--all]                         # make open tabs reload the page (this canvas's, or every one): after an upgrade
 toucan new NAME --title T [--engine tldraw|excalidraw] [--from CANVAS|FILE] [--canvas-format F]   # make a canvas
+toucan repo bind FILE [--format F] | status | diff | write | unbind   # remember and write a repository export
 toucan --canvas NAME graph [--format tg|jsoncanvas|mermaid|dot|excalidraw] [OUT]   # export; no tab needed
 toucan --canvas NAME import FILE|- [--format F] [--move] [--prune] [--propose] [--label T]   # keyed upsert of a graph file
 toucan --canvas NAME meta --title T --description D [--canvas-format F]   # retitle / describe a canvas
-toucan --canvas NAME proposals [accept|reject [KEY...]]   # dashed = proposed (see below)
+toucan --canvas NAME proposals [accept|reject [KEY...]] [--writeback]   # dashed = proposed (see below)
 toucan --canvas NAME selection                # what people selected: resolve "this" / "these"
 toucan --canvas NAME notes [--all]            # sticky notes left for you, with what they're on/near
 toucan --canvas NAME notes resolve KEY --reply TEXT   # mark one handled (green + reply)
@@ -100,3 +101,19 @@ commands fail with "no browser tab has canvas … open"; open it with `toucan op
 Headless edits made while the canvas is unattended go on its trail, and the next person to
 open the canvas is told how many there were. Make them easy to read: one purpose per exec, keyed
 shapes, and an `import` of a named Mermaid file rather than an opaque blob of code.
+
+## Repository writeback
+
+Run these in a Git project linked with `toucan init` (or name its canvas with `--canvas`). The binding is local to this checkout, canvas and server, in the Toucan configuration directory.
+
+```sh
+toucan repo bind docs/architecture.mmd
+toucan repo diff
+toucan repo write
+# Or accept selected proposals and write the resulting accepted graph in one command:
+toucan proposals accept review --writeback
+```
+
+`repo bind` remembers the target and its current byte hash. `repo diff` prints an applicable Git patch without changing the file. `repo write` atomically replaces the file with an export of the accepted graph and updates the remembered hash. `proposals accept --writeback` checks the target before acceptance, then writes the resulting graph. Pending proposals and arrows to pending nodes stay on the canvas. A file edited since binding or the previous write is preserved: inspect its Git diff, then rebind to use that file as the current baseline. If a file changes while acceptance is running, the command reports the acceptance and the refused write separately; `repo diff` and `repo write` let you finish.
+
+Use `.mmd`/`.mermaid`, `.json` (TG), `.canvas`, `.dot`, `.excalidraw` or `.txt`, or pass `--format`. Interchange formats retain their existing limits; TG keeps the most canvas metadata. `repo status` shows the target and whether its file has changed. `repo unbind` removes the remembered target. Git staging and commits are the operator's next step. The chosen file is on the machine running the CLI.

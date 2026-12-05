@@ -5,6 +5,10 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Bind a canvas export to a repository file with `repo bind`, preview its Git diff with `repo diff`, and write it with `repo write`. `proposals accept --writeback` accepts selected proposals and writes the accepted graph to that target. Pending proposals stay on the canvas, and changed repository files are preserved for review.
+
 ### Changed
 
 - Bound canvases respect explicit withdrawal of an agent profile. Providers can request a fresh eligibility check on each use.
