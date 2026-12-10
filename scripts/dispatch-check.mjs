@@ -75,7 +75,8 @@ try {
 	await run(process.execPath, [join(ROOT, 'bin/toucan.mjs'), 'new', 'board'], { env })
 
 	// What's there to dispatch to.
-	assert.deepEqual((await json('dispatch')).connectors.map((c) => [c.name, c.description]), [['fake', 'A stand-in']])
+	// (Connectors installed on this machine may be listed too: only the stand-in matters here.)
+	assert.deepEqual((await json('dispatch')).connectors.filter((c) => c.name === 'fake').map((c) => [c.name, c.title, c.description]), [['fake', 'Fake', 'A stand-in']])
 	assert.deepEqual((await json('dispatch', 'targets', 'fake')).targets.map((t) => t.ref), ['proj:a', 'proj:b'], 'a target that could be read as an option is dropped')
 	step('dispatch, and dispatch targets CONNECTOR')
 
