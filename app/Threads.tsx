@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
-import { CheckIcon, LoaderCircleIcon, MessageSquarePlusIcon, MessagesSquareIcon, RotateCcwIcon, SendIcon, SquareIcon, StickyNoteIcon, XIcon } from 'lucide-react'
+import { BotIcon, CheckIcon, ChevronDownIcon, LoaderCircleIcon, MessageSquarePlusIcon, MessagesSquareIcon, RotateCcwIcon, SendIcon, SquareIcon, StickyNoteIcon, XIcon } from 'lucide-react'
 import { Markdown } from '@/components/markdown'
 import { Button } from '@lyra-forge/leyline/ui/button'
 import { Textarea } from '@lyra-forge/leyline/ui/textarea'
@@ -7,9 +7,11 @@ import { cn } from '@/lib/utils'
 import { AppBarButton } from '@lyra-forge/leyline/app-bar'
 import { Popover, PopoverContent, PopoverTrigger } from '@lyra-forge/leyline/ui/popover'
 import { canBulkClose, stateOf, type BulkCloseMode } from '../lib/thread-state.mjs'
+import { api } from './net'
 import {
 	adoptNotes,
 	answerApproval,
+	assignAgent,
 	closeThread,
 	closeThreads,
 	createThread,
@@ -46,6 +48,11 @@ const PIN: Record<ReturnType<typeof stateOf>, string> = {
 const STATE_LABEL: Record<ReturnType<typeof stateOf>, string> = {
 	working: 'Agent working', 'needs-input': 'Needs your input', finished: 'Agent finished', replied: 'Agent replied', failed: 'Agent couldn’t finish', stopped: 'Agent stopped', open: 'Open', closed: 'Closed',
 }
+/** The state, under the thread's own agent's name when it has one: "Kiefer working". */
+const stateLabel = (t: Thread) => {
+	const label = STATE_LABEL[stateOf(t)]
+	return t.agent ? label.replace(/^Agent\b/, t.agent.name) : label
+}
 const ASKS: { value: Ask; label: string; title: string }[] = [
 	{ value: 'agent', label: 'Agent', title: 'This thread’s own agent works on it and replies here' },
 	{ value: 'chat', label: 'Main chat', title: 'Send it to the main chat, adjusting what that agent is doing now' },
@@ -53,10 +60,10 @@ const ASKS: { value: Ask; label: string; title: string }[] = [
 ]
 
 /** Where a message goes. The choice sticks, since people tend to work one way for a while. */
-function AskPicker({ ask, onChange }: { ask: Ask; onChange: (a: Ask) => void }) {
+function AskPicker({ ask, onChange, agentName }: { ask: Ask; onChange: (a: Ask) => void; agentName?: string }) {
 	return (
 		<div role="radiogroup" aria-label="Send to" className="flex items-center rounded-md border p-px">
-			{ASKS.map(({ value, label, title }) => (
+			{ASKS.map(({ value, label: plain, title }) => ({ value, title, label: value === 'agent' && agentName ? agentName : plain })).map(({ value, label, title }) => (
 				<button key={value} type="button" role="radio" aria-checked={ask === value} title={title} onClick={() => onChange(value)} className={cn('rounded-[5px] px-1.5 py-0.5 text-xs whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50', ask === value && 'bg-muted text-foreground')}>
 					{label}
 				</button>
@@ -65,7 +72,7 @@ function AskPicker({ ask, onChange }: { ask: Ask; onChange: (a: Ask) => void }) 
 	)
 }
 
-function Composer({ placeholder, autoFocus, submitLabel, onSend }: { placeholder: string; autoFocus?: boolean; submitLabel: string; onSend: (text: string, ask: Ask) => Promise<unknown> }) {
+function Composer({ placeholder, autoFocus, submitLabel, onSend, agentName }: { placeholder: string; autoFocus?: boolean; submitLabel: string; onSend: (text: string, ask: Ask) => Promise<unknown>; agentName?: string }) {
 	const [text, setText] = useState('')
 	const [ask, setAsk] = useState(lastAsk)
 	const [error, setError] = useState('')
@@ -109,6 +116,7 @@ function Composer({ placeholder, autoFocus, submitLabel, onSend }: { placeholder
 			<div className="flex items-center gap-1.5">
 				<AskPicker
 					ask={ask}
+					agentName={agentName}
 					onChange={(a) => {
 						setAsk(a)
 						rememberAsk(a)
@@ -159,7 +167,7 @@ function ThreadBody({ thread }: { thread: Thread }) {
 				)}
 				{thread.working && !thread.approval && (
 					<li className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
-						<LoaderCircleIcon className="size-3.5 animate-spin" /> The agent is working
+						<LoaderCircleIcon className="size-3.5 animate-spin" /> {thread.agent ? `${thread.agent.name} is working` : 'The agent is working'}
 						<Button size="xs" variant="ghost" className="ml-auto" onClick={() => stopThread(thread.id)}>
 							<SquareIcon className="fill-current" /> Stop
 						</Button>
@@ -178,7 +186,7 @@ function ThreadBody({ thread }: { thread: Thread }) {
 						</Button>
 					</div>
 				) : (
-					<Composer placeholder={state === 'working' ? 'Add to what it’s doing…' : 'Reply…'} submitLabel="Send" onSend={(text, ask) => replyTo(thread.id, text, ask)} />
+					<Composer placeholder={state === 'working' ? 'Add to what it’s doing…' : 'Reply… (@name hands it to another agent)'} submitLabel="Send" agentName={thread.agent?.name} onSend={(text, ask) => replyTo(thread.id, text, ask)} />
 				)}
 			</footer>
 		</>
@@ -194,10 +202,11 @@ function ThreadHeader({ thread, label, onClose }: { thread: Thread; label: strin
 				<p className="truncate text-xs font-medium" title={label}>
 					{label}
 				</p>
-				<p className="text-[11px] text-muted-foreground">{STATE_LABEL[state]}</p>
+				<p className="text-[11px] text-muted-foreground">{stateLabel(thread)}</p>
 			</div>
 			{state !== 'closed' && (
 				<>
+					<ThreadAgentPicker thread={thread} />
 					<Button variant="ghost" size="icon-sm" title="Send to the main chat" aria-label="Send to the main chat" onClick={() => routeThread(thread.id, 'chat')}>
 						<MessagesSquareIcon />
 					</Button>
@@ -210,6 +219,62 @@ function ThreadHeader({ thread, label, onClose }: { thread: Thread; label: strin
 				<XIcon />
 			</Button>
 		</header>
+	)
+}
+
+type Listed = { ref: string; name: string; description: string }
+/** Who works on this thread: the canvas's agent, or one of its own. Changing it hands the thread over. */
+function ThreadAgentPicker({ thread }: { thread: Thread }) {
+	const [open, setOpen] = useState(false)
+	const [list, setList] = useState<Listed[] | null>(null)
+	const [q, setQ] = useState('')
+	const [error, setError] = useState('')
+	useEffect(() => {
+		if (open && !list) api('/api/profiles').then((r) => setList(r.profiles), (e) => setError(String(e.message ?? e)))
+	}, [open, list])
+	const choose = async (ref: string) => {
+		setError('')
+		try {
+			await assignAgent(thread.id, ref)
+			setOpen(false)
+		} catch (e) {
+			setError(String((e as Error).message ?? e))
+		}
+	}
+	const current = thread.agent?.ref ?? ''
+	return (
+		<Popover open={open} onOpenChange={setOpen}>
+			<PopoverTrigger asChild>
+				<Button variant="ghost" size="xs" className="max-w-24 gap-0.5 px-1.5" title="Who works on this thread" aria-label={`Agent: ${thread.agent?.name ?? 'the canvas’s'}`}>
+					<BotIcon />
+					<span className="truncate">{thread.agent?.name ?? 'Canvas'}</span>
+					<ChevronDownIcon className="size-3 text-muted-foreground" />
+				</Button>
+			</PopoverTrigger>
+			<PopoverContent align="end" className="w-64 p-1" onKeyDown={(e) => e.stopPropagation()}>
+				<p className="px-2 pt-1 pb-1.5 text-xs text-muted-foreground">Who works on this thread:</p>
+				{(list?.length ?? 0) > 6 && (
+					<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an agent" aria-label="Find an agent" autoFocus className="mx-1 mb-1 h-7 w-[calc(100%-0.5rem)] rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+				)}
+				<ul role="radiogroup" aria-label="Thread agent" className="max-h-72 overflow-y-auto">
+					{[{ ref: '', name: 'The canvas’s agent', description: 'Whoever the chat panel works with' }, ...(list ?? [])]
+						.filter((p) => !q || `${p.name} ${p.description}`.toLowerCase().includes(q.toLowerCase()))
+						.map((p) => (
+							<li key={p.ref || 'canvas'}>
+								<button type="button" role="radio" aria-checked={current === p.ref} onClick={() => choose(p.ref)} className={cn('flex w-full items-start gap-1.5 rounded-md px-2 py-1 text-left text-xs outline-none hover:bg-muted focus-visible:bg-muted', current === p.ref && 'bg-muted')}>
+									<CheckIcon className={cn('mt-0.5 size-3 shrink-0', current !== p.ref && 'invisible')} />
+									<span className="min-w-0">
+										<span className="block font-medium">{p.name}</span>
+										{p.description && <span className="line-clamp-1 text-muted-foreground">{p.description}</span>}
+									</span>
+								</button>
+							</li>
+						))}
+				</ul>
+				{error && <p className="px-2 py-1 text-xs text-destructive">{error}</p>}
+				<p className="border-t px-2 pt-1.5 pb-1 text-xs text-muted-foreground">The new agent hears the whole thread with your next message. You can also write @name.</p>
+			</PopoverContent>
+		</Popover>
 	)
 }
 
@@ -370,7 +435,7 @@ export function ThreadsLayer({ toucan, subscribe }: { toucan: any; subscribe: (o
 				<button
 					key={t.id}
 					type="button"
-					aria-label={`Thread ${t.id}: ${STATE_LABEL[stateOf(t)]}`}
+					aria-label={`Thread ${t.id}: ${stateLabel(t)}`}
 					aria-expanded={t.id === active}
 					title={t.messages[0]?.text.slice(0, 100)}
 					onClick={() => update({ active: t.id === active ? null : t.id, draft: null })}
@@ -391,7 +456,7 @@ export function ThreadsLayer({ toucan, subscribe }: { toucan: any; subscribe: (o
 					<div className="p-2">
 						<Composer
 							autoFocus
-							placeholder="Leave a comment…"
+							placeholder="Leave a comment… (@name asks an agent)"
 							submitLabel="Comment"
 							onSend={async (text, ask) => {
 								const made = await createThread(draft, text, ask)
@@ -497,7 +562,7 @@ export function ThreadsPanel() {
 								<span className="min-w-0 flex-1">
 									<span className="line-clamp-2 break-words">{t.messages[0].text}</span>
 									<span className="block truncate text-xs text-muted-foreground">
-										{STATE_LABEL[state]}
+										{stateLabel(t)}
 										{t.messages.length > 1 && ` · ${last.author.name}: ${last.text}`}
 									</span>
 								</span>
@@ -514,7 +579,7 @@ export function ThreadsPanel() {
 						</label>
 					)}
 					{notes > 0 && (
-						<Button size="xs" variant="outline" className="ml-auto" title="Each sticky note becomes a thread attached to it. The notes stay." onClick={() => adoptNotes()}>
+						<Button size="xs" variant="outline" className="ml-auto" title="Each sticky note becomes a thread attached to it, and a note that names an agent (@kiefer) starts that agent on it. The notes stay." onClick={() => adoptNotes()}>
 							<StickyNoteIcon /> Bring in {notes} {notes === 1 ? 'note' : 'notes'}
 						</Button>
 					)}

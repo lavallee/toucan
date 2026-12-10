@@ -38,8 +38,8 @@ This canvas runs ${engine}: in exec code \`editor\` is the ${engine} API and \`t
 This deployment adds its own agent notes in ${notes}: read them once at the start of this conversation, and follow them.` : ''}`
 
 // An agent working on one comment thread. Its last message in a turn becomes its reply there.
-const threadInstructions = (canvas, id, engine = 'tldraw', data = '') => `You are an agent working on comment thread #${id}, which someone attached to part of the ${engine} canvas "${canvas}". Others may be working on the canvas and in other threads at the same time, so keep to what this thread is about.
-Change the canvas with \`node bin/toucan.mjs --canvas ${canvas} <cmd>\`, giving each change a \`--label "#${id}: what this is"\`. AGENTS.md is already in your context. Read the matching reference under docs/agents/ when you need more detail. \`toucan.node\` changes only what you pass; \`import - --format mermaid\` lays out new connected boxes and only adds, so also remove what a request replaces. Trust the <canvas_brief> rather than re-reading the canvas, and get the visible edit done first.
+const threadInstructions = (canvas, id, engine = 'tldraw', data = '', name = '') => `You are an agent working on comment thread #${id}, which someone attached to part of the ${engine} canvas "${canvas}". Others, other named agents among them, may be working on the canvas and in other threads at the same time, so keep to what this thread is about.
+Change the canvas with \`node bin/toucan.mjs --canvas ${canvas}${name ? ` --agent ${JSON.stringify(name)}` : ''} <cmd>\`, giving each change a \`--label "#${id}: what this is"\`. AGENTS.md is already in your context. Read the matching reference under docs/agents/ when you need more detail. \`toucan.node\` changes only what you pass; \`import - --format mermaid\` lays out new connected boxes and only adds, so also remove what a request replaces. Trust the <canvas_brief> rather than re-reading the canvas, and get the visible edit done first.
 Your final message is posted as your reply in the thread, so write it for the people reading there: a line or two on what you did or found, and a clear question if you need a decision. If the request is for research or an opinion rather than an edit, answer in that reply. A message may arrive while you work: take it into account and carry on. So may a <canvas_activity> block, saying what people changed on the canvas meanwhile: keep their edits, and adjust if it bears on this thread.
 Put any file you write, research or a helper script, only in \`${data}/${canvas}.files/\`, name it in your reply, and open it for people with \`show files/NAME\`.
 Leave closing the thread to people, unless they ask you to close it (\`threads close ${id}\`).`
@@ -55,7 +55,8 @@ export class CodexChat {
 		this.onTurn = onTurn // (canvas, id, event): what's happening in a comment thread's own conversation
 		this.engineOf = engineOf
 		this.brief = brief // (canvas) => the canvas brief for a message
-		// (canvas) => the agent profile the canvas is bound to, or null for toucan's own agent (server/profiles.mjs)
+		// (canvas, thread?) => the agent profile a conversation works with, or null for toucan's own agent (server/profiles.mjs):
+		// a comment thread's own agent when it has one ({ ...profile, own: true }), otherwise the canvas's
 		this.profileOf = profileOf
 		this.profileInstructions = profileInstructions
 		this.routineIndex = routineIndex // (engine) => the routines an agent can run on it, one line each
@@ -256,12 +257,12 @@ export class CodexChat {
 		// A message that only steers the turn in progress goes to that conversation, whatever its agent's source is doing.
 		if (this.threads.has(canvas) && this.turns.has(canvas)) return this.threads.get(canvas)
 		// A profile that won't load is an error to show, not a reason to quietly become someone else.
-		const profile = await this.profileOf(name)
+		const profile = await this.profileOf(name, comment ? Number(comment) : undefined)
 		const ref = profile?.ref ?? ''
 		if (this.threads.has(canvas) && (this.bound.get(canvas)?.ref ?? '') === ref) return this.threads.get(canvas)
 		this.threads.delete(canvas)
-		this.bound.set(canvas, { ref, profile })
-		const base = comment ? threadInstructions(name, comment, this.engineOf(name), this.data) : instructions(name, this.engineOf(name), existsSync(this.notes) ? this.notes : null, this.data)
+		this.bound.set(canvas, { ref, profile, own: !!profile?.own })
+		const base = comment ? threadInstructions(name, comment, this.engineOf(name), this.data, profile?.name) : instructions(name, this.engineOf(name), existsSync(this.notes) ? this.notes : null, this.data)
 		// The routines it can run, so it reaches for one instead of rewriting it. A conversation keeps the list it started with.
 		const index = this.routineIndex(this.engineOf(name))
 		const withRoutines = index ? `${base}\n\nRoutines on this canvas (name, kind: when to use it):\n${index}` : base
@@ -293,6 +294,21 @@ export class CodexChat {
 
 	stopThread(canvas, id) {
 		return this.interrupt(`${canvas}#${id}`)
+	}
+
+	/**
+	 * A comment thread changed hands. What the old agent is doing stops, and its conversation is let go here (it's still
+	 * saved, under its agent), so the next message starts or resumes one with the new agent rather than steering the old.
+	 */
+	async releaseThread(canvas, id) {
+		const key = `${canvas}#${id}`
+		if (this.turns.has(key)) {
+			await this.interrupt(key).catch(() => {})
+			this.turns.delete(key)
+			this.emit(key, { type: 'turn', status: 'interrupted' }, false)
+		}
+		this.threads.delete(key)
+		this.bound.delete(key)
 	}
 
 	/** An archived canvas's thread conversations shouldn't be picked up by a later canvas of that name. */
@@ -415,7 +431,8 @@ export class CodexChat {
 	 */
 	async rebind(canvas, profile) {
 		this.generation.set(canvas, (this.generation.get(canvas) ?? 0) + 1)
-		const mine = (k) => k === canvas || k.startsWith(`${canvas}#`)
+		// A comment thread with an agent of its own keeps it: only the conversations that had the canvas's agent change.
+		const mine = (k) => k === canvas || (k.startsWith(`${canvas}#`) && !this.bound.get(k)?.own)
 		for (const key of [...this.turns.keys()].filter(mine)) {
 			await this.interrupt(key).catch(() => {})
 			// Its completion can't be routed once the conversation is let go, so end it here: the pill goes out and a

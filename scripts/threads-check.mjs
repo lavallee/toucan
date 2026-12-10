@@ -112,6 +112,41 @@ try {
 	assert.deepEqual(adopted[1].messages.map((m) => m.text), ['old', 'done'], 'the note text without its reply, then the reply')
 	assert.deepEqual(threads.adoptNotes(dir, 'n', withNotes), [], 'only once')
 	assert.equal(threads.transcript(adopted[1]), 'Sticky note: old\nAgent: done')
+
+	// Several agents on one canvas: "@name" picks a thread's own agent; a later one hands it over.
+	const roster = [
+		{ ref: 'agog/kiefer', id: 'kiefer', name: 'Kiefer' },
+		{ ref: 'agog/sloan', id: 'sloan', name: 'Sloan', color: 'blue' },
+		{ ref: 'agog/edie', id: 'edie', name: 'Edie' },
+		{ ref: 'local/twin', id: 'twin', name: 'Twin' },
+		{ ref: 'agog/twin', id: 'twin', name: 'Twin' },
+	]
+	const who = (text) => threads.mentionedAgent(text, roster)?.ref ?? null
+	assert.equal(who('get the pickups report to david\n@kiefer'), 'agog/kiefer', 'on its own line')
+	assert.equal(who('something useful @Sloan'), 'agog/sloan', 'by name, any case')
+	assert.deepEqual(threads.mentionedAgent('@sloan', roster), { ref: 'agog/sloan', name: 'Sloan', color: 'blue' })
+	assert.equal(who('(@edie) and @kiefer'), 'agog/edie', 'the first one named')
+	assert.equal(who('@calvin please, then @edie'), 'agog/edie', 'a handle nobody has is passed over')
+	assert.equal(who('mail marc@kiefer.com or see a/@kiefer'), null, 'not an address or a path')
+	assert.equal(who('@twin'), null, 'two sources share it: not guessed')
+	assert.equal(who('@agog/twin'), 'agog/twin', 'a whole ref settles it')
+	assert.equal(who('nobody here'), null)
+	assert.throws(() => threads.create(dir, 'a', { anchor: { shapes: ['orders'] }, author: marc, text: 'x', agent: { ref: '../x' } }), threads.Invalid)
+
+	const mine = threads.create(dir, 'a', { anchor: { shapes: ['orders'] }, author: marc, text: 'report @kiefer', agent: threads.mentionedAgent('report @kiefer', roster) })
+	assert.deepEqual(mine.agent, { ref: 'agog/kiefer', name: 'Kiefer' })
+	threads.markSeen(dir, 'a', mine.id)
+	threads.agentAnswered(dir, 'a', mine.id, 'Drafted it.', 'Kiefer')
+	assert.equal(threads.get(dir, 'a', mine.id).messages.at(-1).author.name, 'Kiefer')
+	assert.equal(threads.assign(dir, 'a', mine.id, { ref: 'agog/kiefer', name: 'Kiefer' }).seen, 2, 'the same agent again changes nothing')
+	const handed = threads.assign(dir, 'a', mine.id, { ref: 'agog/edie', name: 'Edie' })
+	assert.deepEqual([handed.agent.name, handed.seen], ['Edie', 0], 'a new agent hears the whole thread')
+	assert.ok(threads.promptFor(handed, tg).includes('Marc: report @kiefer\nKiefer: Drafted it.'))
+	assert.equal(threads.assign(dir, 'a', mine.id, null).agent, undefined, 'back to the canvas\'s agent')
+
+	const tagged = { nodes: [{ key: 't1', text: 'testing data\n@edie', style: { geo: 'note' }, box: { x: 0, y: 0, w: 200, h: 200 } }, { key: 't2', text: 'untagged', style: { geo: 'note' }, box: { x: 300, y: 0, w: 200, h: 200 } }] }
+	const brought = threads.adoptNotes(dir, 'tagged', tagged, undefined, (text) => threads.mentionedAgent(text, roster))
+	assert.deepEqual(brought.map((t) => t.agent?.name ?? null), ['Edie', null], 'a note that names an agent comes in as its thread')
 	console.log('ok  threads')
 } finally {
 	rmSync(dir, { recursive: true, force: true })

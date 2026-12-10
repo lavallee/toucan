@@ -58,7 +58,7 @@ toucan templates                                  # blocks and starters; `new NA
 toucan --canvas NAME add ID                       # add a block or starter beside what's on the canvas
 toucan templates show ID                          # a template's description, to copy the form of
 toucan --canvas NAME draw FILE|- [--update] [--move] [--prefix P] [--frame KEY] [--title T] [--label T]   # lay out a diagram described as data onto a canvas
-toucan --canvas NAME threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] | reply N TEXT [--ask] | close N [--reply T] | reopen N | adopt-notes   # comment threads
+toucan --canvas NAME threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] [--for SOURCE/ID] | reply N TEXT [--ask] | agent N SOURCE/ID|none | close N [--reply T] | reopen N | adopt-notes [--no-start]   # comment threads
 ```
 
 There can be many canvases, each on one engine (tldraw or Excalidraw); name one with `--canvas` or `TOUCAN_CANVAS`, or be inside a project

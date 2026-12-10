@@ -20,6 +20,8 @@ export type Thread = {
 	working?: boolean
 	approval?: { key: string; command?: string; reason?: string; kind?: string }
 	source?: { note?: string }
+	/** The thread's own agent, when it isn't the canvas's ("@kiefer" in it, or picked in its header). */
+	agent?: { ref: string; name: string; color?: string }
 }
 export type Ask = 'none' | 'agent' | 'chat'
 
@@ -85,5 +87,6 @@ export const reopenThread = (id: number) => post(`/${id}/reopen`)
 export const stopThread = (id: number) => post(`/${id}/stop`)
 export const routeThread = (id: number, ask: Ask) => post(`/${id}/route`, { ask, mode: mode() })
 export const answerApproval = (id: number, key: string, decision: 'accept' | 'decline') => post(`/${id}/approve`, { key, decision })
-export const adoptNotes = () => post('/adopt-notes')
+export const assignAgent = (id: number, ref: string) => post(`/${id}/agent`, { agent: ref })
+export const adoptNotes = () => post('/adopt-notes', { mode: mode() })
 export const notesToAdopt = () => api(base).then((r) => r.notes as number)

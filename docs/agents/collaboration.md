@@ -25,12 +25,22 @@ changes the letter or turns it off for this browser. To comment on a region, use
   `--needs-input` when the reply asks for a human decision before work can continue.
 - `threads new "worth checking" --on KEY` raises something yourself, on a shape or `--region X,Y,W,H`.
 - `threads close N --reply "done"` closes one. **Leave that to people** unless they ask, or it was your own.
-- `threads adopt-notes` brings sticky notes in as threads attached to them, once each. The notes stay.
+- `threads adopt-notes` brings sticky notes in as threads attached to them, once each. The notes stay. A note that
+  names an agent starts that agent on it (`--no-start` only brings them in).
+- `threads agent N SOURCE/ID` gives thread N to a named agent; `none` gives it back to the canvas's. `threads new … --for
+  SOURCE/ID` starts one with its agent.
 
 A person chooses who each message is for. **Agent** starts or steers that thread's own agent conversation, whose last
 message in a turn becomes its reply there, so several threads can be worked at once. **Main chat** sends it to the chat
 panel, where it adjusts the turn in progress if one is running; answer that with `threads reply`. **People** leaves it
 for people. A reply in a closed thread reopens it.
+
+**Several agents on one canvas.** Each thread can have an agent of its own, a [profile](extensions.md) other than the
+canvas's. Name it with `@` in the comment or sticky note that starts the thread (`@kiefer`, or `@agog/kiefer` where two
+sources share a name), or pick it in the thread's header. A person's later `@edie` hands the thread over: what the old
+agent was doing stops, and the new one hears the whole thread. Those agents work at the same time, each in its own
+conversation and under its own name, and the chat panel stays with the canvas's agent. An `@` that names no single
+profile changes nothing.
 
 An agent's thread shows **Agent working** during its turn and **Needs your input** for an approval or a specific question
 the agent needs answered to continue. **Agent finished** means there's no next step for you. Finished threads stay open

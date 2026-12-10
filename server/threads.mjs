@@ -53,9 +53,31 @@ export const get = (dir, canvas, id) => {
 	return thread
 }
 
-export function create(dir, canvas, { anchor, author, text, source }) {
+/** A thread's own agent: a profile's ref and the name people see. */
+export function cleanAgent(a) {
+	if (a == null) return null
+	if (typeof a?.ref !== 'string' || !/^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*$/i.test(a.ref)) throw new Invalid('agent: { ref: SOURCE/ID, name }')
+	return { ref: a.ref, name: String(a.name || a.ref.split('/')[1]).slice(0, 60), ...(typeof a.color === 'string' && { color: a.color.slice(0, 20) }) }
+}
+
+/**
+ * Who a message calls on: the first `@handle` that names exactly one profile, by its id, its name or its whole ref
+ * (`@kiefer`, `@Kiefer`, `@agog/kiefer`). A handle two sources share is left alone rather than guessed at. Null when
+ * nobody is named, so the thread keeps the agent it has (or the canvas's).
+ */
+export function mentionedAgent(text, profiles = []) {
+	for (const [, handle] of String(text ?? '').matchAll(/(?:^|[^\w@./])@([a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)?)/gi)) {
+		const h = handle.toLowerCase()
+		const hits = profiles.filter((p) => p.ref?.toLowerCase() === h || (!h.includes('/') && (p.id?.toLowerCase() === h || p.name?.toLowerCase() === h)))
+		if (hits.length === 1) return cleanAgent(hits[0])
+	}
+	return null
+}
+
+export function create(dir, canvas, { anchor, author, text, source, agent }) {
 	const data = load(dir, canvas)
-	const thread = { id: data.next++, anchor: cleanAnchor(anchor), status: 'open', created: new Date().toISOString(), messages: [message(author, text)], ...(source && { source }) }
+	const own = cleanAgent(agent)
+	const thread = { id: data.next++, anchor: cleanAnchor(anchor), status: 'open', created: new Date().toISOString(), messages: [message(author, text)], ...(own && { agent: own }), ...(source && { source }) }
 	data.threads.push(thread)
 	store(dir, canvas, data)
 	return thread
@@ -93,6 +115,19 @@ export function agentOutcome(text) {
 	const question = lines.slice(0, -1).join('\n').trim()
 	return { text: question, outcome: question ? 'needs-input' : 'finished' }
 }
+
+/**
+ * Hands the thread to another agent (or back to the canvas's, with null). The new one hasn't heard any of it, so its
+ * next turn gets the whole conversation.
+ */
+export const assign = (dir, canvas, id, agent) =>
+	change(dir, canvas, id, (t) => {
+		const own = cleanAgent(agent)
+		if ((t.agent?.ref ?? null) === (own?.ref ?? null)) return
+		if (own) t.agent = own
+		else delete t.agent
+		t.seen = 0
+	})
 
 /** The thread's own conversation has now been told everything so far. */
 export const markSeen = (dir, canvas, id) => change(dir, canvas, id, (t) => void (t.seen = t.messages.length))
@@ -177,12 +212,12 @@ export function adoptableNotes(dir, canvas, tg) {
 }
 
 /** Brings sticky notes in as threads, attached to the note itself and carrying any reply and resolution. The notes stay. */
-export function adoptNotes(dir, canvas, tg, page) {
-	// A note doesn't say who wrote it, only that a person did.
+export function adoptNotes(dir, canvas, tg, page, agentFor = () => null) {
+	// A note doesn't say who wrote it, only that a person did. It may say who it's for: "@kiefer".
 	const author = { kind: 'person', name: 'Sticky note' }
 	return adoptableNotes(dir, canvas, tg).map((n) => {
 		const text = n.meta?.noteText ?? n.text
-		const thread = create(dir, canvas, { anchor: { shapes: [n.key], box: n.box, ...(page && { page }) }, author, text: text || '(empty note)', source: { note: n.key } })
+		const thread = create(dir, canvas, { anchor: { shapes: [n.key], box: n.box, ...(page && { page }) }, author, text: text || '(empty note)', source: { note: n.key }, agent: agentFor(text) })
 		if (n.meta?.resolved) return close(dir, canvas, thread.id, { by: { kind: 'agent' }, reply: n.meta.reply })
 		return thread
 	})
