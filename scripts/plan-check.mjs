@@ -613,7 +613,7 @@ else console.log('<html>')
 	const path = [bin, join(data, 'bin'), open, later, 'relative/bin', '/nonexistent'].join(delimiter)
 	const plugins = createPlugins({ data, path, ttl: 0 })
 	const found = await plugins.list()
-	assert.deepEqual(found.kinds.map((k) => [k.kind, k.prefix]), [['profiles', 'toucan-profiles-'], ['source', 'toucan-source-'], ['diagram', 'toucan-diagram-'], ['style', 'toucan-style-']], 'every kind, whether or not it has plugins')
+	assert.deepEqual(found.kinds.map((k) => [k.kind, k.prefix]), [['profiles', 'toucan-profiles-'], ['source', 'toucan-source-'], ['diagram', 'toucan-diagram-'], ['dispatch', 'toucan-dispatch-'], ['style', 'toucan-style-']], 'every kind, whether or not it has plugins')
 	const sourceKind = found.kinds.find((k) => k.kind === 'source')
 	assert.deepEqual(sourceKind.plugins, [{ name: 'broken', path: join(bin, 'toucan-source-broken') }, { name: 'example', path: join(bin, 'toucan-source-example'), title: 'Example', description: 'A made-up plan source to copy from: two small projects kept in a JSON file.', version: '1' }], 'a plugin is listed with what it says of itself, or without')
 	assert.deepEqual(sourceKind.refused.map((r) => [r.name, r.path.slice(tmp.length + 1), r.reason.replace(/ \(.*/, '').replace(tmp, '')]).sort(), [
