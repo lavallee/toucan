@@ -28,7 +28,8 @@ changes the letter or turns it off for this browser. To comment on a region, use
 - `threads adopt-notes` brings sticky notes in as threads attached to them, once each. The notes stay. A note that
   names an agent starts that agent on it (`--no-start` only brings them in).
 - `threads agent N SOURCE/ID` gives thread N to a named agent; `none` gives it back to the canvas's. `threads new … --for
-  SOURCE/ID` starts one with its agent.
+  SOURCE/ID` starts one with its agent. `threads dispatch N CONNECTOR TARGET` sends it to an agent elsewhere.
+- `threads ask N` sets thread N's agent going on it as it stands (`--chat`: the main chat instead); `threads stop N` stops it.
 
 A person chooses who each message is for. **Agent** starts or steers that thread's own agent conversation, whose last
 message in a turn becomes its reply there, so several threads can be worked at once. **Main chat** sends it to the chat
@@ -41,6 +42,17 @@ sources share a name), or pick it in the thread's header. A person's later `@edi
 agent was doing stops, and the new one hears the whole thread. Those agents work at the same time, each in its own
 conversation and under its own name, and the chat panel stays with the canvas's agent. An `@` that names no single
 profile changes nothing.
+
+**Agents elsewhere.** A thread can also hand its work to an agent that runs outside toucan, through a dispatch connector
+(a `toucan-dispatch-NAME` plugin; `toucan dispatch` lists them and `toucan dispatch targets NAME` where each can send work).
+Write `@NAME:TARGET` (`@bb:project:toucan`), pick it in the thread's header, or run `threads dispatch N NAME TARGET --ask`.
+The agent there gets the thread and is told to answer with `toucan --canvas C --agent "ITS NAME" threads reply N "…"`; when
+it stops without answering, what it last said is posted for it. `threads stop N` stops it there too.
+
+**Agents are first-class.** An agent's posts carry its name (`--agent NAME`, or `TOUCAN_AGENT`). It can start a thread for
+another agent (`threads new … --for SOURCE/ID` or `--to NAME:TARGET`, with `--ask`), hand one over by naming another agent
+in a reply, and set a thread's agent going without saying anything with `threads ask N`. Agents can do that for each other
+at most six times in a row in a thread; then a person has to answer there before agents can ask again.
 
 An agent's thread shows **Agent working** during its turn and **Needs your input** for an approval or a specific question
 the agent needs answered to continue. **Agent finished** means there's no next step for you. Finished threads stay open

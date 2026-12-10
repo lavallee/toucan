@@ -74,10 +74,11 @@ export function mentionedAgent(text, profiles = []) {
 	return null
 }
 
-export function create(dir, canvas, { anchor, author, text, source, agent }) {
+export function create(dir, canvas, { anchor, author, text, source, agent, dispatch }) {
 	const data = load(dir, canvas)
-	const own = cleanAgent(agent)
-	const thread = { id: data.next++, anchor: cleanAnchor(anchor), status: 'open', created: new Date().toISOString(), messages: [message(author, text)], ...(own && { agent: own }), ...(source && { source }) }
+	const own = dispatch ? null : cleanAgent(agent)
+	const to = dispatch ? cleanDispatch(dispatch) : null
+	const thread = { id: data.next++, anchor: cleanAnchor(anchor), status: 'open', created: new Date().toISOString(), messages: [message(author, text)], ...(own && { agent: own }), ...(to && { dispatch: to }), ...(source && { source }) }
 	data.threads.push(thread)
 	store(dir, canvas, data)
 	return thread
@@ -88,6 +89,7 @@ export const reply = (dir, canvas, id, { author, text, needsInput }) =>
 	change(dir, canvas, id, (t) => {
 		const said = message(author, text)
 		if (said.author.kind === 'agent' && needsInput === true) said.outcome = 'needs-input'
+		if (said.author.kind === 'person') delete t.relays
 		t.messages.push(said)
 		if (t.status === 'closed') {
 			t.status = 'open'
@@ -123,10 +125,79 @@ export function agentOutcome(text) {
 export const assign = (dir, canvas, id, agent) =>
 	change(dir, canvas, id, (t) => {
 		const own = cleanAgent(agent)
-		if ((t.agent?.ref ?? null) === (own?.ref ?? null)) return
+		if ((t.agent?.ref ?? null) === (own?.ref ?? null) && !t.dispatch) return
 		if (own) t.agent = own
 		else delete t.agent
+		delete t.dispatch
 		t.seen = 0
+	})
+
+// ---- dispatch: a thread whose work is done by an agent elsewhere (server/dispatch.mjs) -------------------------------------
+
+/** Where a thread's work went: a connector, the target it was given, and once it started, the conversation it became. */
+export function cleanDispatch(d) {
+	const NAME = /^[a-z0-9][a-z0-9_-]{0,63}$/i
+	if (!NAME.test(String(d?.connector ?? '')) || typeof d?.target !== 'string' || !d.target || d.target.startsWith('-')) throw new Invalid('dispatch: { connector: NAME, target: TEXT }')
+	const out = { connector: d.connector, target: d.target.slice(0, 400) }
+	for (const k of ['name', 'handle', 'title', 'url']) if (typeof d[k] === 'string' && d[k]) out[k] = d[k].slice(0, k === 'url' ? 500 : 400)
+	return out
+}
+
+/** The name a dispatched agent speaks under in the thread. */
+export const dispatchName = (d) => String(d.name || `${d.target} (${d.connector})`).replace(/\s+/g, ' ').slice(0, 60)
+
+/** Hands the thread to an agent elsewhere. It hasn't heard any of it, so it gets the whole conversation when it starts. */
+export const dispatchTo = (dir, canvas, id, d) =>
+	change(dir, canvas, id, (t) => {
+		const to = cleanDispatch(d)
+		if (t.dispatch?.connector === to.connector && t.dispatch?.target === to.target) return
+		t.dispatch = to
+		delete t.agent
+		t.seen = 0
+	})
+
+/** The conversation a dispatch became, and what the connector calls it. */
+export const dispatched = (dir, canvas, id, { handle, title, url, name }) =>
+	change(dir, canvas, id, (t) => {
+		if (!t.dispatch) return
+		if (name && !t.dispatch.name) t.dispatch.name = String(name).slice(0, 60)
+		if (handle) t.dispatch.handle = String(handle).slice(0, 400)
+		if (title) t.dispatch.title = String(title).slice(0, 120)
+		if (url) t.dispatch.url = String(url).slice(0, 500)
+	})
+
+/** "@bb:project:toucan": a connector (one of `connectors`) and the target after its colon, up to the next space. */
+export function mentionedDispatch(text, connectors = []) {
+	for (const [, connector, target] of String(text ?? '').matchAll(/(?:^|[^\w@./])@([a-z0-9][a-z0-9_-]*):(\S+)/gi)) {
+		const name = connectors.find((c) => c.toLowerCase() === connector.toLowerCase())
+		const clean = target.replace(/[.,;:!?)\]]+$/, '')
+		if (name && clean && !clean.startsWith('-')) return { connector: name, target: clean }
+	}
+	return null
+}
+
+/**
+ * What a dispatched agent is sent: the canvas and thread it is working in, what was said that it hasn't heard (not its
+ * own replies), and how to answer, since the thread is where people read it.
+ */
+export function dispatchPrompt(thread, tg, { canvas, url }) {
+	const name = dispatchName(thread.dispatch)
+	const fresh = thread.messages.slice(thread.seen ?? 0).filter((m) => !(m.author.kind === 'agent' && m.author.name === name))
+	const said = fresh.map((m) => `${m.author.name}: ${m.text}`).join('\n') || 'Nothing new has been said: take this thread from where it stands.'
+	const cli = `toucan --canvas ${canvas} --agent ${JSON.stringify(name)}`
+	return `This comes from comment thread #${thread.id} on the toucan canvas "${canvas}"${url ? ` (${url})` : ''}, ${anchorLine(thread, tg)}.\n\n${said}\n\nPeople read and answer you in that thread. Post your answer there, briefly, with \`${cli} threads reply ${thread.id} "…"\`, adding \`--needs-input\` when you need a person to decide before you can go on. \`${cli} threads show ${thread.id}\` has the whole thread, \`describe\` or \`summary\` the canvas; \`toucan guide collaboration\` says more. Do the work where you are; change the canvas only if the thread asks for it.`
+}
+
+// ---- agents talking to agents --------------------------------------------------------------------------------------------
+
+/** How many times agents may set a thread's agents going without a person saying anything in between. */
+export const MAX_RELAYS = 6
+
+/** An agent asked for an agent to act in this thread. Past MAX_RELAYS in a row, a person has to step in. */
+export const relay = (dir, canvas, id) =>
+	change(dir, canvas, id, (t) => {
+		if ((t.relays ?? 0) >= MAX_RELAYS) throw new Invalid(`agents have asked each other to act in thread #${id} ${MAX_RELAYS} times without a person: a person needs to answer there first`)
+		t.relays = (t.relays ?? 0) + 1
 	})
 
 /** The thread's own conversation has now been told everything so far. */
@@ -205,6 +276,9 @@ export function promptFor(thread, tg) {
 /** The whole conversation, for handing a thread to someone new. */
 export const transcript = (thread) => thread.messages.map((m) => `${m.author.name}: ${m.text}`).join('\n')
 
+/** What a note's "@…" asks for: a profile ({ref, name}) or a dispatch ({dispatch}). */
+const whoFor = (w) => (w?.dispatch ? { dispatch: w.dispatch } : { agent: w })
+
 /** Sticky notes (the older way of leaving a message for the agent) that haven't become threads yet. */
 export function adoptableNotes(dir, canvas, tg) {
 	const done = new Set(load(dir, canvas).threads.map((t) => t.source?.note).filter(Boolean))
@@ -217,7 +291,7 @@ export function adoptNotes(dir, canvas, tg, page, agentFor = () => null) {
 	const author = { kind: 'person', name: 'Sticky note' }
 	return adoptableNotes(dir, canvas, tg).map((n) => {
 		const text = n.meta?.noteText ?? n.text
-		const thread = create(dir, canvas, { anchor: { shapes: [n.key], box: n.box, ...(page && { page }) }, author, text: text || '(empty note)', source: { note: n.key }, agent: agentFor(text) })
+		const thread = create(dir, canvas, { anchor: { shapes: [n.key], box: n.box, ...(page && { page }) }, author, text: text || '(empty note)', source: { note: n.key }, ...whoFor(agentFor(text)) })
 		if (n.meta?.resolved) return close(dir, canvas, thread.id, { by: { kind: 'agent' }, reply: n.meta.reply })
 		return thread
 	})

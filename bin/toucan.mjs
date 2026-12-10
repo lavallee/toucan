@@ -57,8 +57,9 @@
 //     review                      screenshot revisions and pinned feedback (JSON)
 //     review post KEY IMAGE --producer ID --title T [--previous REV] [--caption T] [--mutation ID]
 //     review inbox PRODUCER | image REV OUT | reply NOTE TEXT --producer ID [--replacement REV] [--mutation ID]
-//     threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] [--for SOURCE/ID] | reply N TEXT [--ask] | agent N SOURCE/ID|none | close N [--reply T] | reopen N | adopt-notes [--no-start]
-//                                 comment threads on shapes and regions (--as NAME: speak as a person; default: as the agent)
+//     threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] [--for SOURCE/ID | --to CONNECTOR:TARGET] | reply N TEXT [--ask] | ask N [--chat] | stop N | agent N SOURCE/ID|none | dispatch N CONNECTOR TARGET [--ask] | close N [--reply T] | reopen N | adopt-notes [--no-start]
+//                                 comment threads on shapes and regions (--as NAME: speak as a person; default: as the agent, named by --agent)
+//     dispatch [targets CONNECTOR [--query Q]]   connectors that hand a thread's work to agents elsewhere (toucan-dispatch-*), and where each can send it
 //     files                       where this canvas keeps what agents write for it, and what's there
 //     routine list [--kind K] | show NAME | run NAME [--args JSON] | save NAME FILE [--title T] [--description D] [--engines E] [--kind K] [--when TEXT] [--takes TEXT] | rm NAME
 //     routine suggest [--since 30d] [--min N]   chores agents keep doing by hand, worth banking (from the work log)
@@ -144,7 +145,7 @@ function die(msg) {
 }
 
 // Needs a server to talk to, and starts one if there's none.
-const BUILTIN = ['url', 'canvases', 'summary', 'exec', 'screenshot', 'script', 'new', 'meta', 'graph', 'import', 'archive', 'notes', 'selection', 'proposals', 'log', 'versions', 'routine', 'threads', 'files', 'templates', 'draw', 'init', 'open', 'say', 'references', 'show', 'profiles', 'profile', 'add', 'animate', 'export', 'describe', 'plan', 'sources', 'plugins', 'reflexes', 'review', 'rendition', 'reload', 'diagram', 'kit', 'repo']
+const BUILTIN = ['url', 'canvases', 'summary', 'exec', 'screenshot', 'script', 'new', 'meta', 'graph', 'import', 'archive', 'notes', 'selection', 'proposals', 'log', 'versions', 'routine', 'threads', 'files', 'templates', 'draw', 'init', 'open', 'say', 'references', 'show', 'profiles', 'profile', 'add', 'animate', 'export', 'describe', 'plan', 'sources', 'plugins', 'reflexes', 'review', 'rendition', 'reload', 'diagram', 'kit', 'repo', 'dispatch']
 // Works without one, or manages it.
 const LOCAL = ['setup', 'doctor', 'agents', 'mcp', 'guide', 'status', 'start', 'stop', 'restart', 'update', 'version', '--version', '-v', 'help', '--help', '-h']
 let client
@@ -165,6 +166,12 @@ if (cmd && !BUILTIN.includes(cmd) && !LOCAL.includes(cmd)) {
 	}
 }
 const cfg = client?.cfg
+/** "bb:project:toucan" -> { connector: "bb", target: "project:toucan" } */
+const splitTarget = (s) => {
+	const i = String(s).indexOf(':')
+	if (i < 1 || i === s.length - 1) die('--to CONNECTOR:TARGET, like bb:project:toucan')
+	return { connector: s.slice(0, i), target: s.slice(i + 1) }
+}
 const call = (...a) => client.call(...a).catch((e) => die(e.message))
 const exec = (...a) => client.exec(...a).catch((e) => die(e.message))
 const cpath = (sub) => {
@@ -473,6 +480,13 @@ switch (cmd) {
 	case 'profile':
 		print((await call(cpath('/profile'))).profile)
 		break
+	case 'dispatch': {
+		const [, sub, name] = argv, query = flag('query')
+		if (!sub) print(await call('/api/dispatch'))
+		else if (sub === 'targets' && name) print(await call(`/api/dispatch/${encodeURIComponent(name)}/targets${typeof query === 'string' ? `?query=${encodeURIComponent(query)}` : ''}`))
+		else die('usage: dispatch [targets CONNECTOR [--query Q]]')
+		break
+	}
 	case 'plugins': {
 		// What the server found, and, from this shell's own PATH, the extension commands `toucan NAME` would run.
 		const { scanCommands } = await import('../server/plugins.mjs')
@@ -889,7 +903,9 @@ return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [
 		const startFlag = argv.indexOf('--no-start')
 		if (startFlag !== -1) argv.splice(startFlag, 1)
 		const all = !!flag('all'), on = flag('on'), region = flag('region'), reply = flag('reply'), as = flag('as'), ask = flag('ask'), forAgent = flag('for')
-		const author = typeof as === 'string' ? { kind: 'person', name: as } : { kind: 'agent' }
+		// An agent speaks under its own name (--agent, TOUCAN_AGENT), so people and other agents can tell who said what.
+		const author = typeof as === 'string' ? { kind: 'person', name: as } : { kind: 'agent', ...(typeof agent === 'string' && { name: agent }) }
+		const to = flag('to')
 		const [, sub, ...args] = argv
 		if (needsInput && (sub !== 'reply' || as || ask)) die('--needs-input marks an agent reply that requires a person to respond')
 		const post = (path, body) => call(cpath(`/threads${path}`), { method: 'POST', body: JSON.stringify({ author, ...body }) })
@@ -897,13 +913,16 @@ return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [
 		else if (sub === 'show' && args[0]) print(await call(cpath(`/threads/${args[0]}`)))
 		else if (sub === 'new' && args.length && (on || region)) {
 			const [x, y, w, h] = String(region).split(',').map(Number)
-			print(await post('', { text: args.join(' '), anchor: on ? { shapes: String(on).split(',') } : { region: { x, y, w, h } }, ask: ask ? 'agent' : undefined, ...(typeof forAgent === 'string' && { agent: forAgent }) }))
+			print(await post('', { text: args.join(' '), anchor: on ? { shapes: String(on).split(',') } : { region: { x, y, w, h } }, ask: ask ? 'agent' : undefined, ...(typeof forAgent === 'string' && { agent: forAgent }), ...(typeof to === 'string' && { dispatch: splitTarget(to) }) }))
 		} else if (sub === 'reply' && args[1]) print(await post(`/${args[0]}/messages`, { text: args.slice(1).join(' '), ask: ask ? 'agent' : undefined, ...(needsInput && { needsInput }) }))
 		else if (sub === 'close' && args[0]) print(await post(`/${args[0]}/close`, { text: typeof reply === 'string' ? reply : undefined }))
 		else if (sub === 'reopen' && args[0]) print(await post(`/${args[0]}/reopen`))
+		else if (sub === 'stop' && args[0]) print(await post(`/${args[0]}/stop`))
+		else if (sub === 'ask' && args[0]) print(await post(`/${args[0]}/route`, { ask: flag('chat') ? 'chat' : 'agent' }))
+		else if (sub === 'dispatch' && args[0] && args[1] && args[2]) print(await post(`/${args[0]}/dispatch`, { connector: args[1], target: args[2], ask: ask ? 'agent' : undefined }))
 		else if (sub === 'agent' && args[0] && args[1]) print(await post(`/${args[0]}/agent`, { agent: args[1] === 'none' ? '' : args[1] }))
 		else if (sub === 'adopt-notes') print(await post('/adopt-notes', { start: startFlag === -1 }))
-		else die('usage: threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] [--for SOURCE/ID] | reply N TEXT [--ask | --needs-input] | agent N SOURCE/ID|none | close N [--reply T] | reopen N | adopt-notes [--no-start]')
+		else die('usage: threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] [--for SOURCE/ID | --to CONNECTOR:TARGET] | reply N TEXT [--ask | --needs-input] | ask N [--chat] | stop N | agent N SOURCE/ID|none | dispatch N CONNECTOR TARGET [--ask] | close N [--reply T] | reopen N | adopt-notes [--no-start]')
 		break
 	}
 	case 'routine': {

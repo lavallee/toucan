@@ -39,6 +39,7 @@ import { createProfiles, makeLocalProfile, profileInstructions, ProfileError } f
 import { createSources } from './sources.mjs'
 import { createDiagrams, DiagramError } from './diagrams.mjs'
 import { createPlugins } from './plugins.mjs'
+import { createDispatch, DispatchError } from './dispatch.mjs'
 import { createPlans, sidecarPath as planPath } from './plan.mjs'
 import { createReflexes, reflexesPath, ReflexError } from './reflexes.mjs'
 import { PlanError, catalogText, itemsText, KINDS as PLAN_KINDS } from '../lib/plan.mjs'
@@ -653,6 +654,16 @@ const server = createServer(async (req, res) => {
 		}
 		if (route === 'plan' && canvas === 'catalog') return json(res, 200, { kinds: Object.fromEntries(Object.entries(PLAN_KINDS).map(([k, v]) => [k, { title: v.title, about: v.about }])), text: catalogText() })
 		if (route === 'profiles' && !canvas && req.method === 'GET') return json(res, 200, await profiles.list())
+		// Dispatch connectors (server/dispatch.mjs): which there are, and where each can send work.
+		if (route === 'dispatch' && req.method === 'GET') {
+			try {
+				if (!canvas) return json(res, 200, { connectors: await dispatch.connectors() })
+				if (url.pathname.split('/')[4] === 'targets') return json(res, 200, { targets: await dispatch.targets(canvas, url.searchParams.get('query')) })
+				return json(res, 404, { error: 'not found' })
+			} catch (e) {
+				return json(res, e.code === 'not_found' ? 404 : e.code === 'invalid' ? 400 : 502, { error: String(e.message ?? e) })
+			}
+		}
 		if (route === 'profiles' && !canvas && req.method === 'POST') {
 			try {
 				const p = makeLocalProfile({ data: CANVASES, ...JSON.parse(await body(req)) })
@@ -894,6 +905,8 @@ const server = createServer(async (req, res) => {
 			const n = /^\d+$/.test(subName ?? '') ? Number(subName) : null
 			const action = url.pathname.split('/')[6]
 			const input = req.method === 'POST' ? JSON.parse((await body(req)) || '{}') : {}
+			// An agent speaks under its name; the chat panel's, which runs the CLI as "Codex", under the canvas's agent's.
+			if (input.author?.kind === 'agent') input.author = { kind: 'agent', name: speaker(canvas, input.author.name || 'agent').replace(/^agent$/, 'Agent') }
 			try {
 				if (subName === undefined && req.method === 'GET') {
 					const all = threadsView(canvas).filter((t) => url.searchParams.has('all') || t.status === 'open')
@@ -901,13 +914,13 @@ const server = createServer(async (req, res) => {
 					return json(res, 200, { threads: all.map((t) => ({ ...t, attached: threads.describeAnchor(t, graphForThread(canvas, t)) })), notes })
 				}
 				if (subName === 'adopt-notes' && req.method === 'POST') {
-					const agents = await knownAgents()
-					const adopted = pagesOf(canvas).flatMap((page) => threads.adoptNotes(CANVASES, canvas, graphOf(canvas, page ? { page } : undefined), page, (text) => threads.mentionedAgent(text, agents)))
+					const agents = await knownAgents(), connectors = connectorNames()
+					const adopted = pagesOf(canvas).flatMap((page) => threads.adoptNotes(CANVASES, canvas, graphOf(canvas, page ? { page } : undefined), page, (text) => whoIn(text, agents, connectors)))
 					// A note that names an agent is a request to it: that agent starts on it, each in its own thread.
-					const started = adopted.filter((t) => t.agent && t.status === 'open' && input.start !== false)
+					const started = adopted.filter((t) => (t.agent || t.dispatch) && t.status === 'open' && input.start !== false)
 					for (const t of started) routeThread(canvas, t, 'agent', input.mode)
 					announceThreads(canvas)
-					return json(res, 200, { adopted: adopted.length, started: started.map((t) => ({ id: t.id, agent: t.agent.name })) })
+					return json(res, 200, { adopted: adopted.length, started: started.map((t) => ({ id: t.id, agent: t.agent?.name ?? threads.dispatchName(t.dispatch) })) })
 				}
 				if (subName === 'close' && !action && req.method === 'POST') {
 					const closed = threads.closeMany(CANVASES, canvas, { by: input.author, mode: input.mode, targets: input.targets }, (t) => threadWithWork(canvas, t))
@@ -915,15 +928,17 @@ const server = createServer(async (req, res) => {
 					return json(res, 200, { closed })
 				}
 				if (subName === undefined && req.method === 'POST') {
-					// Its agent: one asked for by ref (`threads new --agent agog/kiefer`), or the first "@name" in what was said.
-					let agent
+					// Its agent: one asked for (`threads new --for agog/kiefer`, `--to bb:project:x`), or the first "@…" in what was said.
+					let who
 					try {
-						agent = input.agent ? profileCard(await profiles.get(String(input.agent), { fresh: true })) : await mentioned(input.text)
+						who = input.dispatch ? { dispatch: await named(input.dispatch) } : input.agent ? profileCard(await profiles.get(String(input.agent), { fresh: true })) : await mentioned(input.text)
+						if (who?.dispatch && !who.dispatch.name) who = { dispatch: await named(who.dispatch) }
 					} catch (e) {
 						return json(res, 400, { error: String(e.message ?? e) })
 					}
-					const thread = threads.create(CANVASES, canvas, { anchor: input.anchor, author: input.author, text: input.text, agent })
+					const thread = threads.create(CANVASES, canvas, { anchor: input.anchor, author: input.author, text: input.text, ...(who?.dispatch ? { dispatch: who.dispatch } : { agent: who }) })
 					commented(canvas, thread, 'started')
+					if (asksAgent(input)) threads.relay(CANVASES, canvas, thread.id)
 					routeThread(canvas, thread, input.ask, input.mode)
 					announceThreads(canvas)
 					return json(res, 201, thread)
@@ -933,9 +948,10 @@ const server = createServer(async (req, res) => {
 				if (req.method !== 'POST') return json(res, 405, { error: 'method' })
 				let thread
 				if (action === 'messages') {
-					// A person naming another agent ("@edie, can you take this?") hands the thread to it.
-					const named = input.author?.kind !== 'agent' ? await mentioned(input.text) : null
-					if (named) await handOver(canvas, n, named)
+					// Naming another agent ("@edie, can you take this?", "@bb:project:edie") hands the thread to it. Agents may too.
+					if (asksAgent(input)) threads.relay(CANVASES, canvas, n)
+					const who = await mentioned(input.text)
+					if (who) await handOver(canvas, n, who)
 					thread = threads.reply(CANVASES, canvas, n, { author: input.author, text: input.text, needsInput: input.needsInput })
 					commented(canvas, thread, 'replied in')
 					routeThread(canvas, thread, input.ask, input.mode)
@@ -952,14 +968,29 @@ const server = createServer(async (req, res) => {
 						}
 					}
 					thread = await handOver(canvas, n, agent)
-				}
-				else if (action === 'route') {
+				} else if (action === 'dispatch') {
+					// { connector, target } sends the thread's work to an agent elsewhere; with ask "agent" it starts at once.
+					try {
+						thread = await handOver(canvas, n, { dispatch: await named(input) })
+					} catch (e) {
+						if (e instanceof threads.Invalid) throw e
+						return json(res, 400, { error: String(e.message ?? e) })
+					}
+					if (input.ask === 'agent') routeThread(canvas, thread, 'agent', input.mode, true)
+				} else if (action === 'route') {
+					if (asksAgent(input)) threads.relay(CANVASES, canvas, n)
 					thread = threads.get(CANVASES, canvas, n)
 					routeThread(canvas, thread, input.ask, input.mode, true)
 				} else if (action === 'stop') {
 					thread = threads.get(CANVASES, canvas, n)
-					workOf(canvas, n).stop = true // if its turn hasn't started yet, it stops as soon as it does
-					await chat.stopThread(canvas, n)
+					const work = workOf(canvas, n)
+					if (work.remote) {
+						await dispatch.stop(work.remote.connector, work.remote.handle).catch(() => {})
+						if (work.working) (work.working = false), threads.agentAnswered(CANVASES, canvas, n, 'Stopped.', work.remote.name, 'stopped')
+					} else {
+						work.stop = true // if its turn hasn't started yet, it stops as soon as it does
+						await chat.stopThread(canvas, n)
+					}
 				} else if (action === 'approve') {
 					thread = threads.get(CANVASES, canvas, n)
 					chat.answer(input.key, input.decision)
@@ -1236,6 +1267,7 @@ const profiles = createProfiles({ data: CANVASES, exclude: [ROOT] })
 // (Set in the environment too: agent profiles look their plugins up through the same variable.)
 if (typeof args['plugin-path'] === 'string') process.env.TOUCAN_PLUGIN_PATH = args['plugin-path']
 const plugins = createPlugins({ data: CANVASES, exclude: [ROOT], pluginPath: typeof args['plugin-path'] === 'string' ? args['plugin-path'] : process.env.TOUCAN_PLUGIN_PATH ?? '' })
+const dispatch = createDispatch({ plugins })
 const planSources = createSources({ plugins, roots: (canvas) => refs.rootsOf(canvas, { filesDir }) })
 const diagrams = createDiagrams({ data: CANVASES, filesDir, plugins, engineOf })
 const kits = createKits({ data: CANVASES, filesDir, broadcast: (canvas, msg) => broadcast(canvas, msg), canvasNames: () => canvasNames() })
@@ -1293,12 +1325,36 @@ async function knownAgents() {
 	if (Date.now() - listed.t > 60000) listed = { t: Date.now(), profiles: (await profiles.list().catch(() => ({ profiles: [] }))).profiles }
 	return listed.profiles
 }
-const mentioned = async (text) => (/@[a-z0-9]/i.test(String(text ?? '')) ? threads.mentionedAgent(text, await knownAgents()) : null)
-/** Gives a thread to another agent: what the old one is doing stops, and the new one hears the whole thread next. */
-async function handOver(canvas, id, agent) {
-	const before = threads.get(CANVASES, canvas, id).agent?.ref ?? null
-	const thread = threads.assign(CANVASES, canvas, id, agent)
-	if ((thread.agent?.ref ?? null) !== before) await chat.releaseThread(canvas, id)
+const connectorNames = () => plugins.of('dispatch').map((p) => p.id)
+/** Who "@…" in a message asks for: a dispatch ("@bb:project:toucan", for a connector on PATH) or a profile ("@kiefer"). */
+const whoIn = (text, agents, connectors) => {
+	const d = threads.mentionedDispatch(text, connectors)
+	return d ? { dispatch: d } : threads.mentionedAgent(text, agents)
+}
+const mentioned = async (text) => (/@[a-z0-9]/i.test(String(text ?? '')) ? whoIn(text, await knownAgents(), connectorNames()) : null)
+/** A dispatch with the name people will see its agent under: the connector's title for the target, when it lists it. */
+async function named({ connector, target, name }) {
+	if (name) return { connector, target, name: String(name).slice(0, 60) }
+	const listed = await dispatch.targets(connector).catch((e) => {
+		if (e.code === 'not_found') throw e
+		return []
+	})
+	const t = listed.find((x) => x.ref === target)
+	return { connector, target, ...(t && { name: t.title.slice(0, 60) }) }
+}
+/** An agent asking for an agent to act: counted, so agents can't keep each other going without a person. */
+const asksAgent = (input) => input.author?.kind === 'agent' && (input.ask === 'agent' || input.ask === 'chat')
+/** Gives a thread to another agent, here or elsewhere: what the old one is doing here stops, and the new one hears the whole thread next. */
+async function handOver(canvas, id, who) {
+	const whose = (t) => (t.dispatch ? `dispatch:${t.dispatch.connector}:${t.dispatch.target}` : `agent:${t.agent?.ref ?? ''}`)
+	const before = whose(threads.get(CANVASES, canvas, id))
+	const thread = who?.dispatch ? threads.dispatchTo(CANVASES, canvas, id, await (who.dispatch.name ? who.dispatch : named(who.dispatch))) : threads.assign(CANVASES, canvas, id, who)
+	if (whose(thread) !== before) {
+		await chat.releaseThread(canvas, id)
+		// A conversation elsewhere carries on there; this thread just stops listening to it.
+		const work = workOf(canvas, id)
+		if (work.remote) (delete work.remote, (work.working = false))
+	}
 	return thread
 }
 const profileCard = (p) => ({ ref: p.ref, name: p.name, description: p.description, ...(p.color && { color: p.color }) })
@@ -1402,7 +1458,7 @@ function pagesOf(canvas) {
 const openThreadLines = (canvas) =>
 	threads.list(CANVASES, canvas).filter((t) => t.status === 'open').map((t) => {
 		const last = t.messages.at(-1)
-		return `#${t.id}${t.agent ? ` (${t.agent.name}'s)` : ''} ${threads.anchorLine(t, graphForThread(canvas, t))}: ${last.author.name} said "${last.text.replace(/\s+/g, ' ').slice(0, 120)}"`
+		return `#${t.id}${t.agent ? ` (${t.agent.name}'s)` : t.dispatch ? ` (dispatched to ${threads.dispatchName(t.dispatch)})` : ''} ${threads.anchorLine(t, graphForThread(canvas, t))}: ${last.author.name} said "${last.text.replace(/\s+/g, ' ').slice(0, 120)}"`
 	})
 
 /** A person said something in a thread: news for the agents at work elsewhere on the canvas. */
@@ -1420,11 +1476,78 @@ function routeThread(canvas, thread, ask, mode, handover = false) {
 		// A new message is the request; handing over a thread with nothing new means the whole conversation is.
 		const text = handover ? `${about} Take this thread from here. The conversation so far:\n${threads.transcript(thread)}` : `${about} ${said.author.name} says: ${said.text}`
 		chat.enqueue(canvas, text, mode).catch((e) => console.error(`chat: ${e.message}`))
+	} else if (ask === 'agent' && thread.dispatch) {
+		sendDispatch(canvas, thread).catch((e) => console.error(`dispatch ${canvas}#${thread.id}: ${e.message}`))
 	} else if (ask === 'agent') {
 		workOf(canvas, thread.id).working = true
 		const prompt = threads.promptFor(thread, graphForThread(canvas, thread))
 		threads.markSeen(CANVASES, canvas, thread.id)
 		chat.askThread(canvas, thread.id, prompt, mode).catch((e) => onThreadEvent(canvas, thread.id, { type: 'send-failed', message: e.message ?? String(e) }))
+	}
+}
+
+// ---- dispatch: a thread's work done by an agent elsewhere (server/dispatch.mjs) ---------------------------------------------
+// The agent there answers in the thread with the CLI. What it's doing is asked of its connector every few seconds while it
+// works; when it stops without having answered here, what the connector says it said last is posted for it.
+const POLL_MS = Number(process.env.TOUCAN_DISPATCH_POLL_MS) || 5000
+async function sendDispatch(canvas, thread) {
+	// A dispatch from "@bb:…" in a note doesn't know the target's title yet: ask, once, so its agent has a name.
+	if (!thread.dispatch.name) {
+		const n = await named(thread.dispatch).catch(() => null)
+		if (n?.name) thread = threads.dispatched(CANVASES, canvas, thread.id, { name: n.name })
+	}
+	const work = workOf(canvas, thread.id), d = thread.dispatch, name = threads.dispatchName(d)
+	work.working = true
+	announceThreads(canvas)
+	const input = { text: threads.dispatchPrompt(thread, graphForThread(canvas, thread), { canvas, url: publicUrl(canvas) }), title: `${readIndex()[canvas]?.title ?? canvas} #${thread.id}: ${thread.messages[0].text.replace(/\s+/g, ' ').slice(0, 60)}`, canvas, thread: thread.id }
+	try {
+		const r = d.handle ? await dispatch.tell(d.connector, d.handle, input) : await dispatch.start(d.connector, d.target, input)
+		threads.markSeen(CANVASES, canvas, thread.id)
+		const now = threads.dispatched(CANVASES, canvas, thread.id, { handle: r.handle ?? d.handle, title: r.title, url: r.url })
+		work.remote = { connector: d.connector, handle: now.dispatch.handle, name, since: now.messages.length, at: Date.now(), errors: 0 }
+		watchDispatches()
+	} catch (e) {
+		work.working = false
+		if (!(e instanceof threads.NotFound)) threads.agentAnswered(CANVASES, canvas, thread.id, `Couldn't reach ${d.connector}: ${e.message ?? e}`, name, 'failed')
+	}
+	announceThreads(canvas)
+}
+let watching = null
+function watchDispatches() {
+	if (watching) return
+	watching = setInterval(() => {
+		const live = [...threadWork].filter(([, w]) => w.remote && w.working)
+		if (!live.length) return clearInterval(watching), (watching = null)
+		for (const [key, w] of live) if (!w.polling) pollDispatch(key, w)
+	}, POLL_MS)
+}
+async function pollDispatch(key, w) {
+	const i = key.lastIndexOf('#'), canvas = key.slice(0, i), id = Number(key.slice(i + 1)), remote = w.remote
+	w.polling = true
+	try {
+		const s = await dispatch.status(remote.connector, remote.handle)
+		remote.errors = 0
+		// A message just sent may not have started a turn there yet: idle right after it isn't an answer.
+		if (s.state === 'working' || (s.state === 'idle' && Date.now() - remote.at < 3 * POLL_MS)) return
+		if (w.remote !== remote || !w.working) return
+		w.working = false
+		const t = threads.get(CANVASES, canvas, id)
+		const answered = t.messages.slice(remote.since).some((m) => m.author.kind === 'agent' && m.author.name === remote.name)
+		const outcome = s.state === 'needs-input' ? 'needs-input' : s.state === 'failed' || s.state === 'gone' ? 'failed' : 'finished'
+		if (s.state === 'gone') threads.agentAnswered(CANVASES, canvas, id, `The conversation in ${remote.connector} is gone.`, remote.name, 'failed')
+		else if (!answered) threads.agentAnswered(CANVASES, canvas, id, s.last || (outcome === 'failed' ? `Couldn't finish in ${remote.connector}.` : `Finished in ${remote.connector} without answering here.`), remote.name, outcome)
+		else if (outcome !== 'finished') threads.agentAnswered(CANVASES, canvas, id, outcome === 'failed' ? `It stopped with an error in ${remote.connector}.` : `It's waiting for an answer in ${remote.connector}.`, remote.name, outcome)
+		threads.markSeen(CANVASES, canvas, id)
+		announceThreads(canvas)
+	} catch (e) {
+		if (e instanceof threads.NotFound) return (w.working = false)
+		if (++remote.errors >= 5 && w.remote === remote) {
+			w.working = false
+			threads.agentAnswered(CANVASES, canvas, id, `Lost touch with ${remote.connector}: ${e.message ?? e}`, remote.name, 'failed')
+			announceThreads(canvas)
+		}
+	} finally {
+		w.polling = false
 	}
 }
 

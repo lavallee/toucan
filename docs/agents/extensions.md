@@ -8,7 +8,8 @@ folders people may read beside the canvas. Bind a canvas to one with `toucan met
 or the picker in the chat panel's header, and the canvas's chat and comment threads become that agent: its briefing and starting
 context are loaded, people see its name on the canvas, and its shared folders appear in References as `agent/…`. Switching starts a new
 conversation; each agent's earlier one is kept. `--profile none` goes back to toucan's own agent. A comment thread can also have an agent
-of its own (`@name` in it), so several agents work on one canvas at once: see collaboration, "Several agents on one canvas".
+of its own (`@name` in it), so several agents work on one canvas at once: see collaboration, "Several agents on one canvas". A thread can also go to an agent outside toucan through a dispatch connector
+(`toucan-dispatch-NAME`): see collaboration, "Agents elsewhere", and the protocol in the website's extending guide.
 
 The quickest profile is one made from the agent's folder: `toucan profiles add ID --workdir DIR` writes `<data>/_profiles/ID.json`
 (`local/ID`), starting from the folder's `AGENTS.md` or `CLAUDE.md`, and checks it first. Profiles come from sources:
