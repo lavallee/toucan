@@ -254,7 +254,7 @@ toucan [--canvas NAME] <command>
   notes resolve KEY --reply T mark a note handled: green, plus a one-line reply
   log [--since T]             edits agents made with no tab open (T: ISO time, or an age: 30m, 2h, 7d)
   versions [save LABEL | show N [--format F] | restore N]   the canvas's history
-  threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] [--for SOURCE/ID] | reply N TEXT [--ask] | agent N SOURCE/ID|none | close N [--reply T] | reopen N | adopt-notes [--no-start]
+  threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] [--for SOURCE/ID | --to CONNECTOR:TARGET] | reply N TEXT [--ask] | ask N [--chat] | stop N | agent N SOURCE/ID|none | dispatch N CONNECTOR TARGET [--ask] | close N [--reply T] | reopen N | adopt-notes [--no-start]
   templates [show ID]         blocks and starters (new NAME --template ID)
   add ID                      add a block or starter beside what's on the canvas
   draw FILE|- [--update]      lay out a diagram described as data onto the canvas

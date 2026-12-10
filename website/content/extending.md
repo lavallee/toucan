@@ -47,6 +47,7 @@ toucan knows nothing about either. It knows *kinds* of plugin, and each kind is 
 |---|---|---|---|
 | Agent profiles | `toucan-profiles-NAME` | named agents a canvas can work with | `list`, `get ID` |
 | Plan sources | `toucan-source-NAME` | plans a canvas shows views of, and writes to | `list`, `read -- REF`, `changes --after CURSOR -- REF`, `write -- REF` |
+| Dispatch connectors | `toucan-dispatch-NAME` | agents elsewhere a comment thread can hand its work to | `targets`, `start -- TARGET`, `tell -- HANDLE`, `status -- HANDLE`, `stop -- HANDLE` |
 
 Every kind works the same way, so one written for either looks like the other:
 
@@ -377,6 +378,28 @@ Besides `house`, the built-in `panels` style draws each panel as a kit panel (`"
 header band, step badge and tiles, as one editable tldraw shape. Use one with `--style`: `files/ours.json` for one in the canvas's files, `ours` for `<data>/_styles/ours.json`, or a
 `toucan-style-ours` plugin that answers `get` with the style, so a team can ship its look as a program. A style is checked
 before anything is drawn.
+
+### Dispatch connectors
+
+A comment thread's work can go to an agent that runs somewhere else: another agent manager, a job queue, a colleague's machine.
+A connector speaks for one. People pick one of its targets in the thread's header, or write `@NAME:TARGET` in a comment or sticky
+note (`@bb:project:toucan`); agents use `toucan threads dispatch N NAME TARGET` or `threads new … --to NAME:TARGET`.
+
+| Verb | Stdin | Answer |
+|---|---|---|
+| `targets [--query Q]` | | `{"targets": [{"ref", "title", "description"?, "kind"?: "new" \| "existing"}]}` |
+| `start -- TARGET` | `{"text", "title", "canvas", "thread"}` | `{"handle", "title"?, "url"?}`: the conversation the work became |
+| `tell -- HANDLE` | `{"text", "canvas", "thread"}` | `{"handle"?, "title"?, "url"?}`: a follow-up, which may steer work under way |
+| `status -- HANDLE` | | `{"state": "working" \| "idle" \| "needs-input" \| "failed" \| "gone", "last"?, "title"?, "url"?}` |
+| `stop -- HANDLE` | | `{}` |
+
+`TARGET` and `HANDLE` are the connector's own text, always the one argument after `--`. The `text` toucan sends carries the thread
+(on a follow-up, only what the agent hasn't heard), where it is, and how to answer: the agent there posts its reply with
+`toucan --canvas C --agent "NAME" threads reply N "…"`, adding `--needs-input` for a question. While it works, toucan asks for
+its `status` every few seconds. When it stops without having answered in the thread, toucan posts `last` for it, so a connector
+whose agents can't run toucan still converses. A connector needs no state of its own: the handle is kept with the thread.
+
+toucan ships no connector. The first is `toucan-dispatch-bb`, for the bb agent manager, in a repository of its own: its targets are bb projects (a new thread in one) and recent bb threads (carry on in one).
 
 ## Deployment notes for agents
 

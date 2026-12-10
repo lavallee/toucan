@@ -22,7 +22,11 @@ export type Thread = {
 	source?: { note?: string }
 	/** The thread's own agent, when it isn't the canvas's ("@kiefer" in it, or picked in its header). */
 	agent?: { ref: string; name: string; color?: string }
+	/** Where its work went instead: an agent elsewhere, through a dispatch connector (server/dispatch.mjs). */
+	dispatch?: { connector: string; target: string; name?: string; handle?: string; title?: string; url?: string }
 }
+/** Who works on a thread, by the name people see: its own agent, the agent it was dispatched to, or none of its own. */
+export const workerOf = (t: Thread) => t.agent?.name ?? (t.dispatch ? t.dispatch.name || `${t.dispatch.target} (${t.dispatch.connector})` : undefined)
 export type Ask = 'none' | 'agent' | 'chat'
 
 type State = { threads: Thread[]; active: number | null; placing: boolean; panel: boolean; showClosed: boolean; draft: Anchor | null }
@@ -88,5 +92,6 @@ export const stopThread = (id: number) => post(`/${id}/stop`)
 export const routeThread = (id: number, ask: Ask) => post(`/${id}/route`, { ask, mode: mode() })
 export const answerApproval = (id: number, key: string, decision: 'accept' | 'decline') => post(`/${id}/approve`, { key, decision })
 export const assignAgent = (id: number, ref: string) => post(`/${id}/agent`, { agent: ref })
+export const dispatchThread = (id: number, connector: string, target: string, name: string) => post(`/${id}/dispatch`, { connector, target, name })
 export const adoptNotes = () => post('/adopt-notes', { mode: mode() })
 export const notesToAdopt = () => api(base).then((r) => r.notes as number)

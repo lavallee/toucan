@@ -12,6 +12,8 @@ import {
 	adoptNotes,
 	answerApproval,
 	assignAgent,
+	dispatchThread,
+	workerOf,
 	closeThread,
 	closeThreads,
 	createThread,
@@ -50,8 +52,8 @@ const STATE_LABEL: Record<ReturnType<typeof stateOf>, string> = {
 }
 /** The state, under the thread's own agent's name when it has one: "Kiefer working". */
 const stateLabel = (t: Thread) => {
-	const label = STATE_LABEL[stateOf(t)]
-	return t.agent ? label.replace(/^Agent\b/, t.agent.name) : label
+	const label = STATE_LABEL[stateOf(t)], who = workerOf(t)
+	return who ? label.replace(/^Agent\b/, who) : label
 }
 const ASKS: { value: Ask; label: string; title: string }[] = [
 	{ value: 'agent', label: 'Agent', title: 'This thread’s own agent works on it and replies here' },
@@ -167,7 +169,7 @@ function ThreadBody({ thread }: { thread: Thread }) {
 				)}
 				{thread.working && !thread.approval && (
 					<li className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
-						<LoaderCircleIcon className="size-3.5 animate-spin" /> {thread.agent ? `${thread.agent.name} is working` : 'The agent is working'}
+						<LoaderCircleIcon className="size-3.5 animate-spin" /> {workerOf(thread) ? `${workerOf(thread)} is working` : 'The agent is working'}
 						<Button size="xs" variant="ghost" className="ml-auto" onClick={() => stopThread(thread.id)}>
 							<SquareIcon className="fill-current" /> Stop
 						</Button>
@@ -186,7 +188,7 @@ function ThreadBody({ thread }: { thread: Thread }) {
 						</Button>
 					</div>
 				) : (
-					<Composer placeholder={state === 'working' ? 'Add to what it’s doing…' : 'Reply… (@name hands it to another agent)'} submitLabel="Send" agentName={thread.agent?.name} onSend={(text, ask) => replyTo(thread.id, text, ask)} />
+					<Composer placeholder={state === 'working' ? 'Add to what it’s doing…' : 'Reply… (@name hands it to another agent)'} submitLabel="Send" agentName={workerOf(thread)} onSend={(text, ask) => replyTo(thread.id, text, ask)} />
 				)}
 			</footer>
 		</>
@@ -222,46 +224,65 @@ function ThreadHeader({ thread, label, onClose }: { thread: Thread; label: strin
 	)
 }
 
-type Listed = { ref: string; name: string; description: string }
+type Listed = { ref: string; name: string; description: string; connector?: string }
+type Connector = { name: string; title?: string; description?: string }
+type Target = { ref: string; title: string; description?: string }
 /** Who works on this thread: the canvas's agent, or one of its own. Changing it hands the thread over. */
 function ThreadAgentPicker({ thread }: { thread: Thread }) {
 	const [open, setOpen] = useState(false)
 	const [list, setList] = useState<Listed[] | null>(null)
 	const [q, setQ] = useState('')
 	const [error, setError] = useState('')
+	const [elsewhere, setElsewhere] = useState<Listed[]>([])
 	useEffect(() => {
-		if (open && !list) api('/api/profiles').then((r) => setList(r.profiles), (e) => setError(String(e.message ?? e)))
+		if (!open || list) return
+		api('/api/profiles').then((r) => setList(r.profiles), (e) => setError(String(e.message ?? e)))
+		// Agents elsewhere: each dispatch connector's targets, listed after the profiles.
+		api('/api/dispatch')
+			.then(async (r: { connectors: Connector[] }) => {
+				const each = await Promise.all(
+					r.connectors.map((c) =>
+						api(`/api/dispatch/${encodeURIComponent(c.name)}/targets`).then(
+							(t: { targets: Target[] }) => t.targets.map((x) => ({ ref: `${c.name}:${x.ref}`, name: x.title, description: `${c.title ?? c.name}${x.description ? ` · ${x.description}` : ''}`, connector: c.name })),
+							() => [] as Listed[],
+						),
+					),
+				)
+				setElsewhere(each.flat())
+			})
+			.catch(() => {})
 	}, [open, list])
-	const choose = async (ref: string) => {
+	const choose = async (p: Listed) => {
 		setError('')
 		try {
-			await assignAgent(thread.id, ref)
+			if (p.connector) await dispatchThread(thread.id, p.connector, p.ref.slice(p.connector.length + 1), p.name)
+			else await assignAgent(thread.id, p.ref)
 			setOpen(false)
 		} catch (e) {
 			setError(String((e as Error).message ?? e))
 		}
 	}
-	const current = thread.agent?.ref ?? ''
+	const current = thread.dispatch ? `${thread.dispatch.connector}:${thread.dispatch.target}` : (thread.agent?.ref ?? '')
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger asChild>
-				<Button variant="ghost" size="xs" className="max-w-24 gap-0.5 px-1.5" title="Who works on this thread" aria-label={`Agent: ${thread.agent?.name ?? 'the canvas’s'}`}>
+				<Button variant="ghost" size="xs" className="max-w-24 gap-0.5 px-1.5" title="Who works on this thread" aria-label={`Agent: ${workerOf(thread) ?? 'the canvas’s'}`}>
 					<BotIcon />
-					<span className="truncate">{thread.agent?.name ?? 'Canvas'}</span>
+					<span className="truncate">{workerOf(thread) ?? 'Canvas'}</span>
 					<ChevronDownIcon className="size-3 text-muted-foreground" />
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent align="end" className="w-64 p-1" onKeyDown={(e) => e.stopPropagation()}>
 				<p className="px-2 pt-1 pb-1.5 text-xs text-muted-foreground">Who works on this thread:</p>
-				{(list?.length ?? 0) > 6 && (
+				{(list?.length ?? 0) + elsewhere.length > 6 && (
 					<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an agent" aria-label="Find an agent" autoFocus className="mx-1 mb-1 h-7 w-[calc(100%-0.5rem)] rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" />
 				)}
 				<ul role="radiogroup" aria-label="Thread agent" className="max-h-72 overflow-y-auto">
-					{[{ ref: '', name: 'The canvas’s agent', description: 'Whoever the chat panel works with' }, ...(list ?? [])]
+					{[{ ref: '', name: 'The canvas’s agent', description: 'Whoever the chat panel works with' } as Listed, ...(list ?? []), ...elsewhere]
 						.filter((p) => !q || `${p.name} ${p.description}`.toLowerCase().includes(q.toLowerCase()))
 						.map((p) => (
 							<li key={p.ref || 'canvas'}>
-								<button type="button" role="radio" aria-checked={current === p.ref} onClick={() => choose(p.ref)} className={cn('flex w-full items-start gap-1.5 rounded-md px-2 py-1 text-left text-xs outline-none hover:bg-muted focus-visible:bg-muted', current === p.ref && 'bg-muted')}>
+								<button type="button" role="radio" aria-checked={current === p.ref} onClick={() => choose(p)} className={cn('flex w-full items-start gap-1.5 rounded-md px-2 py-1 text-left text-xs outline-none hover:bg-muted focus-visible:bg-muted', current === p.ref && 'bg-muted')}>
 									<CheckIcon className={cn('mt-0.5 size-3 shrink-0', current !== p.ref && 'invisible')} />
 									<span className="min-w-0">
 										<span className="block font-medium">{p.name}</span>
@@ -272,7 +293,12 @@ function ThreadAgentPicker({ thread }: { thread: Thread }) {
 						))}
 				</ul>
 				{error && <p className="px-2 py-1 text-xs text-destructive">{error}</p>}
-				<p className="border-t px-2 pt-1.5 pb-1 text-xs text-muted-foreground">The new agent hears the whole thread with your next message. You can also write @name.</p>
+				{thread.dispatch?.url && (
+					<a href={thread.dispatch.url} target="_blank" rel="noreferrer" className="block border-t px-2 py-1.5 text-xs text-violet-600 underline dark:text-violet-400">
+						Open {thread.dispatch.title ?? 'the conversation'} in {thread.dispatch.connector}
+					</a>
+				)}
+				<p className="border-t px-2 pt-1.5 pb-1 text-xs text-muted-foreground">The new agent hears the whole thread with your next message. You can also write @name, or @connector:target for an agent elsewhere.</p>
 			</PopoverContent>
 		</Popover>
 	)
