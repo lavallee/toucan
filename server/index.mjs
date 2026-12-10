@@ -901,9 +901,13 @@ const server = createServer(async (req, res) => {
 					return json(res, 200, { threads: all.map((t) => ({ ...t, attached: threads.describeAnchor(t, graphForThread(canvas, t)) })), notes })
 				}
 				if (subName === 'adopt-notes' && req.method === 'POST') {
-					const adopted = pagesOf(canvas).flatMap((page) => threads.adoptNotes(CANVASES, canvas, graphOf(canvas, page ? { page } : undefined), page))
+					const agents = await knownAgents()
+					const adopted = pagesOf(canvas).flatMap((page) => threads.adoptNotes(CANVASES, canvas, graphOf(canvas, page ? { page } : undefined), page, (text) => threads.mentionedAgent(text, agents)))
+					// A note that names an agent is a request to it: that agent starts on it, each in its own thread.
+					const started = adopted.filter((t) => t.agent && t.status === 'open' && input.start !== false)
+					for (const t of started) routeThread(canvas, t, 'agent', input.mode)
 					announceThreads(canvas)
-					return json(res, 200, { adopted: adopted.length })
+					return json(res, 200, { adopted: adopted.length, started: started.map((t) => ({ id: t.id, agent: t.agent.name })) })
 				}
 				if (subName === 'close' && !action && req.method === 'POST') {
 					const closed = threads.closeMany(CANVASES, canvas, { by: input.author, mode: input.mode, targets: input.targets }, (t) => threadWithWork(canvas, t))
@@ -911,7 +915,14 @@ const server = createServer(async (req, res) => {
 					return json(res, 200, { closed })
 				}
 				if (subName === undefined && req.method === 'POST') {
-					const thread = threads.create(CANVASES, canvas, { anchor: input.anchor, author: input.author, text: input.text })
+					// Its agent: one asked for by ref (`threads new --agent agog/kiefer`), or the first "@name" in what was said.
+					let agent
+					try {
+						agent = input.agent ? profileCard(await profiles.get(String(input.agent), { fresh: true })) : await mentioned(input.text)
+					} catch (e) {
+						return json(res, 400, { error: String(e.message ?? e) })
+					}
+					const thread = threads.create(CANVASES, canvas, { anchor: input.anchor, author: input.author, text: input.text, agent })
 					commented(canvas, thread, 'started')
 					routeThread(canvas, thread, input.ask, input.mode)
 					announceThreads(canvas)
@@ -922,11 +933,26 @@ const server = createServer(async (req, res) => {
 				if (req.method !== 'POST') return json(res, 405, { error: 'method' })
 				let thread
 				if (action === 'messages') {
+					// A person naming another agent ("@edie, can you take this?") hands the thread to it.
+					const named = input.author?.kind !== 'agent' ? await mentioned(input.text) : null
+					if (named) await handOver(canvas, n, named)
 					thread = threads.reply(CANVASES, canvas, n, { author: input.author, text: input.text, needsInput: input.needsInput })
 					commented(canvas, thread, 'replied in')
 					routeThread(canvas, thread, input.ask, input.mode)
 				} else if (action === 'close') thread = threads.close(CANVASES, canvas, n, { by: input.author, reply: input.text })
 				else if (action === 'reopen') thread = threads.reopen(CANVASES, canvas, n)
+				else if (action === 'agent') {
+					// { agent: "source/id" } gives the thread to that agent; "" or null gives it back to the canvas's.
+					let agent = null
+					if (input.agent) {
+						try {
+							agent = profileCard(await profiles.get(String(input.agent), { fresh: true }))
+						} catch (e) {
+							return json(res, 400, { error: String(e.message ?? e) })
+						}
+					}
+					thread = await handOver(canvas, n, agent)
+				}
 				else if (action === 'route') {
 					thread = threads.get(CANVASES, canvas, n)
 					routeThread(canvas, thread, input.ask, input.mode, true)
@@ -1238,7 +1264,15 @@ const plans = createPlans({
 	broadcast,
 })
 const bound = new Map() // canvas -> its loaded profile, kept so names and folders are at hand without a lookup
-async function profileOf(canvas) {
+async function profileOf(canvas, thread) {
+	// A comment thread may have an agent of its own ("@kiefer" in it, or picked in its header).
+	if (thread) {
+		let own = null
+		try {
+			own = threads.get(CANVASES, canvas, thread).agent?.ref
+		} catch {}
+		if (own) return { ...(await profiles.get(own)), own: true }
+	}
 	const ref = readIndex()[canvas]?.profile
 	if (!ref) return bound.delete(canvas), null
 	const p = await profiles.get(ref)
@@ -1248,10 +1282,24 @@ async function profileOf(canvas) {
 // A turn ends under the name it started with, even if the canvas has changed agents since: otherwise its pill never goes out.
 const turnNames = new Map()
 function turnAgent(canvas, key, active) {
-	if (active) return turnNames.set(key, speaker(canvas, 'Codex')).get(key)
+	if (active) return turnNames.set(key, chat.bound.get(key)?.profile?.name ?? speaker(canvas, 'Codex')).get(key)
 	const name = turnNames.get(key) ?? speaker(canvas, 'Codex')
 	turnNames.delete(key)
 	return name
+}
+// For "@name" in a comment or a note: the profiles on offer, listed at most once a minute (a source may be a slow program).
+let listed = { t: 0, profiles: [] }
+async function knownAgents() {
+	if (Date.now() - listed.t > 60000) listed = { t: Date.now(), profiles: (await profiles.list().catch(() => ({ profiles: [] }))).profiles }
+	return listed.profiles
+}
+const mentioned = async (text) => (/@[a-z0-9]/i.test(String(text ?? '')) ? threads.mentionedAgent(text, await knownAgents()) : null)
+/** Gives a thread to another agent: what the old one is doing stops, and the new one hears the whole thread next. */
+async function handOver(canvas, id, agent) {
+	const before = threads.get(CANVASES, canvas, id).agent?.ref ?? null
+	const thread = threads.assign(CANVASES, canvas, id, agent)
+	if ((thread.agent?.ref ?? null) !== before) await chat.releaseThread(canvas, id)
+	return thread
 }
 const profileCard = (p) => ({ ref: p.ref, name: p.name, description: p.description, ...(p.color && { color: p.color }) })
 // The chat panel's agent runs the CLI as "Codex"; on a canvas bound to a profile, people see that agent's name instead.
@@ -1309,7 +1357,8 @@ const announceThreads = (canvas) => broadcast(canvas, { type: 'threads', threads
 
 function onThreadEvent(canvas, id, e) {
 	const work = workOf(canvas, id)
-	const say = (text, outcome) => threads.agentAnswered(CANVASES, canvas, id, text, bound.get(canvas)?.name, outcome)
+	// Under the name of the agent that did the work: the thread's own, or the canvas's.
+	const say = (text, outcome) => threads.agentAnswered(CANVASES, canvas, id, text, chat.bound.get(`${canvas}#${id}`)?.profile?.name ?? bound.get(canvas)?.name, outcome)
 	try {
 		if (e.type === 'item' && e.phase === 'completed' && e.item?.type === 'agentMessage' && e.item.text) work.last = e.item.text
 		else if (e.type === 'approval') (work.approvals ??= []).push({ key: e.key, command: Array.isArray(e.command) ? e.command.join(' ') : e.command, reason: e.reason, kind: e.kind })
@@ -1353,7 +1402,7 @@ function pagesOf(canvas) {
 const openThreadLines = (canvas) =>
 	threads.list(CANVASES, canvas).filter((t) => t.status === 'open').map((t) => {
 		const last = t.messages.at(-1)
-		return `#${t.id} ${threads.anchorLine(t, graphForThread(canvas, t))}: ${last.author.name} said "${last.text.replace(/\s+/g, ' ').slice(0, 120)}"`
+		return `#${t.id}${t.agent ? ` (${t.agent.name}'s)` : ''} ${threads.anchorLine(t, graphForThread(canvas, t))}: ${last.author.name} said "${last.text.replace(/\s+/g, ' ').slice(0, 120)}"`
 	})
 
 /** A person said something in a thread: news for the agents at work elsewhere on the canvas. */

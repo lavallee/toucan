@@ -57,7 +57,7 @@
 //     review                      screenshot revisions and pinned feedback (JSON)
 //     review post KEY IMAGE --producer ID --title T [--previous REV] [--caption T] [--mutation ID]
 //     review inbox PRODUCER | image REV OUT | reply NOTE TEXT --producer ID [--replacement REV] [--mutation ID]
-//     threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] | reply N TEXT [--ask] | close N [--reply T] | reopen N | adopt-notes
+//     threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] [--for SOURCE/ID] | reply N TEXT [--ask] | agent N SOURCE/ID|none | close N [--reply T] | reopen N | adopt-notes [--no-start]
 //                                 comment threads on shapes and regions (--as NAME: speak as a person; default: as the agent)
 //     files                       where this canvas keeps what agents write for it, and what's there
 //     routine list [--kind K] | show NAME | run NAME [--args JSON] | save NAME FILE [--title T] [--description D] [--engines E] [--kind K] [--when TEXT] [--takes TEXT] | rm NAME
@@ -886,7 +886,9 @@ return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [
 		const inputFlag = argv.indexOf('--needs-input')
 		const needsInput = inputFlag !== -1
 		if (needsInput) argv.splice(inputFlag, 1)
-		const all = !!flag('all'), on = flag('on'), region = flag('region'), reply = flag('reply'), as = flag('as'), ask = flag('ask')
+		const startFlag = argv.indexOf('--no-start')
+		if (startFlag !== -1) argv.splice(startFlag, 1)
+		const all = !!flag('all'), on = flag('on'), region = flag('region'), reply = flag('reply'), as = flag('as'), ask = flag('ask'), forAgent = flag('for')
 		const author = typeof as === 'string' ? { kind: 'person', name: as } : { kind: 'agent' }
 		const [, sub, ...args] = argv
 		if (needsInput && (sub !== 'reply' || as || ask)) die('--needs-input marks an agent reply that requires a person to respond')
@@ -895,12 +897,13 @@ return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [
 		else if (sub === 'show' && args[0]) print(await call(cpath(`/threads/${args[0]}`)))
 		else if (sub === 'new' && args.length && (on || region)) {
 			const [x, y, w, h] = String(region).split(',').map(Number)
-			print(await post('', { text: args.join(' '), anchor: on ? { shapes: String(on).split(',') } : { region: { x, y, w, h } }, ask: ask ? 'agent' : undefined }))
+			print(await post('', { text: args.join(' '), anchor: on ? { shapes: String(on).split(',') } : { region: { x, y, w, h } }, ask: ask ? 'agent' : undefined, ...(typeof forAgent === 'string' && { agent: forAgent }) }))
 		} else if (sub === 'reply' && args[1]) print(await post(`/${args[0]}/messages`, { text: args.slice(1).join(' '), ask: ask ? 'agent' : undefined, ...(needsInput && { needsInput }) }))
 		else if (sub === 'close' && args[0]) print(await post(`/${args[0]}/close`, { text: typeof reply === 'string' ? reply : undefined }))
 		else if (sub === 'reopen' && args[0]) print(await post(`/${args[0]}/reopen`))
-		else if (sub === 'adopt-notes') print(await post('/adopt-notes'))
-		else die('usage: threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] | reply N TEXT [--ask | --needs-input] | close N [--reply T] | reopen N | adopt-notes')
+		else if (sub === 'agent' && args[0] && args[1]) print(await post(`/${args[0]}/agent`, { agent: args[1] === 'none' ? '' : args[1] }))
+		else if (sub === 'adopt-notes') print(await post('/adopt-notes', { start: startFlag === -1 }))
+		else die('usage: threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] [--for SOURCE/ID] | reply N TEXT [--ask | --needs-input] | agent N SOURCE/ID|none | close N [--reply T] | reopen N | adopt-notes [--no-start]')
 		break
 	}
 	case 'routine': {
