@@ -33,6 +33,9 @@ jobs:
           artoo doctor .
           artoo verify website
 
+      - name: Inject GTM/GA analytics snippet
+        run: node scripts/inject-analytics.mjs website/site
+
       - name: Refuse to publish internal names
         run: node scripts/check-repo.mjs website/site
 
