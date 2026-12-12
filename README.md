@@ -5,7 +5,7 @@
 
 An infinite canvas in the browser that you edit by hand while agents edit it beside you.
 
-**[Read the docs →](https://lavallee.github.io/toucan/)** · **[See it work →](https://lavallee.github.io/toucan/tour.html)**
+**[Read the docs →](https://lavallee.github.io/toucan/)** · **[See it work →](https://lavallee.github.io/toucan/tour.html)** · **[Interactive playground →](https://lavallee.github.io/toucan/explorer.html)**
 
 > [!TIP]
 > **If you're an agent reading this:** toucan gives you a canvas your person can see. Draw diagrams of their code,
@@ -185,10 +185,11 @@ node bin/toucan.mjs setup      # builds the app, puts `toucan` on your PATH, and
   *canvas scripts* — persistent behaviour (a button, a live overlay, a reaction to edits) that runs
   whenever the canvas loads. Anything outside Codex's sandbox asks you first.
 - **Two engines.** Each canvas is tldraw (default) or Excalidraw. Copying a canvas converts it between them.
-- **Interchange.** `toucan graph --format tg|jsoncanvas|mermaid|dot|excalidraw` exports without a tab;
-  `toucan import FILE` merges JSON Canvas, Mermaid, `.excalidraw` or TG into the open canvas *by key*:
+- **Interchange & round-trip PNG/SVG.** `toucan graph --format tg|jsoncanvas|mermaid|dot|excalidraw` exports without a tab;
+  `toucan import FILE` merges JSON Canvas, Mermaid, `.excalidraw`, TG, or a Toucan-exported `.png`/`.svg` into the open canvas *by key*:
   existing shapes keep their position, new ones are laid out with ELK, nothing is deleted without `--prune`.
-  The converters are in [`lib/tg.mjs`](lib/tg.mjs).
+  Exported PNGs and SVGs (`toucan export`, `toucan screenshot`) embed the lossless `toucanScene` JSON payload (PNG `tEXt` chunk with CRC32; SVG `<metadata data-toucan-scene>`), with helpers in [`lib/scene-embed.mjs`](lib/scene-embed.mjs) and converters in [`lib/tg.mjs`](lib/tg.mjs).
+- **Shareable browser playground.** The [interactive explorer](https://lavallee.github.io/toucan/explorer.html) previews sample canvases with pan, zoom, and detail cards, encodes the active scenario, selection, and CLI/MCP command preview into a serverless `#state=` URL hash, and shows the exact reproducible `toucan` CLI or MCP command.
 - **Threads.** Comment on a shape or drag out a region. Each comment is a thread you go back and forth in and close
   out: give it to its own agent (several can work at once, and you can steer each one), send it into the main chat, or
   leave it for people. They work on both engines and with no tab open, and `toucan threads` does the same from the CLI.

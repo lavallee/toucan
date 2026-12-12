@@ -114,6 +114,7 @@ import * as control from '../lib/control.mjs'
 import { exportAccepted, repository } from '../lib/repo.mjs'
 import { chooseCanvas, findProject, linkProject, projectRoot, tooGeneral } from '../lib/projects.mjs'
 import { openInBrowser } from '../lib/open.mjs'
+import { embedSceneInPng, embedSceneInSvg, extractSceneFromPng, extractSceneFromSvg } from '../lib/scene-embed.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -147,6 +148,16 @@ function die(msg) {
 function readText(file) {
 	try {
 		return readFileSync(file === '-' ? 0 : file, 'utf8')
+	} catch (e) {
+		if (e.code === 'ENOENT') die(`file not found: ${file}`)
+		if (e.code === 'EISDIR') die(`is a directory, expected a file: ${file}`)
+		die(`could not read ${file === '-' ? 'stdin' : file}: ${e.message}`)
+	}
+}
+
+function readBytes(file) {
+	try {
+		return readFileSync(file === '-' ? 0 : file)
 	} catch (e) {
 		if (e.code === 'ENOENT') die(`file not found: ${file}`)
 		if (e.code === 'EISDIR') die(`is a directory, expected a file: ${file}`)
@@ -256,9 +267,18 @@ const cpath = (sub) => {
 
 /** A graph file in any importable format, as TG. The format comes from --format or the extension. */
 function readGraph(file, format) {
+	format ??= file.endsWith('.canvas') ? 'jsoncanvas' : /\.(mmd|mermaid)$/.test(file) ? 'mermaid' : file.endsWith('.excalidraw') ? 'excalidraw' : file.endsWith('.png') ? 'png' : file.endsWith('.svg') ? 'svg' : 'tg'
+	if (format === 'png' || format === 'svg') {
+		try {
+			const scene = format === 'png' ? extractSceneFromPng(readBytes(file)) : extractSceneFromSvg(readText(file))
+			if (!scene) die(`no embedded toucanScene found in ${file === '-' ? 'stdin' : file}`)
+			return scene
+		} catch (e) {
+			die(`could not extract embedded scene from ${file === '-' ? 'stdin' : file}: ${e.message}`)
+		}
+	}
 	const src = readText(file)
-	format ??= file.endsWith('.canvas') ? 'jsoncanvas' : /\.(mmd|mermaid)$/.test(file) ? 'mermaid' : file.endsWith('.excalidraw') ? 'excalidraw' : 'tg'
-	if (!FORMATS[format]?.import) die(`can't import ${format}; importable: ${Object.keys(FORMATS).filter((f) => FORMATS[f].import).join(', ')}`)
+	if (!FORMATS[format]?.import) die(`can't import ${format}; importable: ${Object.keys(FORMATS).filter((f) => FORMATS[f].import).join(', ')}, png, svg`)
 	try {
 		return FORMATS[format].import(src)
 	} catch (e) {
@@ -413,9 +433,13 @@ switch (cmd) {
 		const keys = flag('keys')
 		const max = Number(flag('max', 1800))
 		const out = positional()[0] ?? join(screenshotDir(), `${canvas}.png`)
-		const b64 = await exec(`return toucan.screenshot(${JSON.stringify({ keys: keys ? String(keys).split(',') : null, max })})`, undefined, undefined, 'looking at the canvas')
+		const [b64, scene] = await Promise.all([
+			exec(`return toucan.screenshot(${JSON.stringify({ keys: keys ? String(keys).split(',') : null, max })})`, undefined, undefined, 'looking at the canvas'),
+			call(cpath('/graph?format=tg')).catch(() => null),
+		])
 		if (!b64) die('canvas is empty')
-		writeFileSync(out, Buffer.from(b64, 'base64'))
+		const png = Buffer.from(b64, 'base64')
+		writeFileSync(out, scene ? embedSceneInPng(png, scene) : png)
 		print(out)
 		break
 	}
@@ -442,16 +466,24 @@ switch (cmd) {
 		if (!out || !kind) die(`usage: export OUT [--format F] [--keys a,b]   OUT ends in one of ${Object.keys(KINDS).map((k) => '.' + k).join(' ')}, or name the format: svg, png, gif, mermaid, jsoncanvas, dot, excalidraw, tg, text`)
 		const keys = flag('keys') ? String(flag('keys')).split(',') : null
 		if (kind === 'svg') {
-			// The picture carries its title and what it says in words, as its <title> and <desc>.
-			const [info, desc] = await Promise.all([call(cpath('/info')), call(cpath('/graph?format=text'), {}, { text: true })])
+			// The picture carries its title, what it says in words (<title>/<desc>), and the round-trip scene payload.
+			const [info, desc, scene] = await Promise.all([
+				call(cpath('/info')),
+				call(cpath('/graph?format=text'), {}, { text: true }),
+				call(cpath('/graph?format=tg')).catch(() => null),
+			])
 			const r = await exec(`return toucan.svg(${JSON.stringify({ keys, title: info.title ?? canvas, desc })})`, 120000, undefined, 'exporting an SVG')
 			if (!r) die('canvas is empty')
-			writeFileSync(out, r.svg)
+			writeFileSync(out, scene ? embedSceneInSvg(r.svg, scene) : r.svg)
 			print(`${out}  (${r.width}x${r.height})`)
 		} else if (kind === 'png') {
-			const b64 = await exec(`return toucan.screenshot(${JSON.stringify({ keys, max: Number(flag('max', 1800)) })})`, undefined, undefined, 'exporting a PNG')
+			const [b64, scene] = await Promise.all([
+				exec(`return toucan.screenshot(${JSON.stringify({ keys, max: Number(flag('max', 1800)) })})`, undefined, undefined, 'exporting a PNG'),
+				call(cpath('/graph?format=tg')).catch(() => null),
+			])
 			if (!b64) die('canvas is empty')
-			writeFileSync(out, Buffer.from(b64, 'base64'))
+			const png = Buffer.from(b64, 'base64')
+			writeFileSync(out, scene ? embedSceneInPng(png, scene) : png)
 			print(out)
 		} else if (kind === 'gif') {
 			const r = await exec(`return toucan.animate(${JSON.stringify({ max: Number(flag('max', 1200)), step: Number(flag('step', 700)), hold: Number(flag('hold', 2500)) })})`, 180000, undefined, 'making an animated GIF')

@@ -14,6 +14,10 @@
   <a class="brand" href="index.html">toucan</a>
   <nav class="maps" aria-label="Maps"></nav>
   <p class="blurb" id="blurb"></p>
+  <div class="bar-actions">
+    <button type="button" class="action-btn" id="toggle-cmd" aria-expanded="true" aria-controls="cmd-panel">CLI / MCP</button>
+    <button type="button" class="action-btn primary" id="share-link">Share link</button>
+  </div>
   <a class="back" href="explore.html">Sample canvases</a>
 </header>
 <main class="stage" id="stage" tabindex="0" aria-label="Canvas. Drag to move, scroll to zoom, select a box to read it.">
@@ -27,6 +31,17 @@
   <ul class="see" id="card-see" aria-label="See also"></ul>
   <div class="walk" id="card-walk"></div>
 </aside>
+<section class="cmd-panel" id="cmd-panel" aria-label="Reproducible CLI and MCP command">
+  <div class="cmd-head">
+    <div class="cmd-tabs" role="tablist" aria-label="Command mode">
+      <button type="button" role="tab" id="tab-cli" data-mode="cli" aria-selected="true">CLI</button>
+      <button type="button" role="tab" id="tab-mcp" data-mode="mcp" aria-selected="false">MCP</button>
+    </div>
+    <span class="cmd-note">Reproduce locally or share this exact view via <code>#state=</code></span>
+    <button type="button" class="cmd-copy" id="copy-cmd">Copy</button>
+  </div>
+  <pre class="cmd-pre"><code id="cmd-code"></code></pre>
+</section>
 <div class="controls">
   <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
   <button type="button" id="zoom-fit">Fit</button>

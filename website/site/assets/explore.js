@@ -4,9 +4,80 @@
 	const order = ['odyssey', 'meditations', 'shop'].filter((id) => maps[id])
 	const $ = (id) => document.getElementById(id)
 	const stage = $('stage'), world = $('world'), mark = $('mark'), card = $('card')
+	const cmdPanel = $('cmd-panel'), cmdCode = $('cmd-code'), hint = $('hint')
 	const params = new URLSearchParams(location.search)
-	let map, nodes, selected = null
+	let map, nodes, selected = null, mode = 'cli'
 	let cam = { x: 0, y: 0, z: 1 }, bounds = null, offset = { x: 0, y: 0 }, labels = []
+
+	// Serverless #state= URL-hash encoding/decoding (URL-safe base64 UTF-8 JSON, zero deps).
+	const encodeState = (obj) => {
+		const bytes = new TextEncoder().encode(JSON.stringify(obj))
+		let bin = ''
+		for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+		return `#state=${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
+	}
+	const decodeState = (hash) => {
+		if (!hash || !hash.includes('state=')) return null
+		const raw = new URLSearchParams(hash.replace(/^#/, '')).get('state')
+		if (!raw) return null
+		try {
+			const b64 = raw.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((raw.length + 3) % 4)
+			const bin = atob(b64)
+			const bytes = new Uint8Array(bin.length)
+			for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+			return JSON.parse(new TextDecoder().decode(bytes))
+		} catch {
+			return null
+		}
+	}
+	window.TOUCAN_PLAYGROUND = { encodeState, decodeState }
+
+	const RECIPES = {
+		odyssey: {
+			cli: (box) => [
+				'toucan new odyssey --from examples/odyssey.tg.json --canvas-format story --title "The Odyssey"',
+				box ? `toucan --canvas odyssey show ${box}` : 'toucan --canvas odyssey export odyssey.svg',
+			].join('\n'),
+			mcp: (box) => box
+				? `toucan_open({ canvas: "odyssey" })\ntoucan_show({ canvas: "odyssey", keys: [${JSON.stringify(box)}] })`
+				: 'toucan_open({ canvas: "odyssey" })\ntoucan_describe({ canvas: "odyssey" })',
+		},
+		meditations: {
+			cli: (box) => [
+				'toucan new meditations --from examples/meditations.tg.json --canvas-format ideas --title "Meditations"',
+				box ? `toucan --canvas meditations show ${box}` : 'toucan --canvas meditations export meditations.png',
+			].join('\n'),
+			mcp: (box) => box
+				? `toucan_open({ canvas: "meditations" })\ntoucan_show({ canvas: "meditations", keys: [${JSON.stringify(box)}] })`
+				: 'toucan_open({ canvas: "meditations" })\ntoucan_describe({ canvas: "meditations" })',
+		},
+		shop: {
+			cli: (box) => [
+				'toucan new shop --template system-design --canvas-format system --title "Online shop"',
+				box ? `toucan --canvas shop show ${box}` : 'toucan --canvas shop export shop.png',
+			].join('\n'),
+			mcp: (box) => box
+				? `toucan_project_canvas({ name: "shop", template: "system-design" })\ntoucan_show({ canvas: "shop", keys: [${JSON.stringify(box)}] })`
+				: 'toucan_project_canvas({ name: "shop", template: "system-design" })\ntoucan_open({ canvas: "shop" })',
+		},
+	}
+
+	const syncUrl = () => {
+		if (!map) return
+		const state = { map: map.id }
+		if (selected) state.box = selected.key
+		if (mode !== 'cli') state.mode = mode
+		history.replaceState(null, '', `${location.pathname}${encodeState(state)}`)
+	}
+	const renderCmd = () => {
+		if (!map || !cmdCode) return
+		const recipe = RECIPES[map.id] ?? RECIPES.odyssey
+		cmdCode.textContent = recipe[mode](selected?.key ?? null)
+		for (const b of document.querySelectorAll('.cmd-tabs button')) {
+			b.setAttribute('aria-selected', String(b.dataset.mode === mode))
+		}
+		if (hint && cmdPanel) hint.classList.toggle('shifted', !cmdPanel.hidden)
+	}
 
 	const apply = () => {
 		world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.z})`
@@ -59,7 +130,8 @@
 		selected = n
 		card.hidden = !n
 		if (!n) {
-			history.replaceState(null, '', `?map=${map.id}`)
+			syncUrl()
+			renderCmd()
 			return apply()
 		}
 		$('card-title').textContent = n.text
@@ -73,7 +145,8 @@
 			...n.prev.map((s) => button(`← ${s.text}`, () => go(s.key), 'prev')),
 			...n.next.map((s) => button(`${s.text} →`, () => go(s.key), 'next')),
 		)
-		history.replaceState(null, '', `?map=${map.id}&box=${encodeURIComponent(n.key)}`)
+		syncUrl()
+		renderCmd()
 		if (move) centre(n)
 		else apply()
 	}
@@ -116,7 +189,10 @@
 		fit()
 		const start = box && nodes.get(box)
 		if (start) select(start)
-		else history.replaceState(null, '', `?map=${id}`)
+		else {
+			syncUrl()
+			renderCmd()
+		}
 	}
 
 	document.querySelector('.maps').append(...order.map((id) => {
@@ -167,5 +243,58 @@
 		if (to) go(to.key)
 	})
 	addEventListener('resize', () => (selected ? apply() : fit()))
-	show(order.includes(params.get('map')) ? params.get('map') : order[0], params.get('box'))
+
+	// Command preview panel & #state= share button
+	const flash = (btn, label) => {
+		const prev = btn.textContent
+		btn.textContent = label
+		setTimeout(() => (btn.textContent = prev), 1500)
+	}
+	const copyText = async (text, btn, okLabel) => {
+		try {
+			await navigator.clipboard.writeText(text)
+			flash(btn, okLabel)
+		} catch {
+			flash(btn, 'Copy failed')
+		}
+	}
+	if ($('toggle-cmd') && cmdPanel) {
+		$('toggle-cmd').onclick = () => {
+			cmdPanel.hidden = !cmdPanel.hidden
+			$('toggle-cmd').setAttribute('aria-expanded', String(!cmdPanel.hidden))
+			if (hint) hint.classList.toggle('shifted', !cmdPanel.hidden)
+		}
+	}
+	for (const b of document.querySelectorAll('.cmd-tabs button')) {
+		b.onclick = () => {
+			mode = b.dataset.mode === 'mcp' ? 'mcp' : 'cli'
+			syncUrl()
+			renderCmd()
+		}
+	}
+	if ($('copy-cmd')) $('copy-cmd').onclick = () => copyText(cmdCode.textContent, $('copy-cmd'), 'Copied!')
+	if ($('share-link')) {
+		$('share-link').onclick = () => {
+			syncUrl()
+			copyText(location.href, $('share-link'), 'Link copied!')
+		}
+	}
+
+	const loadFromLocation = () => {
+		const s = decodeState(location.hash)
+		if (s && order.includes(s.map)) {
+			mode = s.mode === 'mcp' ? 'mcp' : 'cli'
+			show(s.map, s.box ?? null)
+			return
+		}
+		show(order.includes(params.get('map')) ? params.get('map') : order[0], params.get('box'))
+	}
+	addEventListener('hashchange', () => {
+		const s = decodeState(location.hash)
+		if (s && order.includes(s.map)) {
+			mode = s.mode === 'mcp' ? 'mcp' : 'cli'
+			show(s.map, s.box ?? null)
+		}
+	})
+	loadFromLocation()
 })()
