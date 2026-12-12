@@ -144,10 +144,82 @@ function die(msg) {
 	process.exit(1)
 }
 
+function readText(file) {
+	try {
+		return readFileSync(file === '-' ? 0 : file, 'utf8')
+	} catch (e) {
+		if (e.code === 'ENOENT') die(`file not found: ${file}`)
+		if (e.code === 'EISDIR') die(`is a directory, expected a file: ${file}`)
+		die(`could not read ${file === '-' ? 'stdin' : file}: ${e.message}`)
+	}
+}
+
+function parseJson(src, label) {
+	try {
+		return JSON.parse(src)
+	} catch (e) {
+		die(`invalid JSON in ${label}: ${e.message}`)
+	}
+}
+
+function readJson(file) {
+	return parseJson(readText(file), file === '-' ? 'stdin' : file)
+}
+
+function readHelpLines() {
+	const lines = readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1)
+	return lines.slice(0, lines.findIndex((l) => !l.startsWith('//'))).map((l) => l.replace(/^\/\/ ?/, ''))
+}
+
+function printCommandHelp(target) {
+	const lines = readHelpLines()
+	if (!target) {
+		console.log(lines.join('\n'))
+		return
+	}
+	const out = []
+	const re = new RegExp(`^    ${target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`)
+	for (let i = 0; i < lines.length; i++) {
+		if (!re.test(lines[i])) continue
+		out.push(lines[i])
+		while (i + 1 < lines.length && /^ {6,}\S/.test(lines[i + 1])) out.push(lines[++i])
+	}
+	if (!out.length) {
+		const alt = new RegExp(`^    .*\\|\\s*${target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|\\||$)`)
+		for (let i = 0; i < lines.length; i++) {
+			if (!alt.test(lines[i])) continue
+			out.push(lines[i])
+			while (i + 1 < lines.length && /^ {6,}\S/.test(lines[i + 1])) out.push(lines[++i])
+		}
+	}
+	if (out.length) {
+		console.log(`Usage: toucan [--canvas NAME] ${target} ...\n\n${out.join('\n')}`)
+	} else {
+		console.log(lines.join('\n'))
+	}
+}
+
+function wantsHelp(args) {
+	for (let i = 0; i < args.length; i++) {
+		const a = args[i]
+		if (a === '--') return false
+		if (a === '-e' || a === '--eval') {
+			i++
+			continue
+		}
+		if (a === '--help' || a === '-h') return true
+	}
+	return false
+}
+
 // Needs a server to talk to, and starts one if there's none.
 const BUILTIN = ['url', 'canvases', 'summary', 'exec', 'screenshot', 'script', 'new', 'meta', 'graph', 'import', 'archive', 'notes', 'selection', 'proposals', 'log', 'versions', 'routine', 'threads', 'files', 'templates', 'draw', 'init', 'open', 'say', 'references', 'show', 'profiles', 'profile', 'add', 'animate', 'export', 'describe', 'plan', 'sources', 'plugins', 'reflexes', 'review', 'rendition', 'reload', 'diagram', 'kit', 'repo', 'dispatch']
 // Works without one, or manages it.
 const LOCAL = ['setup', 'doctor', 'agents', 'mcp', 'guide', 'status', 'start', 'stop', 'restart', 'update', 'version', '--version', '-v', 'help', '--help', '-h']
+if (cmd && (BUILTIN.includes(cmd) || LOCAL.includes(cmd)) && !['help', '--help', '-h', 'version', '--version', '-v'].includes(cmd) && wantsHelp(rest)) {
+	printCommandHelp(cmd)
+	process.exit(0)
+}
 let client
 if (cmd && !BUILTIN.includes(cmd) && !LOCAL.includes(cmd)) {
 	// The name goes on the end of `toucan-`, so it must not be able to say anywhere else to run.
@@ -184,10 +256,14 @@ const cpath = (sub) => {
 
 /** A graph file in any importable format, as TG. The format comes from --format or the extension. */
 function readGraph(file, format) {
-	const src = readFileSync(file === '-' ? 0 : file, 'utf8')
+	const src = readText(file)
 	format ??= file.endsWith('.canvas') ? 'jsoncanvas' : /\.(mmd|mermaid)$/.test(file) ? 'mermaid' : file.endsWith('.excalidraw') ? 'excalidraw' : 'tg'
 	if (!FORMATS[format]?.import) die(`can't import ${format}; importable: ${Object.keys(FORMATS).filter((f) => FORMATS[f].import).join(', ')}`)
-	return FORMATS[format].import(src)
+	try {
+		return FORMATS[format].import(src)
+	} catch (e) {
+		die(`could not parse ${file === '-' ? 'stdin' : file} as ${format}: ${e.message}`)
+	}
 }
 
 /** `.toucan/` in a checkout, which is ignored there; an npm install's directory may not be writable, or shouldn't be written to. */
@@ -328,7 +404,7 @@ switch (cmd) {
 		const label = flag('label')
 		const args = positional()
 		const i = args.findIndex((a) => a === '-e' || a === '--eval')
-		const src = i >= 0 ? args[i + 1] : args[0] === '-' || !args[0] ? readFileSync(0, 'utf8') : readFileSync(args[0], 'utf8')
+		const src = i >= 0 ? args[i + 1] : args[0] === '-' || !args[0] ? readText('-') : readText(args[0])
 		if (src === undefined) die('usage: exec -e CODE | FILE | - [--label TEXT]')
 		print(await exec(src, 120000, typeof label === 'string' ? label : undefined, typeof label === 'string' ? label : 'editing the canvas'))
 		break
@@ -432,7 +508,7 @@ switch (cmd) {
 		const [sub, name, file] = rest
 		if (sub === 'list') print((await call(cpath(`/scripts`))).scripts.map((s) => s.name))
 		else if (sub === 'put' && name && file) {
-			await call(cpath(`/scripts/${name}`), { method: 'PUT', body: readFileSync(file === '-' ? 0 : file, 'utf8') })
+			await call(cpath(`/scripts/${name}`), { method: 'PUT', body: readText(file) })
 			print(`installed ${name} on ${canvas}`)
 		} else if (sub === 'rm' && name) {
 			await call(cpath(`/scripts/${name}`), { method: 'DELETE' })
@@ -522,7 +598,7 @@ switch (cmd) {
 			const [, , verb, what] = argv
 			if (verb === 'add' && what) print((await post('/views', { ...opts, kind: what })).view)
 			else if (verb === 'set' && what) print((await call(cpath(`/plan/views/${encodeURIComponent(what)}`), { method: 'PATCH', body: JSON.stringify(opts) })).view)
-			else if (verb === 'put' && what) print((await post('/views', JSON.parse(readFileSync(what === '-' ? 0 : what, 'utf8')))).view)
+			else if (verb === 'put' && what) print((await post('/views', readJson(what))).view)
 			else if (verb === 'rm' && what) print((await call(cpath(`/plan/views/${encodeURIComponent(what)}${keep ? '?keep' : ''}`), { method: 'DELETE' })).views)
 			else die('usage: plan view add KIND [options] | set ID [options] | put FILE|- | rm ID [--keep]   (`plan catalog` lists kinds and options)')
 		} else if (sub === 'items') {
@@ -624,7 +700,7 @@ switch (cmd) {
 		const code = (v, what) => {
 			if (v === undefined) return undefined
 			if (typeof v !== 'string') die(`--${what} needs a value: code, or a file holding it`)
-			return existsSync(v) && statSync(v).isFile() ? readFileSync(v, 'utf8') : v === '-' ? readFileSync(0, 'utf8') : v
+			return existsSync(v) && statSync(v).isFile() ? readText(v) : v === '-' ? readText('-') : v
 		}
 		const tree = (r) => {
 			const lines = [...(r.tree.length ? r.tree : ['No reflexes yet. `toucan reflexes starters` lists some to begin with.'])]
@@ -640,7 +716,7 @@ switch (cmd) {
 		else if (sub === 'add' && name) {
 			const node = { name, when: code(when, 'when'), about: typeof about === 'string' ? about : undefined, under: typeof under === 'string' ? under : undefined, status: on ? 'on' : 'watching', ...(typeof answers === 'string' && { answers: Number(answers) }) }
 			if ([routine, does, tell].filter(Boolean).length > 1) die('one of --routine, --do or --tell')
-			if (typeof routine === 'string') node.do = { routine, ...(typeof args === 'string' && { args: JSON.parse(args) }) }
+			if (typeof routine === 'string') node.do = { routine, ...(typeof args === 'string' && { args: parseJson(args, '--args') }) }
 			else if (does !== undefined) node.do = { code: code(does, 'do') }
 			else if (tell) node.do = { tell: true }
 			print(await call(base(), { method: 'POST', body: JSON.stringify({ node, before: typeof before === 'string' ? before : undefined, agent }) }))
@@ -719,7 +795,7 @@ switch (cmd) {
 		const [, file] = argv
 		if (!file) die('usage: draw FILE|- [--update] [--move] [--prefix P] [--frame KEY] [--title T] [--label T]')
 		const { layOut, placeDrawing } = await import('../lib/layouts.mjs')
-		const spec = JSON.parse(readFileSync(file === '-' ? 0 : file, 'utf8'))
+		const spec = readJson(file)
 		const tg = await layOut(spec).catch((e) => die(e.message))
 		const { shapes } = await exec('const g = toucan.graph(); return { shapes: [...g.nodes, ...g.groups].filter((n) => n.box).map((n) => ({ key: n.key, box: n.box })) }', undefined, undefined, 'finding room to draw')
 		const frame = frameKey || title ? { key: typeof frameKey === 'string' ? frameKey : `frame-${String(title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'drawing'}`, title: typeof title === 'string' ? title : undefined } : null
@@ -764,12 +840,7 @@ switch (cmd) {
 			print(await call(dpath(arg)))
 		} else if (sub === 'draw') {
 			if (!arg) die(usage)
-			let spec
-			try {
-				spec = JSON.parse(readFileSync(arg === '-' ? 0 : arg, 'utf8'))
-			} catch (e) {
-				die(`${arg}: ${e.message}`)
-			}
+			const spec = readJson(arg)
 			const name = typeof nameFlag === 'string' ? nameFlag : arg === '-' ? die('--name: a name for a spec from stdin') : basename(arg).replace(/\.json$/i, '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[^a-z0-9]+/, '')
 			const known = (await call(dpath())).diagrams.some((d) => d.name === name)
 			const r = await call(dpath(name), { method: 'PUT', body: JSON.stringify({ spec, engine, mode, style, origin: origin() ?? (known ? undefined : await room()) }) })
@@ -818,12 +889,7 @@ return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [
 		}
 		else if (sub === 'put') {
 			if (!id || !file) die(usage)
-			let kit
-			try {
-				kit = JSON.parse(readFileSync(file === '-' ? 0 : file, 'utf8'))
-			} catch (e) {
-				die(`${file}: ${e.message}`)
-			}
+			const kit = readJson(file)
 			print(await call(kpath(id), { method: 'PUT', body: JSON.stringify(kit) }))
 		} else if (sub === 'use') {
 			if (!id) die(usage)
@@ -884,8 +950,15 @@ return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [
 		if (!sub) print(await call(cpath('/review')))
 		else if (sub === 'inbox' && id && !value) print(await call(cpath(`/review?producer=${encodeURIComponent(id)}`)))
 		else if (sub === 'post' && id && value && !extra && typeof producer === 'string' && typeof title === 'string') {
-			if (statSync(value).size > (5 << 20)) die('screenshot exceeds 5 MiB')
-			print(await post({ op: 'post', artifact: id, image: readFileSync(value).toString('base64'), producer, title, previous: previous ?? null, caption }))
+			let imageBuf
+			try {
+				if (statSync(value).size > (5 << 20)) die('screenshot exceeds 5 MiB')
+				imageBuf = readFileSync(value)
+			} catch (e) {
+				if (e.code === 'ENOENT') die(`file not found: ${value}`)
+				die(`could not read ${value}: ${e.message}`)
+			}
+			print(await post({ op: 'post', artifact: id, image: imageBuf.toString('base64'), producer, title, previous: previous ?? null, caption }))
 		} else if (sub === 'reply' && id && value && !extra && typeof producer === 'string') {
 			print(await post({ op: 'reply', note: id, text: value, producer, replacement }))
 		} else if (sub === 'image' && id && value && !extra) {
@@ -951,11 +1024,11 @@ return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [
 		else if (sub === 'stats') print(await call(`/api/routines/stats?${query({ since })}`))
 		else if (sub === 'show' && name) print((await call(`/api/routines/${name}`)).code)
 		else if (sub === 'run' && name) {
-			const r = await call(cpath(`/routines/${name}/run`), { method: 'POST', body: JSON.stringify({ args: typeof args === 'string' ? JSON.parse(args) : undefined, agent }) })
+			const r = await call(cpath(`/routines/${name}/run`), { method: 'POST', body: JSON.stringify({ args: typeof args === 'string' ? parseJson(args, '--args') : undefined, agent }) })
 			if (!r.ok) die(r.error)
 			print(r.result ?? 'done')
 		} else if (sub === 'save' && name && file) {
-			const code = readFileSync(file === '-' ? 0 : file, 'utf8')
+			const code = readText(file)
 			const str = (v) => (typeof v === 'string' ? v : undefined)
 			print(await call(`/api/routines/${name}`, { method: 'PUT', body: JSON.stringify({ code, title, description, engines: typeof engines === 'string' ? engines.split(/[,\s]+/) : undefined, kind: str(kind), when: str(when), args: str(takes) }) }))
 		} else if (sub === 'rm' && name) print(await call(`/api/routines/${name}`, { method: 'DELETE' }))
@@ -1074,11 +1147,9 @@ return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [
 	case 'help':
 	case '--help':
 	case '-h':
+		printCommandHelp(cmd === 'help' ? rest[0] : undefined)
+		break
 	default:
-		{
-			// The comment block at the top of this file, however long it grows.
-			const lines = readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1)
-			console.log(lines.slice(0, lines.findIndex((l) => !l.startsWith('//'))).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'))
-		}
+		printCommandHelp()
 		if (cmd && !LOCAL.includes(cmd)) die(`unknown command ${cmd} (no toucan-${cmd} on PATH)`)
 }

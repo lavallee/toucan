@@ -219,55 +219,39 @@ node bin/toucan.mjs setup      # builds the app, puts `toucan` on your PATH, and
   closes it when idle. Those edits go on the canvas's trail (`toucan log`), and the next person to open
   the canvas sees "N agent edits while you were away".
 
+## When not to use toucan
+
+- **Static, docs-only diagrams.** If nobody needs to edit a diagram by hand or collaborate with an agent on it, plain Mermaid or SVG checked into Git is simpler.
+- **Pixel-exact UI mockups or print design.** Toucan is a structured thinking and diagramming canvas on tldraw/Excalidraw, not a Figma or Illustrator replacement.
+- **Multi-tenant cloud SaaS.** Toucan is local-first (single server with a shared token, loopback by default). It has no user accounts, RBAC, or hosted multi-tenant isolation.
+- **Strict zero-trust agent sandboxes.** Connecting an agent gives it `toucan exec` in the canvas editor and MCP access outside the agent's sandbox; see [Security](#security) before enabling it on untrusted codebases.
+
 ## CLI
+
+Everyday commands (run `toucan --help` or `toucan <command> --help` for every command and flag):
 
 ```
 Getting going:
   setup [--data DIR] [--browser] [--no-agents] [--no-open]   get this machine ready
-  init [NAME] [--title T] [--template ID] [--engine E] [--open]   the canvas for the project you're in
+  init [NAME] [--title T] [--template ID] [--engine E] [--open]   the canvas for this project
   open [NAME]                 open a canvas (or the index) in your browser, signed in
-  agents [install [ID...] [--mcp] [--force] | remove [ID...]]   connect the agents on this machine
+  agents [install [ID...] [--mcp] [--force] | remove [ID...]]   connect agents on this machine
   mcp                         run as an MCP server on stdio
   guide [TOPIC]               the full agent guide or one topic
-  status | doctor             is the server running; check the whole install
-  start [--port P] [--host H] [--data DIR] [--no-headless] [--take-over] | stop | restart   the background server
-  update                      install the latest release
+  status | doctor | update    server status, install diagnostics, self-update
+  start [--port P] [--host H] [--data DIR] [--no-headless] [--take-over] | stop | restart
 
 toucan [--canvas NAME] <command>
-  url                         sign-in link for the browser
-  canvases                    list canvases
-  new NAME [--engine tldraw|excalidraw] [--from CANVAS|FILE] [--title T] [--description D]
-  graph [--format tg|jsoncanvas|mermaid|dot|excalidraw] [OUT]
-  import FILE|- [--format F] [--move] [--prune] [--propose] [--label T]
-  meta [--title T] [--description D]
-  archive                     move a canvas aside (nothing is deleted)
-  summary [--within KEY]      compact JSON of shapes
-  exec -e CODE | FILE | - [--label T]   run JS in the live editor; `return` a JSON value
-  screenshot [OUT.png]        PNG of the page
-  animate [OUT.gif]           GIF of the page building up, box by box along the arrows
-  reload [--all]              make open tabs reload: after an upgrade
-  script list | put NAME FILE | rm NAME
-  repo bind FILE [--format F] | status | diff | write | unbind
-  proposals [accept|reject [KEY...]] [--writeback]   dashed = proposed: list, accept or reject
-  selection                   what people have selected, to resolve "this"
-  notes [--all]               sticky notes left for the agent, with the shapes they're on and near
-  notes resolve KEY --reply T mark a note handled: green, plus a one-line reply
-  log [--since T]             edits agents made with no tab open (T: ISO time, or an age: 30m, 2h, 7d)
-  versions [save LABEL | show N [--format F] | restore N]   the canvas's history
-  threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] [--for SOURCE/ID | --to CONNECTOR:TARGET] | reply N TEXT [--ask] | ask N [--chat] | stop N | agent N SOURCE/ID|none | dispatch N CONNECTOR TARGET [--ask] | close N [--reply T] | reopen N | adopt-notes [--no-start]
-  templates [show ID]         blocks and starters (new NAME --template ID)
-  add ID                      add a block or starter beside what's on the canvas
+  canvases | new NAME | meta | archive | url | reload
   draw FILE|- [--update]      lay out a diagram described as data onto the canvas
-  files                       where this canvas keeps what agents write for it
-  routine list [--kind K] | show NAME | run NAME [--args JSON] | save NAME FILE [--kind K] [--when T] … | rm NAME
-  routine suggest | stats | learn --codex   chores agents keep doing by hand, worth banking; how routines are used
-  say TEXT [--at KEY,KEY]     tell people what you're about to do; --at points your cursor at those shapes
-  references                  what people can read beside the canvas: its files, its project's, links on it
-  show REF|PATH|URL           open it for people in the References panel
-  profiles                    named agents a canvas can work with (<data>/_profiles/, toucan-profiles-* on PATH)
-  profiles add ID --workdir DIR   make one from an agent's folder, starting from its AGENTS.md or CLAUDE.md
-  meta --profile SOURCE/ID    work on --canvas with one: its briefing, knowledge and skills (none: toucan's own)
-  profile                     the agent --canvas works with, and what it reads
+  templates [show ID] | add ID   blocks and starters to start from or add
+  graph [--format F] [OUT] | export OUT | describe   export or describe without a tab
+  import FILE|- [--format F] [--propose]   keyed upsert (JSON Canvas, Mermaid, Excalidraw, TG)
+  repo bind FILE | status | diff | write | unbind   remembered repository export
+  summary | selection | exec -e CODE | screenshot [OUT.png] | animate [OUT.gif]
+  notes | proposals | threads | review | versions | log | files | references | show
+  routine | reflexes | script | profiles | profile | say
+  diagram | kit | plan | sources | plugins | dispatch | rendition
 ```
 
 `--agent NAME` (or `TOUCAN_AGENT`) names the agent on the canvas. While an agent works, every open tab shows a
