@@ -3,15 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Explore — toucan</title>
-<meta name="description" content="Click through real toucan canvases in your browser: a story map, a map of ideas and a system diagram.">
+<title>Explorer — toucan</title>
+<meta name="description" content="Click through real toucan canvases in your browser: a story map, a map of ideas and a system diagram, with shareable #state= links and reproducible CLI/MCP commands.">
+<link rel="icon" href="assets/lyra-forge-favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/plain" href="llms.txt" title="LLM-friendly documentation">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lyra Forge OSS">
+<meta property="og:title" content="Interactive Explorer — toucan">
+<meta property="og:description" content="Click through real toucan canvases in your browser with serverless #state= sharing and reproducible CLI/MCP commands.">
+<meta property="og:url" content="https://lavallee.github.io/toucan/explorer.html">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="assets/explore.css">
 <link rel="stylesheet" href="assets/admiralty.css">
+<link rel="stylesheet" href="assets/admiralty-oss.css">
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--shallows); font-family: var(--text); }
+  .bar {
+    background: var(--navy);
+    color: var(--white);
+    border-bottom: 1px solid var(--rule-d);
+  }
+  .bar .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--white);
+    font: 400 22px/1 var(--display);
+    text-decoration: none;
+  }
+  .bar .maps button { color: var(--mist); }
+  .bar .maps button:hover { color: var(--white); }
+  .bar .maps button[aria-current="true"] {
+    background: var(--night);
+    color: var(--white);
+    border: 1px solid var(--magenta-d);
+  }
+  .bar .blurb { color: var(--mist); }
+  .bar .action-btn {
+    background: var(--watch);
+    color: var(--white);
+    border-color: var(--rule-d);
+  }
+  .bar .action-btn:hover { border-color: var(--mist); background: var(--night); }
+  .bar .action-btn.primary {
+    background: var(--magenta-d);
+    border-color: var(--magenta-d);
+    color: var(--night);
+    font-weight: 600;
+  }
+  .bar .action-btn.primary:hover {
+    background: var(--magenta-d-hover);
+    border-color: var(--magenta-d-hover);
+  }
+  .bar .back { color: var(--mist); text-decoration: none; }
+  .bar .back:hover { color: var(--white); text-decoration: underline; }
+  .bar .explorer-links summary { color: var(--mist); }
+  .bar .explorer-links summary:hover { color: var(--white); }
+  .bar .explorer-links .toucan-footer {
+    background: var(--night);
+    color: var(--mist);
+    border: 1px solid var(--rule-d);
+  }
+  .bar .explorer-links .toucan-footer a { color: var(--mist); }
+  .bar .explorer-links .toucan-footer a[aria-current="page"] { color: var(--magenta-d); }
+</style>
 <script defer src="assets/site-footer.js"></script>
 </head>
 <body>
 <header class="bar">
-  <a class="brand" href="index.html">toucan</a>
+  <a class="brand" href="index.html">
+    <img src="assets/lyra-forge-favicon.svg" alt="" width="22" height="22">
+    <span>toucan</span>
+  </a>
   <nav class="maps" aria-label="Maps"></nav>
   <p class="blurb" id="blurb"></p>
   <div class="bar-actions">
