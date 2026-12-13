@@ -38,6 +38,8 @@
 //     profile                     the agent --canvas works with: what it reads at the start, and its skills
 //     archive                     move --canvas aside to canvases/.archive/ (no tabs may have it open)
 //     summary [--within KEY]      compact JSON of shapes on the page
+//     arrange <align|distribute|stack|pack> --keys a,b,c [--edge left|center|right|top|middle|bottom] [--axis x|y] [--gap N] [--align start|center|end] [--columns N] [--max-width N]
+//                                 bulk spatial layout on keyed shapes in a single history step
 //     exec -e CODE | FILE | - [--label TEXT]   run JS in the live editor; `return` a JSON value (--label names it in the history)
 //     screenshot [OUT.png]        PNG of the page (or --keys a,b; --scale N; --max px, default 1800)
 //     animate [OUT.gif]           GIF of the page building up, box by box along the arrows (--step ms, --hold ms, --max px)
@@ -122,6 +124,7 @@ import { chooseCanvas, findProject, linkProject, projectRoot, tooGeneral } from 
 import { openInBrowser } from '../lib/open.mjs'
 import { embedSceneInPng, embedSceneInSvg, extractSceneFromPng, extractSceneFromSvg } from '../lib/scene-embed.mjs'
 import { normalizeKeys } from '../lib/export-utils.mjs'
+import { validateArrangeOptions } from '../lib/spatial-verbs.mjs'
 import { buildMatrixGraph, diffMatrixManifests, parseMatrixManifest } from '../lib/review-matrix.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -232,7 +235,7 @@ function wantsHelp(args) {
 }
 
 // Needs a server to talk to, and starts one if there's none.
-const BUILTIN = ['url', 'canvases', 'summary', 'exec', 'screenshot', 'script', 'new', 'meta', 'graph', 'import', 'archive', 'notes', 'selection', 'proposals', 'log', 'versions', 'routine', 'threads', 'files', 'templates', 'draw', 'init', 'open', 'say', 'references', 'show', 'profiles', 'profile', 'add', 'animate', 'export', 'describe', 'plan', 'sources', 'plugins', 'reflexes', 'review', 'rendition', 'reload', 'diagram', 'kit', 'repo', 'dispatch']
+const BUILTIN = ['url', 'canvases', 'summary', 'arrange', 'exec', 'screenshot', 'script', 'new', 'meta', 'graph', 'import', 'archive', 'notes', 'selection', 'proposals', 'log', 'versions', 'routine', 'threads', 'files', 'templates', 'draw', 'init', 'open', 'say', 'references', 'show', 'profiles', 'profile', 'add', 'animate', 'export', 'describe', 'plan', 'sources', 'plugins', 'reflexes', 'review', 'rendition', 'reload', 'diagram', 'kit', 'repo', 'dispatch']
 // Works without one, or manages it.
 const LOCAL = ['setup', 'doctor', 'agents', 'mcp', 'guide', 'status', 'start', 'stop', 'restart', 'update', 'version', '--version', '-v', 'help', '--help', '-h']
 if (cmd && (BUILTIN.includes(cmd) || LOCAL.includes(cmd)) && !['help', '--help', '-h', 'version', '--version', '-v'].includes(cmd) && wantsHelp(rest)) {
@@ -426,6 +429,46 @@ switch (cmd) {
 	case 'summary': {
 		const within = flag('within')
 		print(await exec(`return toucan.summary(${JSON.stringify({ within: within || undefined })})`, undefined, undefined, 'reading the canvas'))
+		break
+	}
+	case 'arrange': {
+		const rawKeys = flag('keys')
+		const edge = flag('edge')
+		const axis = flag('axis')
+		const rawGap = flag('gap')
+		const align = flag('align')
+		const rawColumns = flag('columns')
+		const rawMaxWidth = flag('max-width')
+		const label = flag('label')
+		const [verb, extra] = positional()
+		const usage = 'usage: arrange <align|distribute|stack|pack> --keys a,b,c [--edge left|center|right|top|middle|bottom] [--axis x|y] [--gap N] [--align start|center|end] [--columns N] [--max-width N]'
+		if (!verb || extra !== undefined) die(usage)
+		for (const [k, v] of [['keys', rawKeys], ['edge', edge], ['axis', axis], ['gap', rawGap], ['align', align], ['columns', rawColumns], ['max-width', rawMaxWidth], ['label', label]]) {
+			if (v === true) die(`--${k} needs a value`)
+		}
+		if (rawKeys === undefined) die(`--keys is required (${usage})`)
+		const keys = normalizeKeys(rawKeys)
+		if (!keys.length) die('--keys needs at least one shape key')
+		const parseNum = (name, raw) => {
+			if (raw === undefined) return undefined
+			const n = Number(raw)
+			if (!Number.isFinite(n)) die(`--${name} must be a number`)
+			return n
+		}
+		const opts = {}
+		if (edge !== undefined) opts.edge = edge
+		if (axis !== undefined) opts.axis = axis
+		if (rawGap !== undefined) opts.gap = parseNum('gap', rawGap)
+		if (align !== undefined) opts.align = align
+		if (rawColumns !== undefined) opts.columns = parseNum('columns', rawColumns)
+		if (rawMaxWidth !== undefined) opts.maxWidth = parseNum('max-width', rawMaxWidth)
+		try {
+			validateArrangeOptions(verb, opts)
+		} catch (e) {
+			die(e.message)
+		}
+		const code = `return toucan.arrange(${JSON.stringify(verb)}, ${JSON.stringify(keys)}, ${JSON.stringify(opts)})`
+		print(await exec(code, 60000, label ?? `arrange ${verb}`, `arranging ${keys.length} shapes (${verb})`))
 		break
 	}
 	case 'exec': {
