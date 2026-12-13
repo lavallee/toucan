@@ -24,6 +24,19 @@ export interface LivePreviewProps {
 	className?: string
 }
 
+function toSafeExternalUrl(raw: string | null | undefined): string | null {
+	if (!raw) return null
+	try {
+		const parsed = new URL(raw)
+		if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password) {
+			return null
+		}
+		return parsed.href
+	} catch {
+		return null
+	}
+}
+
 /**
  * Opt-in live interactive preview frame for cooperating local dev origins.
  * Renders nothing until explicitly activated via `livePreviewState.activate(...)` or `<LivePreviewTrigger />`.
@@ -42,7 +55,7 @@ export function LivePreview({ controller = livePreviewState, onDeactivate, class
 	const isBlocked = Boolean(blocked) || (frameability !== null && !frameability.frameable)
 	const displayTitle = active?.title ?? blocked?.title ?? 'Live preview'
 	const displayUrl = active?.url ?? blocked?.url ?? null
-	const safeExternalUrl = displayUrl && /^https?:\/\//i.test(displayUrl) ? displayUrl : null
+	const safeExternalUrl = toSafeExternalUrl(displayUrl)
 	const blockReason = blocked?.reason ?? frameability?.reason ?? 'Live preview is unavailable for this origin. Open in new tab instead.'
 	const currentViewport = active?.viewport ?? 'desktop'
 	const frameWidth = active?.width ?? LIVE_PREVIEW_VIEWPORTS.desktop.width

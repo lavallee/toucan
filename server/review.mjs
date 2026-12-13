@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { MATRIX_PROTOCOL, MatrixValidationError, diffMatrixManifests, parseMatrixManifest } from '../lib/review-matrix.mjs'
 
 const protocol = 'toucan.review/1'
-const maxMatrixHistory = 50
+export const maxMatrixHistory = 20
 const maxImage = 5 << 20
 const keyPattern = /^[a-zA-Z0-9][a-zA-Z0-9._:@/-]{0,159}$/
 const sha256 = (data) => createHash('sha256').update(data).digest('hex')

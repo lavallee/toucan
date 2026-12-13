@@ -121,6 +121,37 @@ for (const [url, expectedCode] of [
 	assert.equal(ctrl.getState().blocked, null)
 	assert.equal(ctrl.deactivate(), false)
 
+	// Regression: credentialed, malformed, and unsafe-scheme URLs never leak into blocked.url or blocked.title
+	const credRes = ctrl.activate({ id: 'cred', url: 'http://alice:supersecret@localhost:3000/app' })
+	assert.equal(credRes.ok, false)
+	assert.equal(credRes.code, 'credentials_not_allowed')
+	assert.equal(credRes.blocked.url, null, 'credentialed URL must not leak into blocked.url')
+	assert.ok(!credRes.blocked.title.includes('supersecret'), 'credentialed URL must not leak into blocked.title')
+	assert.equal(credRes.fallbackAction, null)
+
+	const badSchemeRes = ctrl.activate({ id: 'js', url: 'javascript:alert(1)' })
+	assert.equal(badSchemeRes.ok, false)
+	assert.equal(badSchemeRes.code, 'disallowed_protocol')
+	assert.equal(badSchemeRes.blocked.url, null)
+
+	const malformedRes = ctrl.activate({ id: 'bad', url: 'not a valid url' })
+	assert.equal(malformedRes.ok, false)
+	assert.equal(malformedRes.code, 'invalid_url')
+	assert.equal(malformedRes.blocked.url, null)
+
+	// Regression: self-framing rejection when target origin matches hostOrigin
+	const selfFrameRes = ctrl.activate({
+		id: 'self-frame',
+		url: 'http://localhost:4173/canvas/demo',
+		hostOrigin: 'http://localhost:4173',
+	})
+	assert.equal(selfFrameRes.ok, false)
+	assert.equal(selfFrameRes.code, 'self_framing_not_allowed')
+	assert.equal(selfFrameRes.active, null)
+	assert.equal(selfFrameRes.blocked.origin, 'http://localhost:4173')
+	assert.equal(selfFrameRes.fallbackAction, 'open-in-new-tab')
+	assert.equal(ctrl.getActive(), null)
+
 	const beforeUnsub = events.length
 	unsub()
 	ctrl.activate({ id: 'after-unsub', url: 'http://localhost:3000/x' })
@@ -240,6 +271,9 @@ for (const [url, expectedCode] of [
 	assert.match(livePreviewSrc, /Deactivate/, 'LivePreview.tsx provides explicit Deactivate button')
 	assert.match(livePreviewSrc, /Open in new tab/, 'LivePreview.tsx provides Open in new tab fallback')
 	assert.match(livePreviewSrc, /@lyra-forge\/leyline\/ui\/button/, 'LivePreview.tsx uses Leyline Button primitive')
+	assert.match(livePreviewSrc, /new URL\(/, 'LivePreview.tsx validates external hrefs via new URL(...)')
+	assert.match(livePreviewSrc, /parsed\.username\s*\|\|\s*parsed\.password/, 'LivePreview.tsx rejects credentialed external hrefs')
+	assert.doesNotMatch(livePreviewSrc, /\^https\?:\\\/\\\//, 'LivePreview.tsx must not rely on naive regex for external hrefs')
 
 	const appSrc = readFileSync(new URL('../app/App.tsx', import.meta.url), 'utf8')
 	assert.match(appSrc, /<LivePreview\s*\/>/, 'App.tsx mounts opt-in <LivePreview />')

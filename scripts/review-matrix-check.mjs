@@ -9,12 +9,15 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import {
 	MATRIX_PROTOCOL,
+	MAX_ROUTES,
+	MAX_VIEWPORTS,
 	MatrixValidationError,
 	buildMatrixGraph,
 	computeMatrixLayout,
 	diffMatrixManifests,
 	parseMatrixManifest,
 } from '../lib/review-matrix.mjs'
+import { maxMatrixHistory, reviewMatrixPut } from '../server/review.mjs'
 import { describe, styleProblems } from '../lib/tg.mjs'
 
 const root = new URL('../', import.meta.url)
@@ -117,6 +120,109 @@ assert.throws(() => parseMatrixManifest({
 		},
 	}],
 }), MatrixValidationError)
+
+// Regression: reject path traversal in requireKey (route.id & revisionId).
+for (const badKey of ['home/../escape', 'home/..', 'a/b/../c']) {
+	assert.throws(() => parseMatrixManifest({
+		...unitBuild1,
+		routes: [{
+			id: badKey,
+			path: '/',
+			captures: { 390: { revisionId: 'rev-1', url: '/api/canvases/c/review/rev-1/image', w: 390, h: 844 } },
+		}],
+	}), MatrixValidationError, `expected route.id traversal to fail: ${badKey}`)
+	assert.throws(() => parseMatrixManifest({
+		...unitBuild1,
+		routes: [{
+			id: 'home',
+			path: '/',
+			captures: { 390: { revisionId: badKey, url: '/api/canvases/c/review/rev-1/image', w: 390, h: 844 } },
+		}],
+	}), MatrixValidationError, `expected revisionId traversal to fail: ${badKey}`)
+}
+
+// Regression: strict capture URL validation (reject traversal, control chars, unsafe schemes, external origins, credentials).
+for (const badCaptureUrl of [
+	'javascript:alert(1)',
+	'file:///etc/passwd',
+	'https://evil.example/tracker.png',
+	'http://evil.example/api/canvases/c/review/rev-1/image',
+	'//evil.example/api/canvases/c/review/rev-1/image',
+	'http://user:pass@localhost:4173/api/canvases/c/review/rev-1/image',
+	'/api/canvases/c/review/../../etc/passwd',
+	'/api/canvases/c/review/%2e%2e/secret',
+	'/api/canvases/c/review/rev-1/image\r\nX-Injected: 1',
+	'/api/canvases/c/review/rev-1/image\u0000',
+	'/not-api/image.png',
+]) {
+	assert.throws(() => parseMatrixManifest({
+		...unitBuild1,
+		routes: [{
+			id: 'home',
+			path: '/',
+			captures: { 390: { revisionId: 'rev-1', url: badCaptureUrl, w: 390, h: 844 } },
+		}],
+	}), MatrixValidationError, `expected capture url to fail: ${JSON.stringify(badCaptureUrl)}`)
+}
+// Local http review URL and explicitly allowlisted origin are accepted.
+assert.equal(parseMatrixManifest({
+	...unitBuild1,
+	routes: [{
+		id: 'home',
+		path: '/',
+		captures: { 390: { revisionId: 'rev-1', url: 'http://127.0.0.1:4173/api/canvases/c/review/rev-1/image', w: 390, h: 844 } },
+	}],
+}).routes[0].captures['390'].url, 'http://127.0.0.1:4173/api/canvases/c/review/rev-1/image')
+
+// Regression: strict build.url validation (only http/https, no credentials, no unsafe schemes).
+for (const badBuildUrl of [
+	'javascript:alert(1)',
+	'data:text/html,<h1>x</h1>',
+	'file:///etc/passwd',
+	'https://user:pass@preview.example.test/abc',
+	'https://preview.example.test/abc\nheader',
+	'not a url',
+]) {
+	assert.throws(() => parseMatrixManifest({
+		...unitBuild1,
+		build: { ...unitBuild1.build, url: badBuildUrl },
+	}), MatrixValidationError, `expected build.url to fail: ${JSON.stringify(badBuildUrl)}`)
+}
+
+// Regression: bounded manifest cardinality (viewports <= 16, routes <= 200, history <= 20).
+assert.equal(MAX_VIEWPORTS, 16)
+assert.equal(MAX_ROUTES, 200)
+assert.equal(maxMatrixHistory, 20)
+assert.throws(() => parseMatrixManifest({
+	...unitBuild1,
+	viewports: Array.from({ length: MAX_VIEWPORTS + 1 }, (_, i) => 200 + i * 10),
+}), MatrixValidationError, 'expected >16 viewports to fail')
+assert.throws(() => parseMatrixManifest({
+	...unitBuild1,
+	viewports: [390],
+	routes: Array.from({ length: MAX_ROUTES + 1 }, (_, i) => ({
+		id: `route-${i}`,
+		path: `/r/${i}`,
+		captures: { 390: { revisionId: `rev-${i}`, url: `/api/canvases/c/review/rev-${i}/image`, w: 390, h: 844 } },
+	})),
+}), MatrixValidationError, 'expected >200 routes to fail')
+
+{
+	const historyDir = join(temp, 'history-cap-test')
+	let lastResult
+	for (let i = 0; i < maxMatrixHistory + 5; i++) {
+		lastResult = reviewMatrixPut(historyDir, {
+			build: { commit: `commit-${String(i).padStart(4, '0')}` },
+			viewports: [390],
+			routes: [{
+				id: 'home',
+				path: '/',
+				captures: { 390: { revisionId: `rev-${i}`, url: `/api/canvases/c/review/rev-${i}/image`, w: 390, h: 844 } },
+			}],
+		})
+	}
+	assert.equal(lastResult.history.length, maxMatrixHistory, `matrix history must be capped at ${maxMatrixHistory}`)
+}
 
 // Deterministic layout and valid Toucan Graph (TG).
 const tg1 = buildMatrixGraph(unitBuild1)
