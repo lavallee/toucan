@@ -30,7 +30,7 @@ const browsers = process.env.PLAYWRIGHT_BROWSERS_PATH ?? join(homedir(), platfor
 const home = mkdtempSync(join(tmpdir(), 'toucan-home-')), data = mkdtempSync(join(tmpdir(), 'toucan-data-')), project = mkdtempSync(join(tmpdir(), 'toucan-project-'))
 const port = await freePort()
 const env = { ...process.env, HOME: home, PLAYWRIGHT_BROWSERS_PATH: browsers, TOUCAN_FETCH_PRIVATE: '1', TOUCAN_PORT: String(port) }
-for (const k of ['TOUCAN_URL', 'TOUCAN_CANVAS', 'TOUCAN_AGENT']) delete env[k]
+for (const k of ['TOUCAN_URL', 'TOUCAN_CANVAS', 'TOUCAN_AGENT', 'TOUCAN_CONFIG_DIR', 'XDG_CONFIG_HOME']) delete env[k]
 
 // A project: a README that links to a guide and shows a picture, a table, a PDF, and a secret that must stay unseen.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP8z8Dwn4GBgYGJgQEKAB4RAgEOBQLmAAAAAElFTkSuQmCC', 'base64')

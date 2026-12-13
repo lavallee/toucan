@@ -30,6 +30,8 @@ const port = await new Promise((r) => {
 const env = { ...process.env, HOME: home, PLAYWRIGHT_BROWSERS_PATH: browsers, TOUCAN_URL: '', TOUCAN_CANVAS: '' }
 delete env.TOUCAN_URL
 delete env.TOUCAN_CANVAS
+delete env.TOUCAN_CONFIG_DIR
+delete env.XDG_CONFIG_HOME
 
 const server = spawn(process.execPath, [join(ROOT, 'server/index.mjs'), '--port', String(port), '--data', data, '--headless'], { env, stdio: ['ignore', 'pipe', 'pipe'] })
 let serverLog = ''

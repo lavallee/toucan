@@ -20,7 +20,7 @@ const env = {
 	TOUCAN_URL: 'http://127.0.0.1:1',
 	TOUCAN_TOKEN: 'test-token',
 }
-for (const k of ['TOUCAN_CANVAS']) delete env[k]
+for (const k of ['TOUCAN_CANVAS', 'TOUCAN_CONFIG_DIR', 'XDG_CONFIG_HOME']) delete env[k]
 
 const run = (args, extraEnv = {}) =>
 	spawnSync(process.execPath, [BIN, ...args], {
