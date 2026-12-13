@@ -16,7 +16,7 @@ const port = socket.address().port
 await new Promise(done => socket.close(done))
 const env = { ...process.env, HOME: join(temp, 'home'), TOUCAN_PORT: String(port),
 	PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? join(homedir(), platform() === 'darwin' ? 'Library/Caches/ms-playwright' : '.cache/ms-playwright') }
-for (const key of ['TOUCAN_URL', 'TOUCAN_TOKEN', 'TOUCAN_CANVAS', 'TOUCAN_DATA']) delete env[key]
+for (const key of ['TOUCAN_URL', 'TOUCAN_TOKEN', 'TOUCAN_CANVAS', 'TOUCAN_DATA', 'TOUCAN_CONFIG_DIR', 'XDG_CONFIG_HOME']) delete env[key]
 mkdirSync(env.HOME, { recursive: true })
 const server = spawn(process.execPath, [join(root, 'server/index.mjs'), '--port', String(port), '--data', join(temp, 'data'), '--headless'], { env, stdio: ['ignore', 'pipe', 'pipe'] })
 let log = ''

@@ -25,7 +25,7 @@ process.env.HOME = home
 process.env.USERPROFILE = home
 process.env.PATH = shims // only the agents this check pretends to have
 process.env.TOUCAN_PORT = String(port)
-for (const k of ['TOUCAN_URL', 'TOUCAN_CANVAS', 'TOUCAN_DATA', 'TOUCAN_TOKEN', 'XDG_DATA_HOME', 'DISPLAY', 'WAYLAND_DISPLAY']) delete process.env[k]
+for (const k of ['TOUCAN_URL', 'TOUCAN_CANVAS', 'TOUCAN_DATA', 'TOUCAN_TOKEN', 'TOUCAN_CONFIG_DIR', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'DISPLAY', 'WAYLAND_DISPLAY']) delete process.env[k]
 
 const { dataHome, resolveData } = await import('../lib/paths.mjs')
 const projects = await import('../lib/projects.mjs')

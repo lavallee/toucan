@@ -32,6 +32,8 @@ const env = { ...process.env, HOME: home, CODEX_HOME: process.env.CODEX_HOME ?? 
 // Never the real server: the CLI must find this throwaway one.
 delete env.TOUCAN_URL
 delete env.TOUCAN_CANVAS
+delete env.TOUCAN_CONFIG_DIR
+delete env.XDG_CONFIG_HOME
 const server = spawn(process.execPath, [join(ROOT, 'server/index.mjs'), '--port', String(port), '--data', data], { cwd: ROOT, env, stdio: 'ignore' })
 await new Promise((r) => setTimeout(r, 1200))
 const run = promisify(execFile)

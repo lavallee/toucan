@@ -4,6 +4,7 @@ import { Button } from '@lyra-forge/leyline/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@lyra-forge/leyline/ui/popover'
 import { cn } from '@/lib/utils'
 import { AppBarButton } from '@lyra-forge/leyline/app-bar'
+import { embedSceneInPng, embedSceneInSvg } from '../lib/scene-embed.mjs'
 import { api, canvasName, token } from './net'
 
 const SPEEDS = [
@@ -34,6 +35,13 @@ function save(name: string, data: BlobPart, type: string) {
 	setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 const bytesOf = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+const sceneForEmbed = async () => {
+	try {
+		return JSON.parse(await graphAs('tg'))
+	} catch {
+		return null
+	}
+}
 
 // A rendition: a named picture of part of the canvas that documents include by name (server/renditions.mjs).
 type Rendition = { name: string; state: 'current' | 'behind' | 'unpublished'; why?: string; format: string; picture: string | null; catalogue: string }
@@ -74,16 +82,33 @@ export function ExportMenu() {
 	const toucan = () => (window as any).toucan
 	const empty = () => new Error('There is nothing on the canvas to export.')
 	const svg = run('svg', async () => {
-		// The picture carries its title and what it says in words, for a screen reader and for search.
+		// The picture carries its title, what it says in words (for screen readers/search), and the round-trip scene payload.
 		const title = document.title.replace(/ · toucan$/, '')
-		const r = await toucan()?.svg?.({ title, desc: await graphAs('text') })
+		const [desc, scene] = await Promise.all([graphAs('text'), sceneForEmbed()])
+		const r = await toucan()?.svg?.({ title, desc })
 		if (!r) throw empty()
-		save(`${canvasName}.svg`, r.svg, 'image/svg+xml')
+		let out = r.svg
+		if (scene) {
+			try {
+				out = embedSceneInSvg(r.svg, scene)
+			} catch {
+				// Fall back to raw SVG if embedding fails so export never breaks.
+			}
+		}
+		save(`${canvasName}.svg`, out, 'image/svg+xml')
 	})
 	const png = run('png', async () => {
-		const b64 = await toucan()?.screenshot?.({ max: 3000 })
+		const [b64, scene] = await Promise.all([toucan()?.screenshot?.({ max: 3000 }), sceneForEmbed()])
 		if (!b64) throw empty()
-		save(`${canvasName}.png`, bytesOf(b64), 'image/png')
+		let out = bytesOf(b64)
+		if (scene) {
+			try {
+				out = embedSceneInPng(out, scene)
+			} catch {
+				// Fall back to raw PNG if embedding fails so export never breaks.
+			}
+		}
+		save(`${canvasName}.png`, out, 'image/png')
 	})
 	const gif = run('gif', async () => {
 		const r = await toucan()?.animate?.({ step: SPEEDS.find((s) => s.id === speed)!.step })

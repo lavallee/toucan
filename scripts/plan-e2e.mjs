@@ -26,7 +26,7 @@ const port = await new Promise((r) => {
 	const s = createServer().listen(0, '127.0.0.1', () => (r(s.address().port), s.close()))
 })
 const env = { ...process.env, HOME: home, USERPROFILE: home, XDG_DATA_HOME: join(home, '.local/share'), XDG_CONFIG_HOME: join(home, '.config'), PLAYWRIGHT_BROWSERS_PATH: browsers, TOUCAN_PORT: String(port), TOUCAN_PLAN_POLL: '700' }
-for (const k of ['TOUCAN_URL', 'TOUCAN_CANVAS', 'TOUCAN_DATA', 'TOUCAN_TOKEN', 'TOUCAN_AGENT', 'TOUCAN_HOST', 'TOUCAN_PUBLIC_URL', 'TOUCAN_PUBLIC_HOST']) delete env[k]
+for (const k of ['TOUCAN_URL', 'TOUCAN_CANVAS', 'TOUCAN_DATA', 'TOUCAN_TOKEN', 'TOUCAN_AGENT', 'TOUCAN_HOST', 'TOUCAN_PUBLIC_URL', 'TOUCAN_PUBLIC_HOST', 'TOUCAN_CONFIG_DIR']) delete env[k]
 // A plan source as a plugin on PATH: the example adapter, as someone would install it.
 const bin = join(home, 'bin')
 mkdirSync(bin)

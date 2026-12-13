@@ -24,6 +24,7 @@ const port = await new Promise((r) => {
 	const s = createServer().listen(0, '127.0.0.1', () => (r(s.address().port), s.close()))
 })
 const env = { ...process.env, HOME: home, TOUCAN_HEADLESS_MAX: '8', CODEX_HOME: process.env.CODEX_HOME ?? join(homedir(), '.codex'), PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? join(homedir(), platform() === 'darwin' ? 'Library/Caches/ms-playwright' : '.cache/ms-playwright') }
+for (const k of ['TOUCAN_CONFIG_DIR', 'XDG_CONFIG_HOME']) delete env[k]
 const server = spawn(process.execPath, [join(ROOT, 'server/index.mjs'), '--port', String(port), '--data', data, '--headless'], { cwd: ROOT, env, stdio: 'ignore' })
 await new Promise((r) => setTimeout(r, 1000))
 const run = promisify(execFile)

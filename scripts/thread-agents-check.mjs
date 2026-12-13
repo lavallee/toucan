@@ -75,7 +75,7 @@ const port = await new Promise((r) => {
 	const s = createServer().listen(0, '127.0.0.1', () => (r(s.address().port), s.close()))
 })
 const env = { ...process.env, HOME: home, PATH: `${bin}${delimiter}${process.env.PATH}` }
-for (const k of ['TOUCAN_URL', 'TOUCAN_CANVAS', 'TOUCAN_AGENT', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'TOUCAN_PLUGIN_PATH']) delete env[k]
+for (const k of ['TOUCAN_URL', 'TOUCAN_CANVAS', 'TOUCAN_AGENT', 'TOUCAN_CONFIG_DIR', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'TOUCAN_PLUGIN_PATH']) delete env[k]
 const server = spawn(process.execPath, [join(ROOT, 'server/index.mjs'), '--port', String(port), '--data', data], { env, stdio: ['ignore', 'pipe', 'pipe'] })
 let serverLog = ''
 server.stdout.on('data', (d) => (serverLog += d))
