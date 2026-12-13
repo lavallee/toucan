@@ -7,6 +7,7 @@
 
 import ELK from 'elkjs/lib/elk.bundled.js'
 import { fromExcalidraw, toExcalidrawElements, wrap, layoutMissing } from '../lib/tg.mjs'
+import { computePngScale, resolveExcalidrawExportElements } from '../lib/export-utils.mjs'
 import { pulse as glow } from './pulses'
 import { refsOfShape } from './reference-links'
 import { excalidrawScene } from './scene'
@@ -233,18 +234,20 @@ export function makeExcalidrawHelpers(api, ex) {
 		if (els.length) api.scrollToContent(els, { fitToContent: true, animate: true })
 	}
 
-	/** PNG of the scene (or of some keys) as base64, at most `max` px on its long side. */
-	async function screenshot({ keys, max = 1800 } = {}) {
-		let els = live()
-		if (keys?.length) {
-			// A frame brings its contents; a box brings its label.
-			const ids = new Set(keys.map(get).filter(Boolean).map((e) => e.id))
-			els = els.filter((e) => ids.has(e.id) || ids.has(e.frameId) || ids.has(e.containerId))
-			const inner = new Set(els.map((e) => e.id))
-			els = live().filter((e) => inner.has(e.id) || inner.has(e.containerId))
-		}
+	/** PNG of the scene (or of some keys) as base64, scaled by `scale` and/or capped at `max` px on its long side (default 1800). */
+	async function screenshot({ keys, max, scale } = {}) {
+		const els = resolveExcalidrawExportElements(live(), { keyOf }, keys)
 		if (!els.length) return null
-		const blob = await ex.exportToBlob({ elements: els, appState: { ...api.getAppState(), exportBackground: true, viewBackgroundColor: '#ffffff', exportWithDarkMode: false }, files: api.getFiles(), maxWidthOrHeight: max, mimeType: 'image/png' })
+		const blob = await ex.exportToBlob({
+			elements: els,
+			appState: { ...api.getAppState(), exportBackground: true, viewBackgroundColor: '#ffffff', exportWithDarkMode: false },
+			files: api.getFiles(),
+			getDimensions: (width, height) => {
+				const s = computePngScale(Math.max(width, height), { scale, max })
+				return { width: Math.max(1, Math.round(width * s)), height: Math.max(1, Math.round(height * s)), scale: s }
+			},
+			mimeType: 'image/png',
+		})
 		const buf = new Uint8Array(await blob.arrayBuffer())
 		let s = ''
 		for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000))
@@ -261,13 +264,7 @@ export function makeExcalidrawHelpers(api, ex) {
 
 	/** The scene (or some keys) as an SVG, with its fonts inside it. `title` and `desc` go in as the SVG's own. */
 	async function svg({ keys, title, desc, padding = 32 } = {}) {
-		let els = live()
-		if (keys?.length) {
-			const ids = new Set(keys.map(get).filter(Boolean).map((e) => e.id))
-			els = els.filter((e) => ids.has(e.id) || ids.has(e.frameId) || ids.has(e.containerId))
-			const inner = new Set(els.map((e) => e.id))
-			els = live().filter((e) => inner.has(e.id) || inner.has(e.containerId))
-		}
+		const els = resolveExcalidrawExportElements(live(), { keyOf }, keys)
 		if (!els.length) return null
 		const node = await ex.exportToSvg({ elements: els, appState: { ...api.getAppState(), exportBackground: true, viewBackgroundColor: '#ffffff', exportWithDarkMode: false }, files: api.getFiles(), exportPadding: padding })
 		return { svg: withWords(new XMLSerializer().serializeToString(node), { title, desc }), width: Math.round(parseFloat(node.getAttribute('width'))), height: Math.round(parseFloat(node.getAttribute('height'))) }

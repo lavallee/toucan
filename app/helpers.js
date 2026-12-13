@@ -8,6 +8,7 @@
 import ELK from 'elkjs/lib/elk.bundled.js'
 import { Box as tl_Box, createShapeId, createBindingId, toRichText, renderPlaintextFromRichText, fitFrameToContent, GeoShapeGeoStyle, DefaultColorStyle, DefaultFillStyle, DefaultDashStyle, DefaultSizeStyle } from 'tldraw'
 import { fromTldraw, layoutMissing } from '../lib/tg.mjs'
+import { computePngScale, resolveTldrawExportIds } from '../lib/export-utils.mjs'
 import { lookRichText } from '../lib/looks.mjs'
 import { kitText } from '../lib/kits.mjs'
 import { kitsAtom } from './kits'
@@ -711,29 +712,37 @@ export function makeHelpers(editor) {
 		return { x: x - p.x, y: y - p.y }
 	}
 
-	/** PNG of the page (or of some keys) as base64, at most `max` px on its long side. */
-	const MAX_SIDE = 4096 // the longest side, in pixels, a picture is first drawn at (a bigger board is drawn smaller, then shrunk)
-	async function screenshot({ keys, max = 1800 } = {}) {
-		const ids = keys?.length ? keys.map(idFor) : [...editor.getCurrentPageShapeIds()]
+	/** PNG of the page (or of some keys) as base64, scaled by `scale` and/or capped at `max` px on its long side (default 1800). */
+	const MAX_SIDE = 4096 // the longest side, in pixels, a downscaled picture is first drawn at (a bigger board is drawn smaller, then shrunk)
+	async function screenshot({ keys, max, scale } = {}) {
+		const ids = resolveTldrawExportIds(editor, { idFor, keyOf }, keys)
 		if (!ids.length) return null
 		const b = editor.getShapesPageBounds(ids)
+		if (!b) return null
 		const side = Math.max(b.w + 64, b.h + 64)
-		const scale = Math.min(1, max / side)
-		// tldraw sets a label's text for the scale it draws at, so a short arrow label that fits on one line at full size wraps (and loses
-		// its top line) in a picture drawn at a fifth of it. Draw at full size, as far as a canvas holds, and shrink the picture instead.
-		const drawn = Math.max(scale, Math.min(1, MAX_SIDE / side))
-		const { blob: full } = await editor.toImage(ids, { format: 'png', background: true, scale: drawn, pixelRatio: 1, padding: 32 })
-		let blob = full
-		if (drawn > scale * 1.01) {
-			const bitmap = await createImageBitmap(full)
-			const canvas = document.createElement('canvas')
-			canvas.width = Math.max(1, Math.round((bitmap.width * scale) / drawn))
-			canvas.height = Math.max(1, Math.round((bitmap.height * scale) / drawn))
-			const ctx = canvas.getContext('2d')
-			ctx.imageSmoothingQuality = 'high'
-			ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-			bitmap.close()
-			blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+		const targetScale = computePngScale(side, { scale, max })
+		let blob
+		if (targetScale >= 1) {
+			// Render SVG at 1x native layout (avoiding label re-wrapping) and rasterize at targetScale pixelRatio for crisp output.
+			const { blob: full } = await editor.toImage(ids, { format: 'png', background: true, scale: 1, pixelRatio: targetScale, padding: 32 })
+			blob = full
+		} else {
+			// tldraw sets a label's text for the scale it draws at, so a short arrow label that fits on one line at full size wraps (and loses
+			// its top line) in a picture drawn at a fifth of it. Draw at full size, as far as a canvas holds, and shrink the picture instead.
+			const drawn = Math.max(targetScale, Math.min(1, MAX_SIDE / side))
+			const { blob: full } = await editor.toImage(ids, { format: 'png', background: true, scale: drawn, pixelRatio: 1, padding: 32 })
+			blob = full
+			if (drawn > targetScale * 1.01) {
+				const bitmap = await createImageBitmap(full)
+				const canvas = document.createElement('canvas')
+				canvas.width = Math.max(1, Math.round((bitmap.width * targetScale) / drawn))
+				canvas.height = Math.max(1, Math.round((bitmap.height * targetScale) / drawn))
+				const ctx = canvas.getContext('2d')
+				ctx.imageSmoothingQuality = 'high'
+				ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+				bitmap.close()
+				blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+			}
 		}
 		const buf = new Uint8Array(await blob.arrayBuffer())
 		let s = ''
@@ -754,7 +763,7 @@ export function makeHelpers(editor) {
 	 * `title` and `desc` go in as the SVG's own (`toucan export` gives it the canvas's title and its description in words).
 	 */
 	async function svg({ keys, title, desc, padding = 32 } = {}) {
-		const ids = keys?.length ? keys.map(idFor).filter((id) => editor.getShape(id)) : [...editor.getCurrentPageShapeIds()]
+		const ids = resolveTldrawExportIds(editor, { idFor, keyOf }, keys)
 		if (!ids.length) return null
 		const made = await editor.getSvgString(ids, { background: true, padding })
 		return made ? { svg: withWords(made.svg, { title, desc }), width: Math.round(made.width), height: Math.round(made.height) } : null

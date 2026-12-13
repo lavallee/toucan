@@ -7,11 +7,21 @@ All notable changes to toucan are recorded here. The format follows
 
 ### Added
 
+- Give comment threads agents of their own so multiple agents can collaborate on a single canvas (`thread-agents`), and dispatch threads to external agents via `toucan-dispatch-*` connectors (`dispatch`).
 - Bind a canvas export to a repository file with `repo bind`, preview its Git diff with `repo diff`, and write it with `repo write`. `proposals accept --writeback` accepts selected proposals and writes the accepted graph to that target. Pending proposals stay on the canvas, and changed repository files are preserved for review.
+- Round-trip PNG (`tEXt`) and SVG (`<metadata data-toucan-scene="1">`) scene embedding in both the CLI (`export`/`screenshot`/`import`) and browser Export menu, plus `#state=` shareable playground URLs.
+- High-resolution PNG export options `--scale <n>` and `--max <px>` on `toucan export` and `toucan screenshot` (both tldraw and Excalidraw engines).
+- CLI DevEx improvements: per-subcommand `--help`, actionable CLI errors, published `.d.ts` type declarations (`client.d.ts`, `tg.d.ts`, `scene-embed.d.ts`), and explicit README non-goals.
 
 ### Changed
 
 - Bound canvases respect explicit withdrawal of an agent profile. Providers can request a fresh eligibility check on each use.
+- Config directory discovery (`lib/paths.mjs`) now respects `TOUCAN_CONFIG_DIR` and `XDG_CONFIG_HOME` before falling back to `~/.config/toucan`, preventing isolated tests and agents from overwriting a live `server.json`.
+- Unified the Toucan brochure and explorer chrome onto the Admiralty OSS design system.
+
+### Fixed
+
+- `toucan export OUT --keys K[,K...]` no longer crashes with `TypeError: Cannot read properties of null (reading 'w')` on PNG or reports `canvas is empty` on SVG when exporting frame keys (including descendants and internal bound arrows) or shapes with non-canonical IDs.
 
 ## [0.26.0] — 2026-12-02
 
