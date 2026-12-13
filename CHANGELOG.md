@@ -5,6 +5,18 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-12-13
+
+### Added
+
+- **Warm headless Chromium pool & SVG-first MCP picture fast path:** Reusable warm Chromium browser/page pool in `server/headless.mjs` (avoiding cold launches across canvases, with crash recovery, idle eviction, and `/api/health` pool stats) plus a zero-browser server-side SVG fast path & LRU picture cache (`server/picture-svg.mjs`, **1.9–3.7 ms** cold/cached) wired into `/api/canvases/:canvas/picture` and `toucan_canvas_picture` / `toucan_screenshot`.
+- **Off-thread ELK layout worker & subgraph LRU cache:** Offloaded Node.js ELK layout into an unref'd `worker_threads` worker (`lib/elk-worker.mjs`, keeping the main event loop responsive during large layouts) with a 128-entry deterministic content-hash LRU cache (**~94× faster** on unchanged layouts/subgraphs, `<1 ms` hits).
+- **Repeatable 130+ node pan/zoom FPS benchmark (`scripts/bench-fps.mjs`):** Measures `requestAnimationFrame` frame times at 25% zoom in isolated headless Chromium (60.0 FPS steady-state pan on 136 nodes / 279 shapes).
+
+### Fixed
+
+- **Excalidraw arrow-binding drift on node redraws (`lib/excalidraw-bindings.mjs`):** Moving, resizing, or changing shape types of keyed nodes/frames in Excalidraw mode now cleanly rebinds and reprojects bound arrows (preserving elbowed routing, custom multi-point waypoints, sharp corners, and recentered labels) and keeps `boundElements` deduplicated.
+
 ## [0.28.0] — 2026-12-13
 
 ### Changed
