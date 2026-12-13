@@ -423,7 +423,7 @@ export function ThreadsLayer({ toucan, subscribe }: { toucan: any; subscribe: (o
 		return !at || !page || at === page
 	}
 	const shown = threads.filter((t) => onPage(t.anchor) && (t.status === 'open' || showClosed || t.id === active))
-	hasOverlayRef.current = shown.length > 0 || !!draft || placing
+	hasOverlayRef.current = threads.some((t) => t.status === 'open' || showClosed || t.id === active) || !!draft || placing
 	const viewport = toucan.viewportBounds?.()
 	const width = host.current?.clientWidth ?? 0, height = host.current?.clientHeight ?? 0
 	const pinOf = (a: Anchor): Point | null => {

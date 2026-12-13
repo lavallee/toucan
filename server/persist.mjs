@@ -75,6 +75,8 @@ export function createDebouncedWriter({
 		if (!dirty) {
 			dirty = true
 			firstDirtyAt = t
+		} else if (firstDirtyAt === null) {
+			firstDirtyAt = t
 		}
 		cancel()
 		const elapsed = t - firstDirtyAt

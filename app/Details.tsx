@@ -134,7 +134,8 @@ export function DetailsCard({ toucan, subscribe }: { toucan: any; subscribe: (on
 	useEffect(() => {
 		let frame = 0
 		let last: string | null = null
-		const read = () => {
+		const read = (fromCamera = false) => {
+			if (fromCamera && !showingRef.current) return
 			cancelAnimationFrame(frame)
 			frame = requestAnimationFrame(() => {
 				const selected = toucan.selectedKey()
@@ -143,15 +144,12 @@ export function DetailsCard({ toucan, subscribe }: { toucan: any; subscribe: (on
 				last = selected
 				const next = selected && toucan.isIdle() ? selected : null
 				setKey(next)
-				if (next && showingRef.current) redraw((n) => n + 1)
+				if (next && (!fromCamera || showingRef.current)) redraw((n) => n + 1)
 			})
 		}
-		const onCamera = () => {
-			if (!showingRef.current) return
-			read()
-		}
+		const onCamera = () => read(true)
 		read()
-		const stop = subscribe(read)
+		const stop = subscribe(() => read(false))
 		const stopCamera = toucan.onCamera?.(onCamera)
 		return () => {
 			cancelAnimationFrame(frame)
