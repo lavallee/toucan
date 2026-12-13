@@ -418,22 +418,26 @@ export function makeExcalidrawHelpers(api, ex) {
 			else byKey.set(key, el)
 		}
 		if (missing.length) throw new Error(`arrange: unknown shape key(s): ${missing.join(', ')}`)
-		const items = unique.map((key) => {
+		const movable = []
+		const skipped = []
+		for (const key of unique) {
+			const el = byKey.get(key)
+			if (scene.isPlan(el.id) || scene.holdsPlan(el.id)) skipped.push(key)
+			else movable.push(key)
+		}
+		if (!movable.length) return { verb, moved: 0, moves: [], ...(skipped.length ? { skipped } : {}) }
+		const items = movable.map((key) => {
 			const b = boxOf(byKey.get(key))
 			return { key, x: b.x, y: b.y, w: b.w, h: b.h }
 		})
 		const moves = arrangeBoxes(items, verb, opts)
-		const changed = moves.filter((m) => {
-			if (Math.abs(m.dx) <= 1e-9 && Math.abs(m.dy) <= 1e-9) return false
-			const el = byKey.get(m.key)
-			return !scene.isPlan(el.id) && !scene.holdsPlan(el.id)
-		})
+		const changed = moves.filter((m) => Math.abs(m.dx) > 1e-9 || Math.abs(m.dy) > 1e-9)
 		if (changed.length) {
 			scene.batch(() => {
 				for (const m of changed) scene.place(byKey.get(m.key).id, { x: m.x, y: m.y }, { carry: true })
 			})
 		}
-		return { verb, moved: changed.length, moves }
+		return { verb, moved: changed.length, moves, ...(skipped.length ? { skipped } : {}) }
 	}
 
 	return { engine: 'excalidraw', isPlanShape, scene, measure, fixes: FIXES, tidy: scopedTidy(scene, scopeId), get, text, keyOf, summary, arrange, graph, applyGraph, _planRender, _busyKeys, remove, zoomTo, screenshot, svg, animate, pulse, selection, propose, proposals, accept, reject, selectedProposals, _track, reveal, ...threadView }

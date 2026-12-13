@@ -869,7 +869,15 @@ export function makeHelpers(editor) {
 			else byKey.set(key, s)
 		}
 		if (missing.length) throw new Error(`arrange: unknown shape key(s): ${missing.join(', ')}`)
-		const items = unique.map((key) => {
+		const movable = []
+		const skipped = []
+		for (const key of unique) {
+			const s = byKey.get(key)
+			if (scene.isPlan(s.id) || scene.holdsPlan(s.id)) skipped.push(key)
+			else movable.push(key)
+		}
+		if (!movable.length) return { verb, moved: 0, moves: [], ...(skipped.length ? { skipped } : {}) }
+		const items = movable.map((key) => {
 			const s = byKey.get(key)
 			const b = editor.getShapePageBounds(s)
 			return b ? { key, x: b.x, y: b.y, w: b.w, h: b.h } : { key, x: s.x, y: s.y, w: 0, h: 0 }
@@ -879,14 +887,13 @@ export function makeHelpers(editor) {
 		for (const m of moves) {
 			if (Math.abs(m.dx) <= 1e-9 && Math.abs(m.dy) <= 1e-9) continue
 			const s = byKey.get(m.key)
-			if (scene.isPlan(s.id) || scene.holdsPlan(s.id)) continue
 			updates.push({ id: s.id, type: s.type, x: s.x + m.dx, y: s.y + m.dy })
 		}
 		if (updates.length) {
 			editor.markHistoryStoppingPoint(`arrange ${verb}`)
 			editor.updateShapes(updates)
 		}
-		return { verb, moved: updates.length, moves }
+		return { verb, moved: updates.length, moves, ...(skipped.length ? { skipped } : {}) }
 	}
 
 	const api = { engine: 'tldraw', isPlanShape, idFor, get, text, summary, node, frame, edge, remove, layout, arrange, find, zoomTo, graph, applyGraph, _planRender, _busyKeys, screenshot, svg, animate, pulse, notes, resolveNote, selection, propose, proposals, accept, reject, selectedProposals, _track, reveal, ...threadView, keyOf, scene, measure: ({ within } = {}) => measureCanvas(scene, { within: within ? scopeId(within) : undefined }), fixes: FIXES, tidy: scopedTidy(scene, scopeId) }

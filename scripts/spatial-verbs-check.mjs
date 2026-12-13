@@ -1,7 +1,7 @@
 // Deterministic regression checks for lib/spatial-verbs.mjs and the `toucan arrange` CLI.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -252,4 +252,23 @@ function assertDeltaConsistency(items, moves, label) {
 		rmSync(work, { recursive: true, force: true })
 		rmSync(home, { recursive: true, force: true })
 	}
+}
+
+// 7. Static wiring check: both arrange() helpers filter plan-pinned shapes BEFORE arrangeBoxes()
+{
+	for (const rel of ['app/helpers.js', 'app/excalidraw-helpers.js']) {
+		const src = readFileSync(join(ROOT, rel), 'utf8')
+		const fnStart = src.indexOf('function arrange(verb, keys, opts = {})')
+		assert.ok(fnStart >= 0, `${rel}: defines arrange()`)
+		const fnBody = src.slice(fnStart, fnStart + 2500)
+		const planGuardIdx = fnBody.search(/scene\.isPlan\([^)]+\)\s*\|\|\s*scene\.holdsPlan\([^)]+\)/)
+		const arrangeCallIdx = fnBody.indexOf('arrangeBoxes(')
+		assert.ok(planGuardIdx >= 0, `${rel}: checks scene.isPlan || scene.holdsPlan in arrange()`)
+		assert.ok(arrangeCallIdx >= 0, `${rel}: calls arrangeBoxes() in arrange()`)
+		assert.ok(
+			planGuardIdx < arrangeCallIdx,
+			`${rel}: must filter plan-pinned shapes before calling arrangeBoxes()`,
+		)
+	}
+	console.log('ok  spatial-verbs: both canvas arrange() helpers filter plan-pinned shapes before arrangeBoxes()')
 }
