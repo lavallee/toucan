@@ -21,6 +21,7 @@ import { canvasShapeUtils, schemaShapeUtils } from './looks'
 import { loadKits } from './kits'
 import { bakeTools } from './bake.js'
 import { getAppearance, setTheme, useAppearance, type Theme } from './theme'
+import { cullToViewport, DEFAULT_CULL_MARGIN, intersectsViewport } from '../lib/canvas-lod.mjs'
 import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
 import geistItalic from '@fontsource-variable/geist/files/geist-latin-wght-italic.woff2?url'
 
@@ -39,34 +40,51 @@ if (clean) DefaultDashStyle.setDefaultValue('solid')
 
 /** Halos on shapes an agent just changed, and the cursors of agents at work, drawn in front of the canvas. */
 function AgentPulses() {
-	const editor = useEditor()
 	const pulses = usePulses()
 	const agents = useAgents()
+	// Avoid subscribing to camera updates on every pan/zoom frame when no pulses or agents are active.
+	if (!pulses.length && !agents.length) return null
+	return <ActiveAgentPulses pulses={pulses} agents={agents} />
+}
+
+function ActiveAgentPulses({ pulses, agents }: { pulses: ReturnType<typeof usePulses>; agents: ReturnType<typeof useAgents> }) {
+	const editor = useEditor()
+	const { x, y, z } = useValue('camera', () => editor.getCamera(), [editor])
+	const viewport = useValue('pulse viewport', () => editor.getViewportPageBounds(), [editor])
 	const cursors = useValue(
 		'agent cursors',
 		() =>
-			agents.map((a) => {
+			agents.flatMap((a) => {
 				// The first box it names or adds; an arrow only if it touched nothing else.
 				const shapes = a.target.map((id: any) => editor.getShape(id)).filter(Boolean)
 				const s = shapes.find((s) => s!.type !== 'arrow') ?? shapes[0]
 				const b = s && editor.getShapePageBounds(s)
-				return { a, box: b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null }
+				const box = b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null
+				if (!box || !intersectsViewport(box, viewport, DEFAULT_CULL_MARGIN)) return []
+				return [{ a, box }]
 			}),
-		[editor, agents],
+		[editor, agents, viewport],
 	)
 	const groups = useValue(
 		'agent pulses',
 		() =>
-			pulses.map((p) => {
+			pulses.flatMap((p) => {
 				const shapes = p.ids.map((id: any) => editor.getShape(id)).filter(Boolean)
-				const boxes = shapes.filter((s) => s.type !== 'arrow').map((s) => editor.getShapePageBounds(s)!).map(({ x, y, w, h }) => ({ x, y, w, h }))
+				const boxes = cullToViewport(
+					shapes.filter((s) => s.type !== 'arrow').map((s) => editor.getShapePageBounds(s)!).map(({ x, y, w, h }) => ({ x, y, w, h })),
+					viewport,
+					(b) => b,
+					DEFAULT_CULL_MARGIN,
+				)
 				// Arrows glow along their path, not their bounding box.
-				const lines = shapes.filter((s) => s.type === 'arrow').map((s) => editor.getShapePageTransform(s).applyToPoints(editor.getShapeGeometry(s).vertices).map(({ x, y }) => ({ x, y })))
-				return { p, boxes, lines }
+				const lines = shapes
+					.filter((s) => s.type === 'arrow' && intersectsViewport(editor.getShapePageBounds(s), viewport, DEFAULT_CULL_MARGIN))
+					.map((s) => editor.getShapePageTransform(s).applyToPoints(editor.getShapeGeometry(s).vertices).map(({ x, y }) => ({ x, y })))
+				if (!boxes.length && !lines.length) return []
+				return [{ p, boxes, lines }]
 			}),
-		[editor, pulses],
+		[editor, pulses, viewport],
 	)
-	const { x, y, z } = useValue('camera', () => editor.getCamera(), [editor])
 	if (!groups.length && !cursors.length) return null
 	// In front of the canvas, so frames and filled shapes can't hide them; page space via the camera.
 	return (

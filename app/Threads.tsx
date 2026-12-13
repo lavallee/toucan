@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { AppBarButton } from '@lyra-forge/leyline/app-bar'
 import { Popover, PopoverContent, PopoverTrigger } from '@lyra-forge/leyline/ui/popover'
 import { canBulkClose, stateOf, type BulkCloseMode } from '../lib/thread-state.mjs'
+import { DEFAULT_CULL_MARGIN, intersectsViewport } from '../lib/canvas-lod.mjs'
 import { api } from './net'
 import {
 	adoptNotes,
@@ -322,13 +323,15 @@ type Point = { x: number; y: number }
 export function ThreadsLayer({ toucan, subscribe }: { toucan: any; subscribe: (onChange: () => void) => () => void }) {
 	const { threads, active, placing, showClosed, draft, panel } = useThreads()
 	const host = useRef<HTMLDivElement>(null)
+	const hasOverlayRef = useRef(false)
 	const [, redraw] = useState(0)
 	const [drag, setDrag] = useState<{ from: Point; to: Point } | null>(null)
 
-	// Pins follow the camera and the shapes they're on.
+	// Pins follow the camera and the shapes they're on, but skip camera/store redraws when no overlays exist.
 	useEffect(() => {
 		let frame = 0
 		const again = () => {
+			if (!hasOverlayRef.current) return
 			cancelAnimationFrame(frame)
 			frame = requestAnimationFrame(() => redraw((n) => n + 1))
 		}
@@ -420,16 +423,20 @@ export function ThreadsLayer({ toucan, subscribe }: { toucan: any; subscribe: (o
 		return !at || !page || at === page
 	}
 	const shown = threads.filter((t) => onPage(t.anchor) && (t.status === 'open' || showClosed || t.id === active))
+	hasOverlayRef.current = shown.length > 0 || !!draft || placing
+	const viewport = toucan.viewportBounds?.()
 	const width = host.current?.clientWidth ?? 0, height = host.current?.clientHeight ?? 0
 	const pinOf = (a: Anchor): Point | null => {
 		const b = boxOf(a)
 		return b ? toScreen({ x: b.x + b.w, y: b.y }) : null
 	}
-	// Threads on the same spot sit side by side.
+	// Threads on the same spot sit side by side; off-viewport pins are culled so they don't mount DOM nodes.
 	const taken = new Map<string, number>()
 	const pins = shown.flatMap((t) => {
-		const p = pinOf(t.anchor)
-		if (!p) return []
+		const b = boxOf(t.anchor)
+		if (!b) return []
+		if (t.id !== active && viewport && !intersectsViewport(b, viewport, DEFAULT_CULL_MARGIN)) return []
+		const p = toScreen({ x: b.x + b.w, y: b.y })
 		const spot = `${Math.round(p.x)},${Math.round(p.y)}`
 		const n = taken.get(spot) ?? 0
 		taken.set(spot, n + 1)

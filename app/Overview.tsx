@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { atom, computed, useValue, type Editor, type TLShape } from 'tldraw'
 import { Button } from '@lyra-forge/leyline/ui/button'
 import { cn } from '@/lib/utils'
+import { cullSegmentsToViewport, cullToViewport, DEFAULT_CULL_MARGIN, isLowDetailZoom, LOD_ZOOM_THRESHOLD } from '../lib/canvas-lod.mjs'
 
 // Past a certain distance a system diagram's boxes can't be read and its arrows are just a tangle. So, zoomed out, it
 // shows what can be read: its frames, and how many connections run between them. Nothing in the document changes, and
 // agents, exports and thumbnails still see every shape.
 
-const READABLE_ZOOM = 0.35
+const READABLE_ZOOM = LOD_ZOOM_THRESHOLD
 export const systemFormat = atom('toucan system format', false)
 const showEverything = atom('toucan show everything', false)
 /** Set while taking a picture of the canvas, so the picture has every shape in it. */
@@ -18,7 +19,7 @@ const cache = new WeakMap<Editor, { showing: { get(): boolean }; hiding: { get()
 function stateFor(editor: Editor) {
 	let state = cache.get(editor)
 	if (!state) {
-		const showing = computed('toucan overview showing', () => systemFormat.get() && !showEverything.get() && editor.getZoomLevel() < READABLE_ZOOM)
+		const showing = computed('toucan overview showing', () => systemFormat.get() && !showEverything.get() && isLowDetailZoom(editor.getZoomLevel()))
 		const hiding = computed('toucan overview hiding', () => showing.get() && picturesInProgress.get() === 0)
 		state = { showing, hiding }
 		cache.set(editor, state)
@@ -101,7 +102,7 @@ function readGraph(editor: Editor) {
 export function SystemOverview({ editor }: { editor: Editor }) {
 	const active = useValue('overview showing', () => overviewShowing(editor), [editor])
 	const off = useValue('overview off', () => showEverything.get(), [])
-	const zoomedOut = useValue('zoomed out', () => systemFormat.get() && editor.getZoomLevel() < READABLE_ZOOM, [editor])
+	const zoomedOut = useValue('zoomed out', () => systemFormat.get() && isLowDetailZoom(editor.getZoomLevel()), [editor])
 	const [hover, setHover] = useState<string | null>(null)
 	// The graph changes with the document, and where it's drawn changes with the camera: only the second runs each frame.
 	const graph = useValue('overview graph', () => (active ? readGraph(editor) : null), [editor, active])
@@ -109,20 +110,35 @@ export function SystemOverview({ editor }: { editor: Editor }) {
 		'overview view',
 		() => {
 			if (!graph) return null
-			const screen = (id: any): Box | null => {
-				const b = editor.getShapePageBounds(id)
-				if (!b) return null
+			const viewport = editor.getViewportPageBounds()
+			const boundsCache = new Map<string, ReturnType<Editor['getShapePageBounds']>>()
+			const pageBounds = (id: any) => {
+				if (!boundsCache.has(id)) boundsCache.set(id, editor.getShapePageBounds(id))
+				return boundsCache.get(id)
+			}
+			const toScreen = (b: NonNullable<ReturnType<Editor['getShapePageBounds']>>): Box => {
 				const a = editor.pageToViewport({ x: b.x, y: b.y }), z = editor.pageToViewport({ x: b.maxX, y: b.maxY })
 				return { x: a.x, y: a.y, w: z.x - a.x, h: z.y - a.y }
 			}
+			const visibleFrames = cullToViewport(graph.frames, viewport, (f) => pageBounds(f.id), DEFAULT_CULL_MARGIN)
+			const visibleLinks = cullSegmentsToViewport(
+				graph.links,
+				viewport,
+				(l) => {
+					const a = pageBounds(l.a.id), b = pageBounds(l.b.id)
+					return a && b ? { a, b } : null
+				},
+				DEFAULT_CULL_MARGIN,
+			)
 			return {
-				frames: graph.frames.flatMap((f) => {
-					const box = screen(f.id)
-					return box ? [{ ...f, box }] : []
+				frames: visibleFrames.flatMap((f) => {
+					const b = pageBounds(f.id)
+					return b ? [{ ...f, box: toScreen(b) }] : []
 				}),
-				links: graph.links.flatMap((l) => {
-					const a = screen(l.a.id), b = screen(l.b.id)
-					if (!a || !b) return []
+				links: visibleLinks.flatMap((l) => {
+					const ab = pageBounds(l.a.id), bb = pageBounds(l.b.id)
+					if (!ab || !bb) return []
+					const a = toScreen(ab), b = toScreen(bb)
 					const from = edgeToward(a, centre(b)), to = edgeToward(b, centre(a))
 					return [{ ...l, aId: l.a.id, bId: l.b.id, from, to, count: l.ab + l.ba }]
 				}),

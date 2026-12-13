@@ -6,6 +6,7 @@ import { getFormat, useFormat } from './formats'
 import { getThreads, openThread, update as updateThreads, useThreads } from './threads-store'
 import { hostOf, isWeb, nameOf, openReference } from './references-store'
 import { messageOf, usePlan, usePlanItems, writeField, type PlanField, type PlanItem } from './plan-store'
+import { DEFAULT_CULL_MARGIN, intersectsViewport } from '../lib/canvas-lod.mjs'
 
 type Step = { key: string; text: string }
 
@@ -124,6 +125,7 @@ export function DetailsCard({ toucan, subscribe }: { toucan: any; subscribe: (on
 	const format = useFormat()
 	const { threads, active, draft, placing } = useThreads()
 	const host = useRef<HTMLDivElement>(null)
+	const showingRef = useRef(false)
 	const [key, setKey] = useState<string | null>(null)
 	const [dismissed, setDismissed] = useState<string | null>(null)
 	const [, redraw] = useState(0)
@@ -139,13 +141,18 @@ export function DetailsCard({ toucan, subscribe }: { toucan: any; subscribe: (on
 				// A card closed by hand stays closed until the selection really changes, which a drag doesn't do.
 				if (selected !== last) setDismissed(null)
 				last = selected
-				setKey(selected && toucan.isIdle() ? selected : null)
-				if (selected) redraw((n) => n + 1)
+				const next = selected && toucan.isIdle() ? selected : null
+				setKey(next)
+				if (next && showingRef.current) redraw((n) => n + 1)
 			})
+		}
+		const onCamera = () => {
+			if (!showingRef.current) return
+			read()
 		}
 		read()
 		const stop = subscribe(read)
-		const stopCamera = toucan.onCamera?.(read)
+		const stopCamera = toucan.onCamera?.(onCamera)
 		return () => {
 			cancelAnimationFrame(frame)
 			stop()
@@ -167,6 +174,7 @@ export function DetailsCard({ toucan, subscribe }: { toucan: any; subscribe: (on
 	const itemFields = (plan.fields ?? []).filter((f) => f.id !== 'title' && f.id !== 'detail')
 	const nothingToShow = !detail && !format && !see.length && !refs.length && !itemId
 	const showing = !!key && key !== dismissed && !nothingToShow && active === null && !draft && !placing
+	showingRef.current = showing
 
 	// ← and → walk the canvas while a card is open, instead of nudging the shape.
 	useEffect(() => {
@@ -185,6 +193,10 @@ export function DetailsCard({ toucan, subscribe }: { toucan: any; subscribe: (on
 
 	if (!showing) return <div ref={host} className="pointer-events-none absolute inset-0" aria-hidden />
 	const box = toucan.boundsOf([key!])
+	const viewport = toucan.viewportBounds?.()
+	if (box && viewport && !intersectsViewport(box, viewport, DEFAULT_CULL_MARGIN)) {
+		return <div ref={host} className="pointer-events-none absolute inset-0" aria-hidden />
+	}
 	const at = box ? toucan.toViewport({ x: box.x + box.w, y: box.y }) : { x: 40, y: 40 }
 	const width = host.current?.clientWidth ?? 800, height = host.current?.clientHeight ?? 600
 	const title = toucan.text(toucan.get(key!)) || key!

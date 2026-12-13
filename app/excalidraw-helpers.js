@@ -432,6 +432,12 @@ export function makeExcalidrawHelpers(api, ex) {
 			const p = ex.viewportCoordsToSceneCoords({ clientX: x, clientY: y }, api.getAppState())
 			return { x: p.x, y: p.y }
 		},
+		viewportBounds: () => {
+			const s = api.getAppState()
+			const a = ex.viewportCoordsToSceneCoords({ clientX: s.offsetLeft, clientY: s.offsetTop }, s)
+			const b = ex.viewportCoordsToSceneCoords({ clientX: s.offsetLeft + s.width, clientY: s.offsetTop + s.height }, s)
+			return { minX: Math.min(a.x, b.x), minY: Math.min(a.y, b.y), maxX: Math.max(a.x, b.x), maxY: Math.max(a.y, b.y) }
+		},
 		onCamera: (f) => api.onScrollChange(f),
 		showBox: (box) => {
 			const state = api.getAppState()
