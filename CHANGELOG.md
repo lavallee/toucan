@@ -5,6 +5,15 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.31.0] — 2026-12-13
+
+### Added
+
+- **Spatial Agent Harness (`lib/spatial-context.mjs`, `GET /api/canvases/:canvas/spatial-context`, `toucan_spatial_context` MCP tool):** Compact spatial context packets pairing simplified reading-order in-viewport shapes with an 8-direction off-viewport cluster map (95% byte reduction on 128-shape boards) and optional fast SVG picture.
+- **Bulk spatial layout verbs (`lib/spatial-verbs.mjs`, `toucan arrange`, `toucan.arrange()`):** First-class `align`, `distribute`, `stack`, and `pack` operations across both tldraw and Excalidraw engines (respecting plan-pinned shapes and executing in a single history step).
+- **Miro Flows-style synthesis exit ramp (`lib/synthesis.mjs`, `routines/synthesize.js`):** Extracts selected sticky clusters into dry-run Daymark task/proposal plans or strictly HTML-escaped spec documents placed beside the cluster.
+- **Make Real sandboxed HTML/component frames (`lib/make-real.mjs`, `app/MakeRealFrame.tsx`):** Renders generated HTML/CSS/JS inside a strict `sandbox="allow-scripts"` iframe with `default-src 'none'; base-uri 'none'; form-action 'none';` CSP, breakout/tag rejection, 256 KB payload cap, and annotation-on-top capture for next-turn iteration.
+
 ## [0.30.0] — 2026-12-13
 
 ### Added
