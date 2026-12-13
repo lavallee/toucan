@@ -5,6 +5,14 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-13
+
+### Changed
+
+- **Fast first paint & bundle splitting:** Split `elkjs`, `Streamdown`/Markdown, and `Shiki` behind lazy `import()` boundaries and decoupled `app/relay.ts` from `tldraw` kits. Reduced the shared `Details` chunk by **92%** (4.15 MB → 327 kB), tldraw first-paint JS by **46%**, and Excalidraw first-paint JS by **68%**, eliminating all Vite chunk-size warnings.
+- **Zoom-level LOD & viewport culling:** Simplified `kit` shapes below `0.35` zoom (32 → 3 SVG nodes while preserving full detail during editing and SVG/PNG exports), replaced per-frame zoom subscriptions with a single threshold-crossing boolean signal, and added viewport culling + idle camera guards across `AgentPulses`, `SystemOverview`, `DetailsCard`/`PlanFields`, and `ThreadsLayer`.
+- **Bounded write coalescing & delta-gated thumbnails:** Coalesced rapid canvas persistence bursts with a bounded `maxWaitMs` ceiling and SHA-256 clean/identical skip (zero redundant disk writes on unchanged sessions), and delta-gated thumbnail rendering/uploads by visual scene signature (zero redundant renders or uploads on non-visual agent loop events, plus visibility recovery).
+
 ## [0.27.0] — 2026-12-13
 
 ### Added
