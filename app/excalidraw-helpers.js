@@ -9,6 +9,7 @@ import { getElk } from '../lib/elk.mjs'
 import { fromExcalidraw, layoutMissing } from '../lib/tg.mjs'
 import { reconcileExcalidrawGraph } from '../lib/excalidraw-bindings.mjs'
 import { computePngScale, resolveExcalidrawExportElements } from '../lib/export-utils.mjs'
+import { arrangeBoxes, validateArrangeOptions } from '../lib/spatial-verbs.mjs'
 import { pulse as glow } from './pulses'
 import { refsOfShape } from './reference-links'
 import { excalidrawScene } from './scene'
@@ -398,5 +399,42 @@ export function makeExcalidrawHelpers(api, ex) {
 	/** Is this element (or key, or id) a plan's: carrying customData.meta.plan, or in a frame that does? Then leave it to the plan. */
 	const isPlanShape = (shapeOrKey) => scene.isPlan(typeof shapeOrKey === 'string' ? get(shapeOrKey)?.id ?? shapeOrKey : shapeOrKey?.id)
 
-	return { engine: 'excalidraw', isPlanShape, scene, measure, fixes: FIXES, tidy: scopedTidy(scene, scopeId), get, text, keyOf, summary, graph, applyGraph, _planRender, _busyKeys, remove, zoomTo, screenshot, svg, animate, pulse, selection, propose, proposals, accept, reject, selectedProposals, _track, reveal, ...threadView }
+	/** Bulk spatial layout (align, distribute, stack, pack) on keyed shapes in a single history step. */
+	function arrange(verb, keys, opts = {}) {
+		validateArrangeOptions(verb, opts)
+		const list = typeof keys === 'string'
+			? keys.split(',').map((k) => k.trim()).filter(Boolean)
+			: Array.isArray(keys)
+				? keys.map((k) => String(k).trim()).filter(Boolean)
+				: null
+		if (!list) throw new Error('arrange: keys must be an array of shape keys (or comma-separated string)')
+		const unique = [...new Set(list)]
+		if (!unique.length) return { verb, moved: 0, moves: [] }
+		const byKey = new Map()
+		const missing = []
+		for (const key of unique) {
+			const el = get(key)
+			if (!el) missing.push(key)
+			else byKey.set(key, el)
+		}
+		if (missing.length) throw new Error(`arrange: unknown shape key(s): ${missing.join(', ')}`)
+		const items = unique.map((key) => {
+			const b = boxOf(byKey.get(key))
+			return { key, x: b.x, y: b.y, w: b.w, h: b.h }
+		})
+		const moves = arrangeBoxes(items, verb, opts)
+		const changed = moves.filter((m) => {
+			if (Math.abs(m.dx) <= 1e-9 && Math.abs(m.dy) <= 1e-9) return false
+			const el = byKey.get(m.key)
+			return !scene.isPlan(el.id) && !scene.holdsPlan(el.id)
+		})
+		if (changed.length) {
+			scene.batch(() => {
+				for (const m of changed) scene.place(byKey.get(m.key).id, { x: m.x, y: m.y }, { carry: true })
+			})
+		}
+		return { verb, moved: changed.length, moves }
+	}
+
+	return { engine: 'excalidraw', isPlanShape, scene, measure, fixes: FIXES, tidy: scopedTidy(scene, scopeId), get, text, keyOf, summary, arrange, graph, applyGraph, _planRender, _busyKeys, remove, zoomTo, screenshot, svg, animate, pulse, selection, propose, proposals, accept, reject, selectedProposals, _track, reveal, ...threadView }
 }
