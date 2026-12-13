@@ -25,7 +25,10 @@ export interface TgGroup {
 	label?: string
 	parent?: string | null
 	box?: Box
+	rotation?: number
 	style?: TgStyle
+	detail?: string
+	refs?: unknown
 	meta?: Record<string, unknown>
 }
 
@@ -34,7 +37,11 @@ export interface TgNode {
 	text?: string
 	group?: string | null
 	box?: Box
+	rotation?: number
 	style?: TgStyle
+	kit?: { id: string; tone?: string; fields?: Record<string, unknown> }
+	detail?: string
+	refs?: unknown
 	meta?: Record<string, unknown>
 	extra?: Record<string, unknown>
 }
@@ -45,6 +52,8 @@ export interface TgEdge {
 	to: string
 	label?: string
 	style?: TgStyle
+	detail?: string
+	refs?: unknown
 	meta?: Record<string, unknown>
 	extra?: Record<string, unknown>
 }
@@ -90,6 +99,8 @@ export function toExcalidrawElements(tg: ToucanGraph): unknown[]
 export function fromExcalidraw(elements: unknown[]): ToucanGraph
 export function toJsonCanvas(tg: ToucanGraph): Record<string, unknown>
 export function fromJsonCanvas(jc: Record<string, unknown>): ToucanGraph
+export function toOcif(tg: ToucanGraph): Record<string, unknown>
+export function fromOcif(ocif: Record<string, unknown>): ToucanGraph
 export function toMermaid(tg: ToucanGraph, opts?: { direction?: string }): string
 export function fromMermaid(src: string): ToucanGraph
 export function toDot(tg: ToucanGraph, opts?: { rankdir?: string }): string
@@ -100,4 +111,4 @@ export function layoutMissing(
 ): Promise<ToucanGraph>
 export function describe(tg: ToucanGraph, opts?: { title?: string }): string
 
-export const FORMATS: Record<'tg' | 'jsoncanvas' | 'mermaid' | 'dot' | 'text' | 'excalidraw', FormatCodec>
+export const FORMATS: Record<'tg' | 'ocif' | 'jsoncanvas' | 'mermaid' | 'dot' | 'text' | 'excalidraw', FormatCodec>
