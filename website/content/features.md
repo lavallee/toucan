@@ -25,6 +25,7 @@ Each row says where you find it: in the app, or as a `toucan` command an agent (
 | [Welcome canvas](quickstart.html) | A first canvas on setup that shows what to try. | CLI: `setup` | 0.8.0 |
 | Appearance and your name | System, light or dark per browser, and the name shown on your comments. | **Appearance** | 0.3.0 |
 | [Example maps](explore.html) | The Odyssey as a story map and Meditations as a map of ideas, with every quotation checked against its source. | **Explore** | 0.6.0 |
+| Sandboxed HTML frames | Render generated HTML/CSS/JS prototypes inside a strict sandboxed iframe with annotation-on-top capture for next-turn iteration. | **Make Real frame** | 0.31.0 |
 
 ## Chat with an agent
 
@@ -47,6 +48,8 @@ Each row says where you find it: in the app, or as a `toucan` command an agent (
 | [Sticky notes for the agent](tour.html#leave-a-sticky-note) (tldraw) | Pin a note where the problem is; the agent acts on each and turns it green with a one-line reply. Notes are never deleted. | **Note tool (N)**; CLI: `notes` · `notes resolve KEY --reply TEXT` | 0.2.0 |
 | [Comment threads](tour.html#start-parallel-comment-threads) | Comment on a shape, several shapes or a region and go back and forth until someone closes it. Each thread has its own agent, so several are worked at once. | **Comment · Threads**; CLI: `threads new TEXT --on KEY --ask` · `threads reply N TEXT` | 0.5.0 |
 | [Screenshot review](extending.html#screenshot-review) | Compare screenshot revisions and pin feedback to an exact image. The original producer can reply with an updated screenshot. | **Review**; CLI: `review post` · `review inbox` · `review reply` | 0.17.0 |
+| [Whole-app review matrix](extending.html#screenshot-review) | Build-linked multi-route × multi-viewport (390px / 1440px) capture boards with revision diffing, spatial browsing modes (Overview / Compare / Open), and opt-in live local dev preview frames. | **Review**; CLI: `review matrix` | 0.30.0 |
+| Voting dots and review timer | Per-actor voting dots and reaction stamps with bounded caps and tallying, plus a quick review timer (2m / 5m / 10m / 15m). | **Review rituals** | 0.32.0 |
 | [Notes into threads](agents.html#threads-comments-on-shapes-and-regions) (tldraw) | Bring sticky notes into threads, keeping their replies and resolutions. | **Threads panel**; CLI: `threads adopt-notes` | 0.5.0 |
 | [Proposals](tour.html#take-it-or-leave-it) | An agent's suggestion arrives dashed, with Accept and Reject above the canvas. Nothing is final until you say so. | **Proposal bar: Accept all / Reject all**; CLI: `import --propose` · `proposals accept\|reject` | 0.2.0 |
 | [Agent at work](agents.html#what-people-see-presence-and-undo) | While an agent works, every tab shows a status pill with what it's doing, a soft ring round the canvas, and its cursor on the shape it touched. | **On the canvas**; CLI: `say TEXT [--at KEY,KEY]` · `--agent NAME` | 0.9.0 |
@@ -72,6 +75,8 @@ Each row says where you find it: in the app, or as a `toucan` command an agent (
 | [Routines](tour.html#run-a-cleanup-routine) | Chores banked once and run from a menu, the chat (/name) or the CLI, each one undoable in a single step; grouped by kind (tidy, arrows, layout, style, content, check), each saying when to use it. | **Routines menu**; CLI: `routine list [--kind K]` · `routine run NAME` | 0.3.0 |
 | [Clean up and the tidying set](tour.html#run-a-cleanup-routine) | Clean up, Lay it out again, Line things up, Even out the gaps, Match box sizes, Fix overlaps, Fit frames, Neat arrows, Colour by frame, Tidy arrows. All run on Excalidraw too. | **Routines menu**; CLI: `routine run clean-up` | 0.7.0 |
 | Routines from real work | Arrows to links, Fit text, Clear arrow labels, Frame these, Stack frames and Open out details: chores agents kept doing by hand. | **Routines menu**; CLI: `routine run NAME` | 0.13.0 |
+| Bulk spatial layout verbs | Align, distribute, stack, and pack selected or keyed shapes in a single undo step across both tldraw and Excalidraw engines, respecting plan-pinned shapes. | CLI: `arrange align\|distribute\|stack\|pack` | 0.31.0 |
+| Sticky-cluster synthesis | Extract selected sticky-note clusters into dry-run task/proposal plans or HTML spec documents placed beside the cluster. | **Routines menu**; CLI: `routine run synthesize` | 0.31.0 |
 | [Air out](tour.html#air-out-a-dense-diagram) | Moves long text from crowded boxes into their details, enlarges names and spreads things a little. | **Routines menu**; CLI: `routine run air-out` | 0.7.0 |
 | [Check this diagram](tour.html#run-a-cleanup-routine) | Scores what's drawn out of 100 and names the shapes at fault (overlaps, arrows through boxes, labels on boxes or crossed by other arrows), and says what to run or change for each, so an agent can fix what it finds. It also catches frame names cut off, arrows sharing a run, words broken inside boxes and mostly empty frames, can look at one frame alone (`measure({ within })`), and scores a canvas of several sections section by section. | **Routines menu**; CLI: `routine run check-diagram` | 0.7.0 |
 | [Bank your own routine](agents.html#routines-chores-worth-keeping) | Ask the chat to make a chore a routine, paste code, or save one from the CLI; it appears in the menu for every canvas. | **Chat · Routines menu**; CLI: `routine save NAME FILE` | 0.3.0 |
@@ -101,6 +106,8 @@ Each row says where you find it: in the app, or as a `toucan` command an agent (
 | [Connect your agents](quickstart.html) | Teaches Claude Code, Codex, Gemini CLI, pi, Cursor, opencode and Claude Desktop to use toucan, by skill or MCP. | CLI: `agents [install\|remove]` | 0.8.0 |
 | [MCP server](quickstart.html) | For agents that can't run the CLI, including Codex in its default sandbox. | CLI: `mcp` | 0.8.0 |
 | [Canvas in the chat](quickstart.html#the-canvas-in-the-chat) | In an MCP Apps host such as Claude, toucan_open and toucan_draw show the live canvas in the conversation. It keeps up with every edit and opens in toucan with one click. | CLI: `mcp` | 0.22.1 |
+| Spatial agent context | Compact viewport context packets pairing reading-order in-viewport shapes with an 8-direction off-viewport cluster map and fast SVG picture. | CLI: `mcp (toucan_spatial_context)` | 0.31.0 |
+| [Repository diagram writeback](quickstart.html#keep-a-diagram-in-your-repository) | Bind a canvas export to a repository file, preview its Git diff, and write accepted changes (or accept proposals with --writeback) while preserving local edits for review. | CLI: `repo bind PATH` · `repo diff` · `repo write` · `proposals accept KEY --writeback` | 0.27.0 |
 | [Agent guide by topic](https://github.com/lavallee/toucan/blob/main/AGENTS.md) | A short AGENTS.md for everyday canvas work, with the rest in topic guides an agent reads when it needs them: CLI, editing, collaboration, plans and extensions. | CLI: `guide [TOPIC]` | 0.19.0 |
 | [A canvas per project](quickstart.html) | toucan init finds or makes the canvas for the repository you're in; commands there use it without --canvas. | CLI: `init [NAME] --open` | 0.8.0 |
 | [Headless mode](agents.html#headless-mode) | With no tab open, agents still read and edit: the server runs the canvas in its own headless page. | CLI: `start --headless` | 0.2.0 |
@@ -110,11 +117,13 @@ Each row says where you find it: in the app, or as a `toucan` command an agent (
 
 | Feature | What it does | Where | Since |
 |---|---|---|---:|
-| Export | One menu for every way out of a canvas: a picture as SVG or PNG, the animated build, a file another tool reads, or what the diagram says in words. An SVG carries its title and that description inside it. | **Export**; CLI: `export OUT` · `describe` | 0.21.0 |
+| Export | One menu for every way out of a canvas: a high-resolution picture as SVG or PNG (with --keys, --scale, --max and round-trip embedded scene data), the animated build, a file another tool reads, or what the diagram says in words. An SVG carries its title and that description inside it. | **Export**; CLI: `export OUT [--keys K] [--scale N] [--max PX]` · `describe` | 0.21.0 |
 | Renditions | A named, published picture of part of a canvas that documents include by name, with a manifest of what it shows and what it was drawn from, so anyone can tell whether it is current. Redrawn only when asked. | **Export**; CLI: `rendition set NAME` · `rendition publish NAME` · `rendition list` |  |
 | Animated build | A GIF of the diagram building up box by box, in the order the arrows go, to drop into a doc, a slide or a chat. | **Export**; CLI: `animate [OUT.gif]` · `export OUT.gif` | 0.14.0 |
 | [Mermaid in and out](tour.html#or-as-mermaid) | Paste or import Mermaid: on a blank canvas it looks like a template, and on a full one it merges by key. | **Chat: paste**; CLI: `import FILE --format mermaid` · `graph --format mermaid` | 0.1.0 |
-| [JSON Canvas, Excalidraw, DOT](tour.html#or-as-mermaid) | Import and export JSON Canvas (Obsidian) and .excalidraw; export DOT. | CLI: `import` · `graph --format jsoncanvas\|excalidraw\|dot` | 0.1.0 |
+| [JSON Canvas, Excalidraw, DOT](tour.html#or-as-mermaid) | Import and export JSON Canvas (Obsidian) and .excalidraw (preserving kit, detail, refs and style metadata in customData.toucan); export DOT. | CLI: `import` · `graph --format jsoncanvas\|excalidraw\|dot` | 0.1.0 |
+| OCIF v0.7 interchange | Import and export Open Canvas Interchange Format (OCIF v0.7) graphs for standards-based canvas portability. | CLI: `import FILE --format ocif` · `graph --format ocif` | 0.32.0 |
+| HTML and DOM snapshot import | Convert pasted HTML snippets or DOM snapshots into editable Toucan Graph groups and nodes while stripping unsafe tags, attributes, and URLs. | **Routines menu**; CLI: `routine run import-html` | 0.32.0 |
 | [Toucan graph](agents.html#graphs-the-engine-neutral-path) | An engine-neutral graph format, with keyed upsert import and automatic layout. | CLI: `graph` · `import --format tg` | 0.1.0 |
 | [A plan as a file](extending.html#plan-sources) | The built-in file source: a plan in one JSON file in the canvas's files or its project, rewritten by edits on the canvas, with nothing else installed. | CLI: `plan bind file files/PATH` · `sources` | 0.15.0 |
 
@@ -127,5 +136,6 @@ Each row says where you find it: in the app, or as a `toucan` command an agent (
 | [A server that looks after itself](how-it-works.html) | Commands start a background server when needed, and never fight one you run yourself. | CLI: `start` · `stop` · `restart` · `start --take-over` | 0.8.0 |
 | [Remote and behind a proxy](how-it-works.html) | Run on another machine or behind a reverse proxy, with the address people browse and the names it answers to. | **Sign-in page**; CLI: `--public-url` · `--allow-host` · `TOUCAN_URL` · `TOUCAN_TOKEN` | 0.11.0 |
 | [Plugins](extending.html#plugins) | One mechanism for programs on PATH that connect toucan to your own systems (agent profiles, plan sources), with one trust rule; lists what was found and, for anything refused, why. | CLI: `plugins` · `sources` · `profiles` | 0.15.0 |
+| [Isolated config directories](quickstart.html#the-server) | Config and server.json discovery respects TOUCAN_CONFIG_DIR and XDG_CONFIG_HOME before ~/.config/toucan, keeping isolated agents and tests from touching a live server. | CLI: `TOUCAN_CONFIG_DIR` · `XDG_CONFIG_HOME` | 0.27.0 |
 
-*71 features. The list is built from `website/work/features.json`; [the changelog](https://github.com/lavallee/toucan/blob/main/CHANGELOG.md) has the detail.*
+*81 features. The list is built from `website/work/features.json`; [the changelog](https://github.com/lavallee/toucan/blob/main/CHANGELOG.md) has the detail.*

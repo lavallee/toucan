@@ -95,7 +95,7 @@ To give a canvas the instructions and project files of an existing agent, [confi
 
 You don't have to manage it: a command that needs a server starts one in the background, and `toucan stop` stops it.
 `toucan open` opens the canvas in your browser, signed in. The token that protects it is in
-`~/.config/toucan/server.json`, and on another device `toucan url` prints a link that signs you in. Open it once per browser.
+`~/.config/toucan/server.json` (override the config directory with `TOUCAN_CONFIG_DIR` or `XDG_CONFIG_HOME` for isolated tests or agents), and on another device `toucan url` prints a link that signs you in. Open it once per browser.
 
 ## Where things live
 
@@ -105,8 +105,7 @@ Canvases are your documents, so they live outside the install and survive upgrad
 - macOS: `~/Library/Application Support/toucan/canvases`
 - Windows: `%LOCALAPPDATA%\\toucan\\canvases`
 
-Choose another with `toucan setup --data ~/Documents/toucan`, then `toucan restart`. To keep a diagram in a repository, export it:
-`toucan graph --format mermaid docs/architecture.mmd`.
+Choose another with `toucan setup --data ~/Documents/toucan`, then `toucan restart`. To keep a diagram in a repository, export it as Mermaid (`toucan graph --format mermaid docs/architecture.mmd`), OCIF v0.7 (`toucan graph --format ocif`), or a high-resolution PNG/SVG with embedded scene data (`toucan export out.png --keys KEY --scale 2 --max 4096`).
 
 ## Serve it beyond your machine
 

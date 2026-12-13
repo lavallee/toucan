@@ -1,7 +1,7 @@
 {
  "product": "toucan",
- "version": "0.19.0",
- "updated": "2026-11-20",
+ "version": "0.32.0",
+ "updated": "2026-12-13",
  "note": "The full feature list. scripts/build-features.mjs renders it to website/content/features.md; keep it in step with CHANGELOG.md.",
  "groups": [
   {
@@ -145,6 +145,16 @@
    "who": "person"
   },
   {
+   "id": "make-real",
+   "group": "canvas",
+   "name": "Sandboxed HTML frames",
+   "summary": "Render generated HTML/CSS/JS prototypes inside a strict sandboxed iframe with annotation-on-top capture for next-turn iteration.",
+   "app": "Make Real frame",
+   "since": "0.31.0",
+   "engines": "both",
+   "who": "person"
+  },
+  {
    "id": "chat",
    "group": "chat",
    "name": "Chat panel",
@@ -270,6 +280,28 @@
    "app": "Review",
    "cli": "review post · review inbox · review reply",
    "docs": "extending.html#screenshot-review",
+   "engines": "both",
+   "who": "person"
+  },
+  {
+   "id": "review-matrix",
+   "name": "Whole-app review matrix",
+   "group": "together",
+   "since": "0.30.0",
+   "summary": "Build-linked multi-route × multi-viewport (390px / 1440px) capture boards with revision diffing, spatial browsing modes (Overview / Compare / Open), and opt-in live local dev preview frames.",
+   "app": "Review",
+   "cli": "review matrix",
+   "docs": "extending.html#screenshot-review",
+   "engines": "both",
+   "who": "person"
+  },
+  {
+   "id": "review-rituals",
+   "name": "Voting dots and review timer",
+   "group": "together",
+   "since": "0.32.0",
+   "summary": "Per-actor voting dots and reaction stamps with bounded caps and tallying, plus a quick review timer (2m / 5m / 10m / 15m).",
+   "app": "Review rituals",
    "engines": "both",
    "who": "person"
   },
@@ -445,6 +477,27 @@
    "app": "Routines menu",
    "cli": "routine run NAME",
    "since": "0.13.0",
+   "engines": "both",
+   "who": "person"
+  },
+  {
+   "id": "arrange",
+   "group": "tidy",
+   "name": "Bulk spatial layout verbs",
+   "summary": "Align, distribute, stack, and pack selected or keyed shapes in a single undo step across both tldraw and Excalidraw engines, respecting plan-pinned shapes.",
+   "cli": "arrange align|distribute|stack|pack",
+   "since": "0.31.0",
+   "engines": "both",
+   "who": "agent"
+  },
+  {
+   "id": "synthesize",
+   "group": "tidy",
+   "name": "Sticky-cluster synthesis",
+   "summary": "Extract selected sticky-note clusters into dry-run task/proposal plans or HTML spec documents placed beside the cluster.",
+   "app": "Routines menu",
+   "cli": "routine run synthesize",
+   "since": "0.31.0",
    "engines": "both",
    "who": "person"
   },
@@ -664,6 +717,27 @@
    "who": "agent"
   },
   {
+   "id": "spatial-context",
+   "group": "agents",
+   "name": "Spatial agent context",
+   "summary": "Compact viewport context packets pairing reading-order in-viewport shapes with an 8-direction off-viewport cluster map and fast SVG picture.",
+   "cli": "mcp (toucan_spatial_context)",
+   "since": "0.31.0",
+   "engines": "both",
+   "who": "agent"
+  },
+  {
+   "id": "repo-writeback",
+   "group": "agents",
+   "name": "Repository diagram writeback",
+   "summary": "Bind a canvas export to a repository file, preview its Git diff, and write accepted changes (or accept proposals with --writeback) while preserving local edits for review.",
+   "cli": "repo bind PATH · repo diff · repo write · proposals accept KEY --writeback",
+   "since": "0.27.0",
+   "docs": "quickstart.html#keep-a-diagram-in-your-repository",
+   "engines": "both",
+   "who": "agent"
+  },
+  {
    "id": "guide",
    "group": "agents",
    "name": "Agent guide by topic",
@@ -711,9 +785,9 @@
    "id": "export",
    "group": "formats",
    "name": "Export",
-   "summary": "One menu for every way out of a canvas: a picture as SVG or PNG, the animated build, a file another tool reads, or what the diagram says in words. An SVG carries its title and that description inside it.",
+   "summary": "One menu for every way out of a canvas: a high-resolution picture as SVG or PNG (with --keys, --scale, --max and round-trip embedded scene data), the animated build, a file another tool reads, or what the diagram says in words. An SVG carries its title and that description inside it.",
    "app": "Export",
-   "cli": "export OUT · describe",
+   "cli": "export OUT [--keys K] [--scale N] [--max PX] · describe",
    "since": "0.21.0",
    "engines": "both",
    "who": "person"
@@ -755,10 +829,31 @@
    "id": "interop",
    "group": "formats",
    "name": "JSON Canvas, Excalidraw, DOT",
-   "summary": "Import and export JSON Canvas (Obsidian) and .excalidraw; export DOT.",
+   "summary": "Import and export JSON Canvas (Obsidian) and .excalidraw (preserving kit, detail, refs and style metadata in customData.toucan); export DOT.",
    "cli": "import · graph --format jsoncanvas|excalidraw|dot",
    "since": "0.1.0",
    "docs": "tour.html#or-as-mermaid",
+   "engines": "both",
+   "who": "person"
+  },
+  {
+   "id": "ocif",
+   "group": "formats",
+   "name": "OCIF v0.7 interchange",
+   "summary": "Import and export Open Canvas Interchange Format (OCIF v0.7) graphs for standards-based canvas portability.",
+   "cli": "import FILE --format ocif · graph --format ocif",
+   "since": "0.32.0",
+   "engines": "both",
+   "who": "person"
+  },
+  {
+   "id": "import-html",
+   "group": "formats",
+   "name": "HTML and DOM snapshot import",
+   "summary": "Convert pasted HTML snippets or DOM snapshots into editable Toucan Graph groups and nodes while stripping unsafe tags, attributes, and URLs.",
+   "app": "Routines menu",
+   "cli": "routine run import-html",
+   "since": "0.32.0",
    "engines": "both",
    "who": "person"
   },
@@ -837,6 +932,17 @@
    "cli": "plugins · sources · profiles",
    "since": "0.15.0",
    "docs": "extending.html#plugins",
+   "engines": "both",
+   "who": "operator"
+  },
+  {
+   "id": "config-dir",
+   "group": "running",
+   "name": "Isolated config directories",
+   "summary": "Config and server.json discovery respects TOUCAN_CONFIG_DIR and XDG_CONFIG_HOME before ~/.config/toucan, keeping isolated agents and tests from touching a live server.",
+   "cli": "TOUCAN_CONFIG_DIR · XDG_CONFIG_HOME",
+   "since": "0.27.0",
+   "docs": "quickstart.html#the-server",
    "engines": "both",
    "who": "operator"
   }
