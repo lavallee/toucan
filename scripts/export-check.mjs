@@ -171,6 +171,8 @@ const runCli = (args, port) =>
 			TOUCAN_TOKEN: 'test-token',
 		}
 		delete env.TOUCAN_CANVAS
+		delete env.TOUCAN_CONFIG_DIR
+		delete env.XDG_CONFIG_HOME
 		const child = spawn(process.execPath, [BIN, ...args], { cwd: work, env })
 		let stdout = ''
 		let stderr = ''
@@ -200,6 +202,9 @@ try {
 		[['--canvas', 'demo', 'export', 'out.png', '--scale', 'abc'], /--scale must be a positive number/],
 		[['--canvas', 'demo', 'export', 'out.png', '--max', '-10'], /--max must be a positive number/],
 		[['--canvas', 'demo', 'export', 'out.png', '--keys'], /--keys needs a comma-separated list/],
+		[['--canvas', 'demo', 'export', 'out.png', '--keys', ''], /--keys needs at least one shape key/],
+		[['--canvas', 'demo', 'export', 'out.png', '--keys', ' , '], /--keys needs at least one shape key/],
+		[['--canvas', 'demo', 'screenshot', 'out.png', '--keys', ''], /--keys needs at least one shape key/],
 	]) {
 		const r = await runCli(args, port)
 		assert.equal(r.status, 1, `expected exit 1 for ${args.join(' ')}`)

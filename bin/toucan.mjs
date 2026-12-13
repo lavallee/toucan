@@ -444,7 +444,11 @@ switch (cmd) {
 		}
 		const max = parsePositive('max', flag('max'))
 		const scale = parsePositive('scale', flag('scale'))
-		const keys = rawKeys ? normalizeKeys(rawKeys) : null
+		let keys = null
+		if (rawKeys !== undefined) {
+			keys = normalizeKeys(rawKeys)
+			if (!keys.length) die('--keys needs at least one shape key')
+		}
 		const out = positional()[0] ?? join(screenshotDir(), `${canvas}.png`)
 		const opts = { keys, ...(max !== undefined && { max }), ...(scale !== undefined && { scale }) }
 		const [b64, scene] = await Promise.all([
@@ -496,7 +500,11 @@ switch (cmd) {
 		const out = positional()[0]
 		const kind = typeof named === 'string' ? ({ ...KINDS, jsoncanvas: 'jsoncanvas', tg: 'tg', text: 'text' })[named] : KINDS[String(out ?? '').split('.').pop().toLowerCase()]
 		if (!out || !kind) die(`usage: export OUT [--format F] [--keys a,b] [--scale N] [--max PX]   OUT ends in one of ${Object.keys(KINDS).map((k) => '.' + k).join(' ')}, or name the format: svg, png, gif, mermaid, jsoncanvas, dot, excalidraw, tg, text`)
-		const keys = rawKeys ? normalizeKeys(rawKeys) : null
+		let keys = null
+		if (rawKeys !== undefined) {
+			keys = normalizeKeys(rawKeys)
+			if (!keys.length) die('--keys needs at least one shape key')
+		}
 		if (kind === 'svg') {
 			// The picture carries its title, what it says in words (<title>/<desc>), and the round-trip scene payload.
 			const [info, desc, scene] = await Promise.all([
