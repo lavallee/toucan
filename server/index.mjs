@@ -35,7 +35,7 @@ import { createRoutines, KINDS as ROUTINE_KINDS } from './routines.mjs'
 import * as worklog from './worklog.mjs'
 import { formatBrief, parseDirect } from './brief.mjs'
 import * as threads from './threads.mjs'
-import { ReviewError, reviewDir, reviewImage, reviewView, reviewWrite } from './review.mjs'
+import { ReviewError, reviewDir, reviewImage, reviewMatrixGet, reviewMatrixPut, reviewView, reviewWrite } from './review.mjs'
 import * as refs from './references.mjs'
 import { createProfiles, makeLocalProfile, profileInstructions, ProfileError } from './profiles.mjs'
 import { createSources } from './sources.mjs'
@@ -946,8 +946,16 @@ const server = createServer(async (req, res) => {
 					if (!canvasNames().includes(canvas)) throw new ReviewError(404, 'no such canvas')
 					return json(res, 200, reviewWrite(dir, input))
 				}
+				if (subName === 'matrix' && !action && req.method === 'PUT') {
+					let input
+					try { input = JSON.parse(await body(req)) }
+					catch (err) { throw new ReviewError(err instanceof SyntaxError ? 400 : 413, 'expected a JSON review matrix manifest') }
+					if (!canvasNames().includes(canvas)) throw new ReviewError(404, 'no such canvas')
+					return json(res, 200, reviewMatrixPut(dir, input, { canvas }))
+				}
 				if (!canvasNames().includes(canvas)) throw new ReviewError(404, 'no such canvas')
 				if (!subName && req.method === 'GET') return json(res, 200, reviewView(dir, url.searchParams.get('producer')))
+				if (subName === 'matrix' && !action && req.method === 'GET') return json(res, 200, reviewMatrixGet(dir))
 				if (subName && action === 'image' && req.method === 'GET') {
 					const { type, bytes } = reviewImage(dir, subName)
 					res.writeHead(200, { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' })

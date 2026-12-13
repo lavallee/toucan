@@ -3,8 +3,10 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { MATRIX_PROTOCOL, MatrixValidationError, diffMatrixManifests, parseMatrixManifest } from '../lib/review-matrix.mjs'
 
 const protocol = 'toucan.review/1'
+const maxMatrixHistory = 50
 const maxImage = 5 << 20
 const keyPattern = /^[a-zA-Z0-9][a-zA-Z0-9._:@/-]{0,159}$/
 const sha256 = (data) => createHash('sha256').update(data).digest('hex')
@@ -175,4 +177,44 @@ export function reviewImage(dir, id) {
 	const revision = load(dir).revisions.find((rev) => rev.id === id)
 	if (!revision) throw new ReviewError(404, 'no such revision')
 	return { bytes: readFileSync(join(dir, revision.digest)), type: revision.type }
+}
+
+function loadMatrix(dir) {
+	try {
+		const state = JSON.parse(readFileSync(join(dir, 'matrix.json'), 'utf8'))
+		if (state.protocol !== MATRIX_PROTOCOL) throw new Error('unsupported review matrix format')
+		return state
+	} catch (err) {
+		if (err.code !== 'ENOENT') throw err
+		return { protocol: MATRIX_PROTOCOL, updatedAt: null, current: null, history: [] }
+	}
+}
+
+export function reviewMatrixGet(dir) {
+	const state = loadMatrix(dir)
+	const previous = state.history.at(-1) ?? null
+	const diff = state.current && previous ? diffMatrixManifests(previous, state.current) : null
+	return { protocol: state.protocol, updatedAt: state.updatedAt, current: state.current, history: state.history, diff }
+}
+
+export function reviewMatrixPut(dir, input, opts = {}) {
+	let manifest
+	try {
+		manifest = parseMatrixManifest(input, opts)
+	} catch (err) {
+		if (err instanceof MatrixValidationError) invalid(err.message)
+		throw err
+	}
+	const state = loadMatrix(dir)
+	if (state.current && JSON.stringify(state.current) !== JSON.stringify(manifest)) {
+		state.history.push(state.current)
+		if (state.history.length > maxMatrixHistory) state.history = state.history.slice(-maxMatrixHistory)
+	}
+	state.current = manifest
+	state.updatedAt = new Date().toISOString()
+	mkdirSync(dir, { mode: 0o700, recursive: true })
+	replace(join(dir, 'matrix.json'), JSON.stringify(state))
+	const previous = state.history.at(-1) ?? null
+	const diff = previous ? diffMatrixManifests(previous, state.current) : null
+	return { protocol: state.protocol, updatedAt: state.updatedAt, current: state.current, history: state.history, diff }
 }

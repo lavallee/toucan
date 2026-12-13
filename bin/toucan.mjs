@@ -59,6 +59,10 @@
 //     review                      screenshot revisions and pinned feedback (JSON)
 //     review post KEY IMAGE --producer ID --title T [--previous REV] [--caption T] [--mutation ID]
 //     review inbox PRODUCER | image REV OUT | reply NOTE TEXT --producer ID [--replacement REV] [--mutation ID]
+//     review matrix               current build-linked review matrix manifest and diff (JSON)
+//     review matrix put FILE|- [--apply] [--move]   validate and store a matrix manifest (optionally import its TG onto --canvas)
+//     review matrix graph [FILE|-] [--previous FILE]   output the keyed Toucan Graph (TG) for the stored or given manifest
+//     review matrix diff BEFORE AFTER   compare two build-linked manifest JSON files
 //     threads [--all] | show N | new TEXT --on KEY,KEY | --region X,Y,W,H [--ask] [--for SOURCE/ID | --to CONNECTOR:TARGET] | reply N TEXT [--ask] | ask N [--chat] | stop N | agent N SOURCE/ID|none | dispatch N CONNECTOR TARGET [--ask] | close N [--reply T] | reopen N | adopt-notes [--no-start]
 //                                 comment threads on shapes and regions (--as NAME: speak as a person; default: as the agent, named by --agent)
 //     dispatch [targets CONNECTOR [--query Q]]   connectors that hand a thread's work to agents elsewhere (toucan-dispatch-*), and where each can send it
@@ -118,6 +122,7 @@ import { chooseCanvas, findProject, linkProject, projectRoot, tooGeneral } from 
 import { openInBrowser } from '../lib/open.mjs'
 import { embedSceneInPng, embedSceneInSvg, extractSceneFromPng, extractSceneFromSvg } from '../lib/scene-embed.mjs'
 import { normalizeKeys } from '../lib/export-utils.mjs'
+import { buildMatrixGraph, diffMatrixManifests, parseMatrixManifest } from '../lib/review-matrix.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -1015,12 +1020,42 @@ return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [
 	case 'review': {
 		const producer = flag('producer'), title = flag('title'), previous = flag('previous'), caption = flag('caption')
 		const replacement = flag('replacement'), mutation = flag('mutation')
+		const apply = !!flag('apply'), move = !!flag('move')
 		const [sub, id, value, extra] = positional()
 		const post = (data) => call(cpath('/review'), {
 			method: 'POST',
 			body: JSON.stringify({ protocol: 'toucan.review/1', mutation: mutation ?? crypto.randomUUID(), ...data }),
 		})
 		if (!sub) print(await call(cpath('/review')))
+		else if (sub === 'matrix') {
+			if (!id) print(await call(cpath('/review/matrix')))
+			else if (id === 'put' && value && !extra) {
+				let manifest
+				try { manifest = parseMatrixManifest(readJson(value), { canvas }) }
+				catch (e) { die(e.message) }
+				const saved = await call(cpath('/review/matrix'), { method: 'PUT', body: JSON.stringify(manifest) })
+				if (apply) {
+					const tg = buildMatrixGraph(saved.current, { canvas, previous: saved.history?.at(-1) })
+					const applied = await exec(`return await toucan.applyGraph(${JSON.stringify(tg)}, ${JSON.stringify({ move })})`, 120000, 'review matrix', 'updating the review matrix')
+					print({ ...saved, applied })
+				} else print(saved)
+			} else if (id === 'graph' && !extra) {
+				try {
+					if (value) {
+						const prev = typeof previous === 'string' ? readJson(previous) : undefined
+						print(buildMatrixGraph(readJson(value), { canvas, previous: prev }))
+					} else {
+						const stored = await call(cpath('/review/matrix'))
+						if (!stored.current) die('no review matrix stored for this canvas')
+						const prev = typeof previous === 'string' ? readJson(previous) : stored.history?.at(-1)
+						print(buildMatrixGraph(stored.current, { canvas, previous: prev }))
+					}
+				} catch (e) { die(e.message) }
+			} else if (id === 'diff' && value && extra) {
+				try { print(diffMatrixManifests(readJson(value), readJson(extra), { canvas })) }
+				catch (e) { die(e.message) }
+			} else die('usage: review matrix | review matrix put FILE|- [--apply] [--move] | review matrix graph [FILE|-] [--previous FILE] | review matrix diff BEFORE AFTER')
+		}
 		else if (sub === 'inbox' && id && !value) print(await call(cpath(`/review?producer=${encodeURIComponent(id)}`)))
 		else if (sub === 'post' && id && value && !extra && typeof producer === 'string' && typeof title === 'string') {
 			let imageBuf
@@ -1039,7 +1074,7 @@ return await toucan.applyGraph(${JSON.stringify({ tg: 1, nodes: [node], edges: [
 			if (!response.ok) die(`could not download revision (${response.status})`)
 			writeFileSync(value, Buffer.from(await response.arrayBuffer()), { flag: 'wx' })
 			print(value)
-		} else die('usage: review | inbox PRODUCER | post KEY IMAGE --producer ID --title T [--previous REV] [--caption T] [--mutation ID] | image REV OUT | reply NOTE TEXT --producer ID [--replacement REV] [--mutation ID]')
+		} else die('usage: review | inbox PRODUCER | post KEY IMAGE --producer ID --title T [--previous REV] [--caption T] [--mutation ID] | image REV OUT | reply NOTE TEXT --producer ID [--replacement REV] [--mutation ID] | matrix ...')
 		break
 	}
 	case 'threads': {
