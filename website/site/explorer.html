@@ -55,6 +55,16 @@
     background: var(--magenta-d-hover);
     border-color: var(--magenta-d-hover);
   }
+  .bar .action-btn.agent-btn {
+    border-color: var(--stbd);
+    border-style: dashed;
+    color: var(--white);
+  }
+  .bar .action-btn.agent-btn:hover,
+  .bar .action-btn.agent-btn[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--stbd) 22%, var(--night));
+    border-color: var(--stbd);
+  }
   .bar .back { color: var(--mist); text-decoration: none; }
   .bar .back:hover { color: var(--white); text-decoration: underline; }
   .bar .explorer-links summary { color: var(--mist); }
@@ -78,6 +88,7 @@
   <nav class="maps" aria-label="Maps"></nav>
   <p class="blurb" id="blurb"></p>
   <div class="bar-actions">
+    <button type="button" class="action-btn agent-btn" id="sim-coedit" aria-pressed="false">Simulate Agent Co-Edit</button>
     <button type="button" class="action-btn" id="toggle-cmd" aria-expanded="true" aria-controls="cmd-panel">CLI / MCP</button>
     <button type="button" class="action-btn primary" id="share-link">Share link</button>
   </div>
@@ -93,6 +104,32 @@
   <p class="detail" id="card-detail"></p>
   <ul class="see" id="card-see" aria-label="See also"></ul>
   <div class="walk" id="card-walk"></div>
+</aside>
+<aside class="coedit-panel" id="coedit-panel" aria-live="polite" aria-label="Simulated agent co-edit" hidden>
+  <div class="coedit-head">
+    <span class="coedit-badge" id="coedit-badge">Agent proposal</span>
+    <button class="close" id="coedit-close" type="button" aria-label="Close agent simulation">×</button>
+  </div>
+  <ol class="coedit-beats" id="coedit-beats" aria-label="Co-edit stages">
+    <li data-beat="1">1. Propose</li>
+    <li data-beat="2">2. CLI &amp; MCP</li>
+    <li data-beat="3">3. Decide</li>
+  </ol>
+  <p class="coedit-status" id="coedit-status"></p>
+  <div class="coedit-payload" id="coedit-payload" hidden>
+    <div class="coedit-payload-head">
+      <span>Exact <code>toucan</code> CLI &amp; MCP call</span>
+      <button type="button" class="cmd-copy" id="coedit-copy">Copy</button>
+    </div>
+    <p class="coedit-label">CLI</p>
+    <pre class="coedit-pre"><code id="coedit-cli"></code></pre>
+    <p class="coedit-label">MCP</p>
+    <pre class="coedit-pre"><code id="coedit-mcp"></code></pre>
+  </div>
+  <div class="coedit-actions" id="coedit-actions" hidden>
+    <button type="button" class="coedit-accept" id="coedit-accept">Accept</button>
+    <button type="button" class="coedit-reject" id="coedit-reject">Undo / Reject</button>
+  </div>
 </aside>
 <section class="cmd-panel" id="cmd-panel" aria-label="Reproducible CLI and MCP command">
   <div class="cmd-head">

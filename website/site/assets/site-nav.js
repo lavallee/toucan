@@ -8,7 +8,7 @@
   const sections = [
     ['Examples', ['use-cases', 'explore', 'gallery']],
     ['Reference', ['features', 'agents', 'extending']],
-    ['Design', ['how-it-works', 'habits']],
+    ['Design', ['how-it-works', 'habits', 'vs-mermaid']],
   ]
   for (const [label, pages] of sections) {
     const menu = document.createElement('details')

@@ -77,6 +77,7 @@ image_alt: An illustrated broadcast rundown for Sounds from the river on a touca
           <a href="use-cases.html">Examples</a>
           <a href="explorer.html">Explorer</a>
           <a href="gallery.html">Templates</a>
+          <a href="vs-mermaid.html">Compare</a>
           <a href="https://github.com/lavallee/toucan">GitHub</a>
           <a href="llms.txt">llms.txt</a>
           <button class="adm-theme-btn" type="button" id="theme-toggle" aria-label="Toggle day or night reading theme">Night</button>
@@ -235,7 +236,7 @@ image_alt: An illustrated broadcast rundown for Sounds from the river on a touca
           </table>
         </div>
         <div class="adm-source">
-          <strong>The honest case against:</strong> <code>toucan</code> requires a local Node 22+ server process, so it is heavier than a three-line Mermaid fence in a README. Toucan's own code is MIT licensed, while the optional tldraw canvas engine carries its own SDK license separately (Excalidraw is MIT). And a shared canvas makes bad diagrams visible faster—it still takes human judgment to edit them down.
+          <strong>The honest case against:</strong> <code>toucan</code> requires a local Node 22+ server process, so it is heavier than a three-line Mermaid fence in a README. Toucan's own code is MIT licensed, while the optional tldraw canvas engine carries its own SDK license separately (Excalidraw is MIT). And a shared canvas makes bad diagrams visible faster—it still takes human judgment to edit them down. <a href="vs-mermaid.html">Read the full comparison: Toucan vs. Mermaid, Excalidraw, tldraw &amp; D2 →</a>
         </div>
       </section>
 
@@ -255,8 +256,8 @@ image_alt: An illustrated broadcast rundown for Sounds from the river on a touca
             <p>Walk through live co-editing, parallel comment threads, screenshot reviews, broadcast rundowns, and episode boards.</p>
           </li>
           <li class="adm-row">
-            <h3><a href="gallery.html">Templates</a> &amp; <a href="agents.html">agent CLI reference</a></h3>
-            <p>Browse structured diagram templates and look up every <code>toucan</code> CLI command, MCP tool, and routine hook.</p>
+            <h3><a href="gallery.html">Templates</a>, <a href="agents.html">agent CLI reference</a> &amp; <a href="vs-mermaid.html">tool comparison</a></h3>
+            <p>Browse structured diagram templates, look up every <code>toucan</code> CLI command and MCP tool, or compare Toucan vs. Mermaid, Excalidraw, tldraw, and D2.</p>
           </li>
         </ul>
       </section>
