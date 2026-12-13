@@ -118,10 +118,12 @@ try {
 	const plainSvgPath = join(work, 'plain.svg')
 	writeFileSync(plainPngPath, MINIMAL_PNG)
 	writeFileSync(plainSvgPath, SAMPLE_SVG)
+	const cliEnv = { ...process.env, HOME: home, TOUCAN_NO_AUTOSTART: '1', TOUCAN_URL: 'http://127.0.0.1:1', TOUCAN_TOKEN: 'test-token' }
+	for (const k of ['TOUCAN_CONFIG_DIR', 'XDG_CONFIG_HOME']) delete cliEnv[k]
 	for (const file of [plainPngPath, plainSvgPath]) {
 		const r = spawnSync(process.execPath, [BIN, '--canvas', 'demo', 'import', file], {
 			cwd: work,
-			env: { ...process.env, HOME: home, TOUCAN_NO_AUTOSTART: '1', TOUCAN_URL: 'http://127.0.0.1:1', TOUCAN_TOKEN: 'test-token' },
+			env: cliEnv,
 			encoding: 'utf8',
 		})
 		assert.equal(r.status, 1, `import ${file} should exit 1`)

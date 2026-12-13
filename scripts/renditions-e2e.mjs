@@ -33,6 +33,7 @@ const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, '.config')
 delete env.TOUCAN_URL
 delete env.TOUCAN_CANVAS
 delete env.TOUCAN_TOKEN
+delete env.TOUCAN_CONFIG_DIR
 
 // Someone else's entry is already in the catalogue: it must come through untouched.
 mkdirSync(dirname(catalogue), { recursive: true })
