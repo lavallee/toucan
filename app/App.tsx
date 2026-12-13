@@ -14,6 +14,7 @@ import { AgentCursor, PulseBoxes, useAgents, usePulses } from './pulses'
 import { ProposalBar } from './ProposalBar'
 import { ThreadsLayer } from './Threads'
 import { DetailsCard } from './Details'
+import { LivePreview } from './LivePreview'
 import { keepPicturesWhole, overviewShowing, overviewVisibility, SystemOverview, systemFormat } from './Overview'
 import { useFormat } from './formats'
 import { myName, startComment } from './threads-store'
@@ -221,6 +222,7 @@ export function App({ licenseKey }: { licenseKey?: string }) {
 			{helpers && <ThreadsLayer {...helpers} />}
 			{editor && <SystemOverview editor={editor} />}
 			{helpers && <DetailsCard {...helpers} />}
+			<LivePreview />
 			<Tldraw themes={canvasThemes} shapeUtils={canvasShapeUtils} initialTheme={palette} store={store} onMount={onMount} components={components} assetUrls={assetUrls} getShapeVisibility={overviewVisibility} colorScheme="system" licenseKey={licenseKey} />
 		</CanvasFrame>
 	)
