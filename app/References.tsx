@@ -4,7 +4,6 @@ import { Button } from '@lyra-forge/leyline/ui/button'
 import { Input } from '@lyra-forge/leyline/ui/input'
 import { CodeBlock, CodeBlockContent, CodeBlockLine } from '@lyra-forge/leyline/ui/code-block'
 import { Markdown } from '@/components/markdown'
-import { defaultRehypePlugins } from 'streamdown'
 import { useHighlightedCode } from '@/hooks/use-highlighted-code'
 import { cn } from '@/lib/utils'
 import { AppBarButton } from '@lyra-forge/leyline/app-bar'
@@ -229,9 +228,6 @@ function Body({ loaded, text, url, base }: { loaded: Loaded; text?: string; url:
 	}
 }
 
-// Streamdown's hardening blocks relative links and images, which are what documents in a project are made of. The
-// sanitizer stays, so raw HTML can't carry scripts or javascript: links; links and images are drawn below, by us.
-const DOC_PLUGINS = [defaultRehypePlugins.raw, defaultRehypePlugins.sanitize]
 // What a link in a document may be: a page on the web, mail, an anchor, or a path. Anything else is shown as text.
 const SAFE_HREF = /^(https?:|mailto:|#|[^:]*$)/i
 
@@ -277,7 +273,7 @@ function MarkdownDoc({ text, base }: { text: string; base: string }) {
 	const source = useMemo(() => text.replace(/^(>\s*)\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/gim, (_, q, k) => `${q}**${k[0]}${k.slice(1).toLowerCase()}**`), [text])
 	return (
 		<div ref={host} className="toucan-doc p-4">
-			<Markdown components={components} urlTransform={(u) => u} rehypePlugins={DOC_PLUGINS} className="text-[13.5px]">
+			<Markdown doc components={components} urlTransform={(u) => u} className="text-[13.5px]">
 				{source}
 			</Markdown>
 		</div>

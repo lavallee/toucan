@@ -7,7 +7,6 @@ import { wsUrl, canvasName, token, headless } from './net'
 import { getThreads, setThreads, myName } from './threads-store'
 import { setFormatId } from './formats'
 import { setCanvasPalette } from './theme'
-import { loadKits } from './kits'
 import { setPlan } from './plan-store'
 import { setReflexes } from './reflexes-store'
 import { openReference } from './references-store'
@@ -17,7 +16,7 @@ import { heardBuild } from './update-store'
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
 
 // `ready`: settles once the canvas holds what it should (a template's seed has been drawn); code waits for it.
-export type Scope = { editor: any; tl: any; toucan: any; ready?: Promise<unknown> }
+export type Scope = { editor: any; tl: any; toucan: any; ready?: Promise<unknown>; onKits?: () => void }
 
 /** Connects to /ws/canvas: runs exec requests and (re)installs canvas scripts. Returns a cleanup. */
 export function connectRelay(scope: Scope, setStatus: (s: string) => void) {
@@ -63,7 +62,7 @@ export function connectRelay(scope: Scope, setStatus: (s: string) => void) {
 			if (msg.type === 'threads') return setThreads(msg.threads)
 			if (msg.type === 'format') return setFormatId(msg.format)
 			if (msg.type === 'palette') return setCanvasPalette(msg.palette)
-			if (msg.type === 'kits') return loadKits()
+			if (msg.type === 'kits') return scope.onKits?.()
 			if (msg.type === 'plan') return setPlan(msg.plan)
 			if (msg.type === 'reflexes') return setReflexes(msg.reflexes)
 			// An agent ran `toucan show`: open it for people to read.

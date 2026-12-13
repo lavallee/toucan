@@ -5,7 +5,7 @@
 // it and it is stored in meta.key, so re-running a generator updates shapes in place
 // instead of duplicating them, and hand-made moves survive unless asked otherwise.
 
-import ELK from 'elkjs/lib/elk.bundled.js'
+import { getElk } from '../lib/elk.mjs'
 import { Box as tl_Box, createShapeId, createBindingId, toRichText, renderPlaintextFromRichText, fitFrameToContent, GeoShapeGeoStyle, DefaultColorStyle, DefaultFillStyle, DefaultDashStyle, DefaultSizeStyle } from 'tldraw'
 import { fromTldraw, layoutMissing } from '../lib/tg.mjs'
 import { computePngScale, resolveTldrawExportIds } from '../lib/export-utils.mjs'
@@ -21,8 +21,6 @@ import { buildOrder, makeGif } from './animate'
 import { tldrawScene } from './scene'
 import { refsOfShape } from './reference-links'
 import { planBusy, planRender } from './plan-render'
-
-const elk = new ELK()
 
 // tldraw's own lists of style values. A shape with any other value is refused, and the refusal reloads the editor, which ends
 // the run without an answer; so values are checked here first.
@@ -457,7 +455,7 @@ export function makeHelpers(editor) {
 			}),
 			edges,
 		}
-		const res = await elk.layout(graph)
+		const res = await (await getElk()).layout(graph)
 		// Inside a frame, what stayed (a plan's view) keeps its place, and the rest is laid out below it.
 		const stayed = within && planKept ? editor.getSortedChildIdsForParent(idFor(within)).map((id) => editor.getShape(id)).filter((s) => s.type !== 'arrow' && !ids.has(s.id)).map((s) => ({ x: s.x, y: s.y, ...(({ w, h }) => ({ w, h }))(editor.getShapeGeometry(s).bounds) })) : []
 		const origin = within ? { x: 0, y: stayed.length ? Math.max(...stayed.map((b) => b.y + b.h)) + 40 : 0 } : editor.getShapePageBounds(shapes[0]) ?? { x: 0, y: 0 }
@@ -500,7 +498,7 @@ export function makeHelpers(editor) {
 		editor.markHistoryStoppingPoint('apply graph')
 		// A graph may leave out what it has none of.
 		tg = { ...tg, groups: tg?.groups ?? [], nodes: tg?.nodes ?? [], edges: tg?.edges ?? [] }
-		tg = await layoutMissing(tg, { existing: graph(), elk, direction })
+		tg = await layoutMissing(tg, { existing: graph(), elk: getElk, direction })
 		// A node drawn from a kit (lib/kits.mjs), or one that no longer is: a shape can't change type, so it's drawn again. Its
 		// id comes from its key, so the old one goes first, and the new one only once the page has let go of it: the same id
 		// with another type under it would trip React's drawing of that shape.

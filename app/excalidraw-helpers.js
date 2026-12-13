@@ -5,7 +5,7 @@
 // An element's key is customData.key, falling back to its id; toucan-made elements use the key as id.
 // Edits go through newElementWith (which bumps version/versionNonce), so they sync to other tabs.
 
-import ELK from 'elkjs/lib/elk.bundled.js'
+import { getElk } from '../lib/elk.mjs'
 import { fromExcalidraw, toExcalidrawElements, wrap, layoutMissing } from '../lib/tg.mjs'
 import { computePngScale, resolveExcalidrawExportElements } from '../lib/export-utils.mjs'
 import { pulse as glow } from './pulses'
@@ -15,8 +15,6 @@ import { planBusy, planRender } from './plan-render-excalidraw'
 import { FIXES, measureCanvas } from './measure'
 import { scopedTidy } from './tidy'
 import { buildOrder, makeGif } from './animate'
-
-const elk = new ELK()
 
 export function makeExcalidrawHelpers(api, ex) {
 	// The scene the tidying and the diagram check work on (app/scene.js). Its changes wait in a working copy until the run ends, so
@@ -134,7 +132,7 @@ export function makeExcalidrawHelpers(api, ex) {
 	async function applyGraph(tg, { move = false, prune = false, propose: asProposal = false, direction, history, plan = false } = {}) {
 		// A graph may leave out what it has none of.
 		tg = { ...tg, groups: tg?.groups ?? [], nodes: tg?.nodes ?? [], edges: tg?.edges ?? [] }
-		tg = await layoutMissing(tg, { existing: graph(), elk, direction })
+		tg = await layoutMissing(tg, { existing: graph(), elk: getElk, direction })
 		const current = all()
 		const byKey = new Map(shapes().map((e) => [keyOf(e), e]))
 		const edgeKey = (e) => `edge:${e.from}->${e.to}`

@@ -11,7 +11,7 @@ export default defineConfig({
 	envPrefix: [],
 	plugins: [react(), tailwindcss()],
 	resolve: { alias: { '@': fileURLToPath(new URL('.', import.meta.url)) } },
-	build: { outDir: '../dist', emptyOutDir: true, chunkSizeWarningLimit: 4000 },
+	build: { outDir: '../dist', emptyOutDir: true, chunkSizeWarningLimit: 2000 },
 	server: {
 		port: 5180,
 		proxy: { '/api': server, '/ws': { target: server.replace('http', 'ws'), ws: true } },

@@ -148,7 +148,7 @@ export function App({ licenseKey }: { licenseKey?: string }) {
 		else if (myName()) editor.user.updateUserPreferences({ name: myName() })
 		// The seed is fetched before the relay connects, so the first command can't get in ahead of it.
 		const seeded = applySeed(toucan)
-		const stopRelay = connectRelay({ editor, tl, toucan, ready: seeded }, setStatus)
+		const stopRelay = connectRelay({ editor, tl, toucan, ready: seeded, onKits: loadKits }, setStatus)
 		const stopThumbnail = keepThumbnail(
 			async () => {
 				const ids = [...editor.getCurrentPageShapeIds()]
