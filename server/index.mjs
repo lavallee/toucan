@@ -26,6 +26,7 @@ import { createKits, KitError } from './kits.mjs'
 import { CodexChat } from './codex.mjs'
 import { createActivity, tldrawRows, excalidrawRows, describe as describeActivity, format as formatActivity } from './activity.mjs'
 import { createHeadless } from './headless.mjs'
+import { createPictureCache, renderGraphSvg } from './picture-svg.mjs'
 import { createDebouncedWriter, payloadDigest } from './persist.mjs'
 import * as trail from './trail.mjs'
 import * as versions from './versions.mjs'
@@ -114,6 +115,7 @@ let execSeq = 0
 const ACK_MS = 2500
 const HEADLESS_ACK_MS = 30000 // a page the server just opened is still loading, and on a slow machine that takes a while; a person's silent tab gets skipped quickly
 const headless = createHeadless({ enabled: !!(args.headless ?? /^(1|true|yes)$/i.test(process.env.TOUCAN_HEADLESS ?? '')), port: PORT, token: TOKEN })
+const pictureCache = createPictureCache()
 
 /**
  * Agent at work: tell every tab on the canvas that an agent's call started and when it ends, so people
@@ -219,6 +221,7 @@ function getRoom(canvas) {
 		initialSnapshot,
 		onDataChange: () => {
 			entry.changed = Date.now()
+			pictureCache.invalidate(canvas)
 			writer.schedule()
 			snapshotSoon(canvas)
 			plans.touched(canvas)
@@ -313,6 +316,7 @@ function onScene(ws, canvas) {
 		if (!kept.length) return
 		for (const e of kept) scene.elements.set(e.id, e)
 		scene.changed = Date.now()
+		pictureCache.invalidate(canvas)
 		for (const other of scene.sockets) if (other !== ws && other.readyState === 1) other.send(JSON.stringify({ type: 'update', elements: kept }))
 		scene.writer.schedule()
 		snapshotSoon(canvas)
@@ -629,7 +633,7 @@ const server = createServer(async (req, res) => {
 			return json(res, 200, { licenseKey: tldrawLicenseKey })
 		}
 		const [, , route, canvas, sub, subName] = url.pathname.split('/')
-		if (route === 'health' && !canvas) return json(res, 200, { ok: true, version: VERSION, pid: process.pid, managed: MANAGED, data: CANVASES, headless: headless.enabled })
+		if (route === 'health' && !canvas) return json(res, 200, { ok: true, version: VERSION, pid: process.pid, managed: MANAGED, data: CANVASES, headless: headless.enabled, headlessPool: headless.stats() })
 		if (route === 'canvases' && !canvas && req.method === 'GET') {
 			const idx = readIndex()
 			return json(res, 200, { canvases: canvasNames().map((n) => describe(n, idx)) })
@@ -741,16 +745,44 @@ const server = createServer(async (req, res) => {
 		if (sub === 'info' && req.method === 'GET') return json(res, 200, canvasNames().includes(canvas) ? describe(canvas, readIndex()) : { name: canvas, engine: 'tldraw', new: true })
 		// The canvas as a picture, for a view of it somewhere else (the MCP App in lib/mcp.mjs): drawn only when it changed
 		// since `since`, and drawn quietly, as nobody's edit, so a view that keeps looking doesn't show as an agent at work.
+		// SVG-first fast path: serves a cached SVG or lightweight server-side SVG preview when `fast=1` or no live tab is open,
+		// avoiding cold Chromium launches while keeping full browser-rendered SVG when a live tab is attached.
 		if (sub === 'picture' && req.method === 'GET') {
 			if (!canvasNames().includes(canvas)) return json(res, 404, { error: `no canvas ${canvas}` })
 			const info = describe(canvas, readIndex())
 			const head = { canvas, title: info.title, engine: info.engine, shapes: info.shapes, updated: info.updated, url: publicUrl(canvas) }
-			if (String(info.updated) === url.searchParams.get('since')) return json(res, 200, { ...head, same: true })
+			const keysParam = url.searchParams.get('keys') ?? ''
+			if (!keysParam && String(info.updated) === url.searchParams.get('since')) return json(res, 200, { ...head, same: true })
+			const fast = url.searchParams.get('fast') === '1' || url.searchParams.get('mode') === 'fast'
+			const hasLiveTab = (tabs.get(canvas) ?? []).some((w) => w.readyState === 1)
+			const useFast = fast || !hasLiveTab
+			const cacheKey = `${canvas}:${useFast ? 'fast' : 'live'}:${keysParam}`
+			const cached = pictureCache.get(cacheKey, info.updated)
+			if (cached) return json(res, 200, { ...head, svg: cached.svg, width: cached.width, height: cached.height, source: cached.source, cached: true })
+			const serverPreview = () => {
+				if (!info.shapes) return { svg: null, width: 0, height: 0, source: 'server-svg' }
+				return renderGraphSvg(graphOf(canvas), { title: info.title, padding: 24, keys: keysParam || null })
+			}
+			if (useFast) {
+				const fastPic = serverPreview()
+				if (fastPic.svg || !info.shapes) {
+					if (fastPic.svg) pictureCache.set(cacheKey, canvas, info.updated, fastPic)
+					return json(res, 200, { ...head, svg: fastPic.svg, width: fastPic.width, height: fastPic.height, source: fastPic.source })
+				}
+			}
 			// The tab draws it, and is ahead of the count here for a moment after an edit, so only it can say the canvas is empty.
 			try {
-				const r = await run(canvas, 'return toucan.svg({ padding: 24 })', { timeoutMs: 20000, agent: 'toucan', internal: true, read: true })
-				return json(res, 200, { ...head, svg: r?.svg ?? null, width: r?.width ?? 0, height: r?.height ?? 0 })
+				const svgOpts = { padding: 24, ...(keysParam && { keys: keysParam.split(',').filter(Boolean) }) }
+				const r = await run(canvas, `return toucan.svg(${JSON.stringify(svgOpts)})`, { timeoutMs: 20000, agent: 'toucan', internal: true, read: true })
+				const result = { svg: r?.svg ?? null, width: r?.width ?? 0, height: r?.height ?? 0, source: 'browser-svg' }
+				if (result.svg) pictureCache.set(cacheKey, canvas, info.updated, result)
+				return json(res, 200, { ...head, ...result })
 			} catch (e) {
+				const fallback = serverPreview()
+				if (fallback.svg) {
+					pictureCache.set(cacheKey, canvas, info.updated, fallback)
+					return json(res, 200, { ...head, svg: fallback.svg, width: fallback.width, height: fallback.height, source: fallback.source })
+				}
 				return json(res, 200, { ...head, svg: null, ...(info.shapes && { error: String(e.message ?? e) }) })
 			}
 		}
@@ -834,6 +866,7 @@ const server = createServer(async (req, res) => {
 			plans.forget(canvas)
 			reflexes.forget(canvas)
 			thumbDigests.delete(canvas)
+			pictureCache.invalidate(canvas)
 			// Its pictures move with it, so documents mustn't keep pointing at where they were.
 			for (const r of renditions.list(CANVASES, canvas)) {
 				try {
