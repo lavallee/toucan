@@ -6,7 +6,8 @@
 // Edits go through newElementWith (which bumps version/versionNonce), so they sync to other tabs.
 
 import { getElk } from '../lib/elk.mjs'
-import { fromExcalidraw, toExcalidrawElements, wrap, layoutMissing } from '../lib/tg.mjs'
+import { fromExcalidraw, layoutMissing } from '../lib/tg.mjs'
+import { reconcileExcalidrawGraph } from '../lib/excalidraw-bindings.mjs'
 import { computePngScale, resolveExcalidrawExportElements } from '../lib/export-utils.mjs'
 import { pulse as glow } from './pulses'
 import { refsOfShape } from './reference-links'
@@ -133,86 +134,21 @@ export function makeExcalidrawHelpers(api, ex) {
 		// A graph may leave out what it has none of.
 		tg = { ...tg, groups: tg?.groups ?? [], nodes: tg?.nodes ?? [], edges: tg?.edges ?? [] }
 		tg = await layoutMissing(tg, { existing: graph(), elk: getElk, direction })
-		const current = all()
-		const byKey = new Map(shapes().map((e) => [keyOf(e), e]))
-		const edgeKey = (e) => `edge:${e.from}->${e.to}`
-		const box = (e) => ({ x: e.x, y: e.y, w: e.width, h: e.height })
-		// The plan's elements this graph named, or a prune would have removed: left as they are, and counted.
-		const kept = new Set()
-		const ofPlan = (e) => !plan && !!e && scene.isPlan(e.id)
-		const keeps = (e) => ofPlan(e) && (scene.skipPlan(e.id), kept.add(e.id), true)
-		// Existing geometry wins unless `move` (and always for the plan's), so new arrows are drawn between where things really are.
-		const keep = (item) => (byKey.has(item.key) && (!move || !item.box || ofPlan(byKey.get(item.key))) ? { ...item, box: box(byKey.get(item.key)) } : item)
-		// An arrow may join something already on the canvas that the graph doesn't list: it's drawn to it as it is, and it's left
-		// alone. One whose end is nowhere is skipped, and reported, as on tldraw.
-		const listed = new Set([...tg.groups, ...tg.nodes].map((i) => i.key))
-		const asIs = new Set(tg.edges.flatMap((e) => [e.from, e.to]).filter((k) => !listed.has(k) && byKey.has(k)))
-		const skippedEdges = tg.edges.filter((e) => ![e.from, e.to].every((k) => listed.has(k) || asIs.has(k))).map((e) => `${e.from}->${e.to}`)
-		const GEO = { ellipse: 'ellipse', diamond: 'diamond' }
-		const endpoints = [...asIs].map((key) => ({ key, text: text(byKey.get(key)), box: box(byKey.get(key)), style: { geo: GEO[byKey.get(key).type] ?? 'rectangle' } }))
-		const drawable = tg.edges.filter((e) => !skippedEdges.includes(`${e.from}->${e.to}`))
-		const placed = { ...tg, groups: tg.groups.map(keep), nodes: [...tg.nodes.map(keep), ...endpoints], edges: drawable.map((e) => ({ ...e, key: edgeKey(e) })) }
-		const target = toExcalidrawElements(placed)
-		const tgItem = new Map([...tg.groups, ...tg.nodes].map((i) => [i.key, i]))
-		const tgEdge = new Map(tg.edges.map((e) => [edgeKey(e), e]))
-
-		const next = new Map(current.map((e) => [e.id, e]))
-		const idOf = (key) => byKey.get(key)?.id ?? key
-		const out = { created: 0, updated: 0, pruned: 0, skippedEdges }
-		for (const t of target) {
-			if (t.type === 'text' && t.containerId) continue // labels are handled with their container
-			const key = t.customData?.key ?? t.id
-			if (asIs.has(key) && t.type !== 'arrow') continue
-			const existing = byKey.get(key)
-			if (keeps(existing)) continue
-			const label = target.find((l) => l.containerId === t.id)
-			if (existing) {
-				const src = tgItem.get(key) ?? tgEdge.get(key) ?? {}
-				const st = src.style ?? {}
-				const upd = { customData: { ...existing.customData, ...t.customData, meta: { ...existing.customData?.meta, ...t.customData?.meta } } }
-				if (st.color) Object.assign(upd, { strokeColor: t.strokeColor, ...(existing.type !== 'arrow' && { backgroundColor: t.backgroundColor }) })
-				if (st.fill) Object.assign(upd, { backgroundColor: t.backgroundColor, fillStyle: t.fillStyle })
-				if (st.dash) upd.strokeStyle = t.strokeStyle
-				if (t.type === 'frame' && src.label) upd.name = t.name
-				if (move && src.box && existing.type !== 'arrow') Object.assign(upd, { x: t.x, y: t.y, width: t.width, height: t.height })
-				next.set(existing.id, ex.newElementWith(existing, upd))
-				const oldLabel = labelOf(existing, current)
-				const newText = src.text ?? src.label
-				if (oldLabel && newText !== undefined && existing.type !== 'frame' && oldLabel.originalText !== newText) next.set(oldLabel.id, ex.newElementWith(oldLabel, { text: wrap(newText, oldLabel.width), originalText: newText }))
-				out.updated++
-				continue
-			}
-			// New element: point its frame and bindings at the real ids of existing elements.
-			const el = { ...t, frameId: t.frameId ? idOf(t.frameId) : null }
-			// `propose`: new elements arrive dashed, as a proposal a person accepts or rejects.
-			if (asProposal && el.type !== 'frame') Object.assign(el, { strokeStyle: 'dashed', customData: { ...el.customData, proposed: { dash: t.strokeStyle } } })
-			if (el.type === 'arrow') {
-				for (const end of ['startBinding', 'endBinding']) {
-					const targetId = idOf(el[end].elementId)
-					el[end] = { ...el[end], elementId: targetId }
-					const host = next.get(targetId)
-					if (host && byKey.has(keyOf(host))) next.set(targetId, ex.newElementWith(host, { boundElements: [...(host.boundElements ?? []), { type: 'arrow', id: el.id }] }))
-				}
-			}
-			next.set(el.id, el)
-			if (label) next.set(label.id, { ...label, frameId: el.frameId })
-			out.created++
-		}
-		if (prune) {
-			const keepKeys = new Set([...tg.groups.map((g) => g.key), ...tg.nodes.map((n) => n.key), ...tg.edges.map(edgeKey)])
-			for (const e of shapes()) {
-				if (!e.customData?.key || keepKeys.has(e.customData.key) || keeps(e)) continue
-				next.set(e.id, ex.newElementWith(e, { isDeleted: true }))
-				const l = labelOf(e, current)
-				if (l) next.set(l.id, ex.newElementWith(l, { isDeleted: true }))
-				out.pruned++
-			}
-		}
+		const { elements, out } = reconcileExcalidrawGraph({
+			current: all(),
+			tg,
+			move,
+			prune,
+			asProposal,
+			plan,
+			isPlan: (id) => scene.isPlan(id),
+			onSkipPlan: (id) => scene.skipPlan(id),
+			newElementWith: (el, upd) => ex.newElementWith(el, upd),
+		})
 		// `history: 'ignore'` (a plan's sync): not a step in this tab's undo.
-		const restored = ex.restoreElements([...next.values()], null, { refreshDimensions: true, repairBindings: true })
+		const restored = ex.restoreElements(elements, null, { refreshDimensions: true, repairBindings: true })
 		if (history === 'ignore') api.updateScene({ elements: restored, captureUpdate: ex.CaptureUpdateAction.NEVER })
 		else commit(restored)
-		if (kept.size) out.planKept = kept.size
 		return out
 	}
 
