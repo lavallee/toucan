@@ -18,6 +18,7 @@ const FILES = [
 	{ format: 'jsoncanvas', ext: 'canvas', label: 'JSON Canvas', about: 'Opens in Obsidian' },
 	{ format: 'excalidraw', ext: 'excalidraw', label: 'Excalidraw', about: 'Opens in Excalidraw' },
 	{ format: 'dot', ext: 'dot', label: 'DOT', about: 'For Graphviz' },
+	{ format: 'ocif', ext: 'ocif.json', label: 'OCIF v0.7', about: 'Open Canvas Interchange Format' },
 	{ format: 'tg', ext: 'tg.json', label: 'Toucan graph', about: 'Every key, box and arrow, to import again' },
 ]
 

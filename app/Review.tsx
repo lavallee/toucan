@@ -4,6 +4,7 @@ import { Button } from '@lyra-forge/leyline/ui/button'
 import { Textarea } from '@lyra-forge/leyline/ui/textarea'
 import { AppBarButton } from '@lyra-forge/leyline/app-bar'
 import { api, canvasName, token } from './net'
+import { LivePreviewTrigger } from './LivePreview'
 import { buildHandoffCard, buildRouteFlowEdge, placeBesideView, routeKeyFor } from '../lib/spatial-browse.mjs'
 
 type Point = { x: number; y: number }
@@ -319,10 +320,11 @@ function ReviewContent() {
 				{handoffCard.rejected.length > 0 && <ul role="alert" className="space-y-1 text-xs text-destructive">
 					{handoffCard.rejected.map((item) => <li key={`${item.field}:${item.reason}`}>Rejected {item.field}: {item.reason}</li>)}
 				</ul>}
-				{handoffCard.actions.length > 0 && <div className="flex flex-wrap items-center gap-2">
+				{(handoffCard.actions.length > 0 || handoffCard.links.app) && <div className="flex flex-wrap items-center gap-2">
 					{handoffCard.actions.map((action) => action.url
 						? <a key={action.kind} href={action.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded border bg-background px-2.5 py-1 text-xs font-medium underline-offset-4 hover:underline">{action.label}</a>
 						: <span key={action.kind} className="inline-flex items-center rounded border bg-background px-2.5 py-1 text-xs font-mono">{action.sourceFile}</span>)}
+					{handoffCard.links.app && <LivePreviewTrigger id={handoffCard.key} url={handoffCard.links.app} title={`${current.title} · ${handoffCard.route}`} />}
 				</div>}
 			</section>}
 			{viewMode === 'overview' && <section aria-label="Review overview" className="space-y-2">

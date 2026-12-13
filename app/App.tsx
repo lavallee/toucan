@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { TimerIcon, XIcon } from 'lucide-react'
+import { Button } from '@lyra-forge/leyline/ui/button'
 import * as tl from 'tldraw'
 import { DefaultDashStyle, Tldraw, inlineBase64AssetStore, loadSnapshot, react, useEditor, useValue, type Editor, type TLComponents, type TLShapeId } from 'tldraw'
 import 'tldraw/tldraw.css'
@@ -15,6 +17,7 @@ import { ProposalBar } from './ProposalBar'
 import { ThreadsLayer } from './Threads'
 import { DetailsCard } from './Details'
 import { LivePreview } from './LivePreview'
+import { ReviewRituals } from './ReviewRituals'
 import { keepPicturesWhole, overviewShowing, overviewVisibility, SystemOverview, systemFormat } from './Overview'
 import { useFormat } from './formats'
 import { myName, startComment } from './threads-store'
@@ -103,7 +106,58 @@ function CanvasPaper() {
 	const backgroundColor = useValue('canvas paper', () => editor.getCurrentTheme().colors[editor.getColorMode()].background, [editor])
 	return <div className="tl-background" style={{ backgroundColor }} />
 }
-const components: TLComponents = { InFrontOfTheCanvas: AgentPulses, Background: CanvasPaper }
+function ActiveReviewRituals({ onClose }: { onClose: () => void }) {
+	const editor = useEditor()
+	const selectedKeys = useValue(
+		'review rituals selection',
+		() =>
+			editor
+				.getSelectedShapes()
+				.map((s) => (typeof s.meta?.key === 'string' && s.meta.key.trim() ? s.meta.key : s.id.replace(/^shape:/, ''))),
+		[editor],
+	)
+	return (
+		<div className="toucan-ui pointer-events-auto mt-2 flex items-center gap-1">
+			<ReviewRituals selectedKeys={selectedKeys} actor={myName() || 'human'} />
+			<Button
+				type="button"
+				variant="ghost"
+				size="icon-xs"
+				onClick={onClose}
+				aria-label="Hide review rituals"
+				title="Hide review rituals"
+				className="rounded-lg border bg-background shadow-sm"
+			>
+				<XIcon className="size-3.5" />
+			</Button>
+		</div>
+	)
+}
+/** Compact top-bar toggle for async review rituals (timer + voting dots); stays idle until clicked. */
+function ReviewRitualsTopBar() {
+	const [open, setOpen] = useState(false)
+	if (headless) return null
+	if (!open) {
+		return (
+			<div className="toucan-ui pointer-events-auto mt-2">
+				<Button
+					type="button"
+					variant="outline"
+					size="xs"
+					aria-expanded={false}
+					onClick={() => setOpen(true)}
+					title="Open review rituals (timer and voting dots)"
+					className="bg-background shadow-sm"
+				>
+					<TimerIcon className="size-3.5" />
+					<span>Rituals</span>
+				</Button>
+			</div>
+		)
+	}
+	return <ActiveReviewRituals onClose={() => setOpen(false)} />
+}
+const components: TLComponents = { InFrontOfTheCanvas: AgentPulses, Background: CanvasPaper, TopPanel: ReviewRitualsTopBar }
 const previewComponents: TLComponents = { Background: CanvasPaper }
 
 /** A saved version, read-only: its own little store, stepped through without touching the live canvas. */
