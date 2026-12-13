@@ -27,6 +27,7 @@ import { CodexChat } from './codex.mjs'
 import { createActivity, tldrawRows, excalidrawRows, describe as describeActivity, format as formatActivity } from './activity.mjs'
 import { createHeadless } from './headless.mjs'
 import { createPictureCache, renderGraphSvg } from './picture-svg.mjs'
+import { buildSpatialContext, parseViewportParam } from '../lib/spatial-context.mjs'
 import { createDebouncedWriter, payloadDigest } from './persist.mjs'
 import * as trail from './trail.mjs'
 import * as versions from './versions.mjs'
@@ -785,6 +786,70 @@ const server = createServer(async (req, res) => {
 				}
 				return json(res, 200, { ...head, svg: null, ...(info.shapes && { error: String(e.message ?? e) }) })
 			}
+		}
+		if (sub === 'spatial-context' && req.method === 'GET') {
+			if (!canvasNames().includes(canvas)) return json(res, 404, { error: `no canvas ${canvas}` })
+			let viewport = null
+			const viewportParam = url.searchParams.get('viewport')
+			if (viewportParam !== null && viewportParam !== '') {
+				try {
+					viewport = parseViewportParam(viewportParam)
+				} catch (e) {
+					return json(res, 400, { error: String(e.message ?? e) })
+				}
+			}
+			const parseOptionalNum = (name, { integer = false, min = 0, strictMin = false } = {}) => {
+				const raw = url.searchParams.get(name)
+				if (raw === null || raw === '') return { ok: true, value: undefined }
+				const n = Number(raw)
+				const valid = Number.isFinite(n) && (!integer || Number.isInteger(n)) && (strictMin ? n > min : n >= min)
+				if (!valid) return { ok: false, error: `${name}: expected a ${integer ? 'whole ' : ''}number ${strictMin ? '>' : '>='} ${min}` }
+				return { ok: true, value: n }
+			}
+			const maxInVp = parseOptionalNum('maxInViewport', { integer: true, min: 0 })
+			if (!maxInVp.ok) return json(res, 400, { error: maxInVp.error })
+			const radius = parseOptionalNum('clusterRadius', { min: 0, strictMin: true })
+			if (!radius.ok) return json(res, 400, { error: radius.error })
+			const marginOpt = parseOptionalNum('margin', { min: 0 })
+			if (!marginOpt.ok) return json(res, 400, { error: marginOpt.error })
+
+			if (!await waitForGraphEdits(canvas)) return json(res, 503, { error: 'The latest canvas edit is still syncing. Try again shortly.' })
+			const info = describe(canvas, readIndex())
+			const tg = graphOf(canvas)
+			const context = buildSpatialContext(tg, {
+				viewport,
+				maxInViewport: maxInVp.value,
+				clusterRadius: radius.value,
+				margin: marginOpt.value,
+			})
+			const includePicture = url.searchParams.get('includePicture') === '1' || url.searchParams.get('includePicture') === 'true'
+			let picture = undefined
+			if (includePicture) {
+				const picKeys = viewport ? context.inViewport.map((s) => s.key) : null
+				if (viewport && !picKeys.length) {
+					picture = { svg: null, width: 0, height: 0, source: 'server-svg' }
+				} else if (!info.shapes && !context.metrics.totalShapes) {
+					picture = { svg: null, width: 0, height: 0, source: 'server-svg' }
+				} else {
+					const picCacheKey = `${canvas}:spatial:${picKeys ? picKeys.join(',') : 'all'}`
+					const cached = pictureCache.get(picCacheKey, info.updated)
+					if (cached) {
+						picture = { svg: cached.svg, width: cached.width, height: cached.height, source: cached.source, cached: true }
+					} else {
+						const rendered = renderGraphSvg(tg, { title: info.title, padding: 24, keys: picKeys })
+						if (rendered.svg) pictureCache.set(picCacheKey, canvas, info.updated, rendered)
+						picture = rendered
+					}
+				}
+			}
+			return json(res, 200, {
+				canvas,
+				title: info.title,
+				engine: info.engine,
+				updated: info.updated,
+				...context,
+				...(includePicture && { picture }),
+			})
 		}
 		if (sub === 'graph' && req.method === 'GET') {
 			const format = url.searchParams.get('format') ?? 'tg'
