@@ -69,7 +69,7 @@ image_alt: An illustrated broadcast rundown for Sounds from the river on a touca
             <img src="assets/lyra-forge-favicon.svg" alt="" width="28" height="28">
             <span class="adm-brand-name">toucan</span>
           </a>
-          <span class="adm-ver"><a data-release href="https://github.com/lavallee/toucan/releases/tag/v0.31.0">Toucan v0.31.0</a></span>
+          <span class="adm-ver"><a data-release href="https://github.com/lavallee/toucan/releases/tag/v0.32.0">Toucan v0.32.0</a></span>
         </div>
         <div class="adm-nav-links">
           <a href="quickstart.html">Quick start</a>

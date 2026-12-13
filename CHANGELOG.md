@@ -5,6 +5,15 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.32.0] — 2026-12-13
+
+### Added
+
+- **OCIF v0.7 interchange & lossless Excalidraw `customData`/kit parity (`lib/ocif.mjs`, `lib/tg.mjs`, `lib/tg.d.ts`):** Added `'ocif'` to `FORMATS` (`toOcif`/`fromOcif` for OCIF v0.7 import/export) and preserved `kit`, `detail`, `refs`, `meta`, and non-representable style properties in Excalidraw `customData.toucan` while keeping live Excalidraw style/proposal edits authoritative.
+- **Paper-style HTML paste & DOM snapshot import (`lib/html-import.mjs`, `routines/import-html.js`):** Linear-time, quote-aware HTML snippet and DOM snapshot importer converting semantic containers and UI elements into editable Toucan Graph groups/nodes while stripping dangerous tags/attributes/URLs and enforcing byte/node/cycle bounds.
+- **FigJam-style voting dots & quick review timer (`lib/review-rituals.mjs`, `app/ReviewRituals.tsx`):** Prototype-safe per-actor (`human` / `@agent`) voting/reaction stamps with bounded vote caps, tallying/leaderboard, and a deterministic quick review timer (`2m`/`5m`/`10m`/`15m`).
+- **Cloudflare Durable Objects / SQLite sync evaluation & `SyncRoomAdapter` seam (`docs/reports/cloudflare-do-sync-evaluation.md`, `server/sync-adapter.mjs`):** Engineering decision record recommending local-first default while defining a clean pluggable `SyncRoomAdapter` contract + `createLocalFileSyncAdapter` reference implementation.
+
 ## [0.31.0] — 2026-12-13
 
 ### Added
