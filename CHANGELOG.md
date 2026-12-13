@@ -5,6 +5,14 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-12-13
+
+### Added
+
+- **Whole-App Review Matrix (`lib/review-matrix.mjs`, `toucan review matrix`, `GET/PUT /api/canvases/:canvas/review/matrix`):** Build-linked multi-route × multi-viewport (390px / 1440px) capture manifests with strict URL/traversal/cardinality validation, build-to-build revision diffing, and keyed Toucan Graph board generation referencing authenticated review revisions without duplicating image bytes.
+- **Decode-style spatial browsing & Copycat handoff cards (`lib/spatial-browse.mjs`, `app/Review.tsx`):** Added Overview / Compare / Open review modes, non-overlapping open-destination-beside-view placement with keyed flow arrows, and strictly validated Copycat / live-app / source handoff actions.
+- **Opt-in live interactive preview frame (`lib/live-preview.mjs`, `app/LivePreview.tsx`):** Single-active-frame sandboxed iframe for cooperating local dev origins (`390px` Mobile / `1440px` Desktop) with strict local-origin/no-credentials/no-self-framing validation and `CSP frame-ancestors` / `X-Frame-Options` fallback detection.
+
 ## [0.29.0] — 2026-12-13
 
 ### Added
