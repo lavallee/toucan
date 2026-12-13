@@ -302,7 +302,7 @@
    "since": "0.32.0",
    "summary": "Per-actor voting dots and reaction stamps with bounded caps and tallying, plus a quick review timer (2m / 5m / 10m / 15m).",
    "app": "Review rituals",
-   "engines": "both",
+   "engines": "tldraw",
    "who": "person"
   },
   {

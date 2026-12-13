@@ -12,6 +12,7 @@ import { ExcalidrawPulses } from './pulses'
 import { ProposalBar } from './ProposalBar'
 import { ThreadsLayer } from './Threads'
 import { DetailsCard } from './Details'
+import { LivePreview } from './LivePreview'
 import { startComment } from './threads-store'
 import { getAppearance, useAppearance } from './theme'
 
@@ -158,6 +159,7 @@ export function ExcalidrawApp() {
 				{helpers && <ProposalBar {...helpers} />}
 				{helpers && <ThreadsLayer {...helpers} />}
 				{helpers && <DetailsCard {...helpers} />}
+				<LivePreview />
 			</div>
 		</CanvasFrame>
 	)

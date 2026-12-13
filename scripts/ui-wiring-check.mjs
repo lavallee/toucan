@@ -70,4 +70,15 @@ const read = (rel) => readFileSync(join(ROOT, rel), 'utf8')
 	assert.match(src, /<ReviewRituals\b[^>]*selectedKeys=\{selectedKeys\}/, 'ActiveReviewRituals passes selectedKeys to ReviewRituals')
 }
 
-console.log('ok  ui-wiring: ExportMenu OCIF v0.7, Review LivePreviewTrigger, App ReviewRituals top bar verified')
+// 4. ExcalidrawApp.tsx mounts <LivePreview /> for Review parity with App.tsx
+{
+	const src = read('app/ExcalidrawApp.tsx')
+	assert.match(
+		src,
+		/import\s*\{[^}]*\bLivePreview\b[^}]*\}\s*from\s*['"]\.\/LivePreview['"]/,
+		'app/ExcalidrawApp.tsx imports LivePreview from ./LivePreview',
+	)
+	assert.match(src, /<LivePreview\s*\/>/, 'app/ExcalidrawApp.tsx mounts <LivePreview />')
+}
+
+console.log('ok  ui-wiring: ExportMenu OCIF v0.7, Review LivePreviewTrigger, App & ExcalidrawApp LivePreview, App ReviewRituals top bar verified')

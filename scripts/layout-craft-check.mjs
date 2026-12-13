@@ -46,6 +46,23 @@ const contains = (outer, inner, pad = 0) =>
 	assert.match(out, /- Legacy -> Draft \(dotted\)\n/, 'dotted arrow rendered as (dotted)')
 	assert.match(out, /Skipped:\n- arrow without both ends bound: 2\n- draw shape: 1\n$/, 'tg.skipped entries rendered sorted and zero counts omitted')
 
+	// Prototype-safe status lookup: Object.prototype keys like 'constructor' or 'toString' must not resolve to [native code].
+	const protoDesc = describe(
+		{
+			tg: 1,
+			groups: [],
+			nodes: [
+				{ key: 'p1', text: 'Service A', meta: { status: 'constructor' }, box: { x: 0, y: 0, w: 120, h: 60 } },
+				{ key: 'p2', text: 'Service B', meta: { status: 'toString' }, box: { x: 160, y: 0, w: 120, h: 60 } },
+			],
+			edges: [],
+		},
+		{ statuses: {} },
+	)
+	assert.doesNotMatch(protoDesc, /native code/i, 'prototype-named statuses never emit [native code]')
+	assert.match(protoDesc, /- Service A \(constructor\)\n/, 'constructor status renders literally')
+	assert.match(protoDesc, /- Service B \(tostring\)\n/, 'toString status renders literally')
+
 	// Vertical column reading order (top to bottom).
 	const vertical = describe({
 		tg: 1,
@@ -110,6 +127,41 @@ const contains = (outer, inner, pad = 0) =>
 		layOut({ kind: 'flow', groups: [{ id: 'bad', label: 'Bad', parent: 'missing' }], nodes: [{ id: 'x', text: 'X', group: 'bad' }], edges: [] }),
 		/has parent "missing"/,
 	)
+	await assert.rejects(
+		layOut({ kind: 'flow', groups: [{ id: 'g1', label: 'Self', parent: 'g1' }], nodes: [{ id: 'x', text: 'X', group: 'g1' }], edges: [] }),
+		/cycle.*g1 -> g1/i,
+		'self-referential group parent throws clear cycle error',
+	)
+	await assert.rejects(
+		layOut({
+			kind: 'flow',
+			groups: [
+				{ id: 'g1', label: 'One', parent: 'g2' },
+				{ id: 'g2', label: 'Two', parent: 'g1' },
+			],
+			nodes: [{ id: 'x', text: 'X', group: 'g1' }],
+			edges: [],
+		}),
+		/cycle.*g1 -> g2 -> g1/i,
+		'2-node group parent cycle throws clear cycle error',
+	)
+
+	// Empty nested child group gets positive non-zero height and is enclosed by its parent group.
+	const emptyNested = await layOut({
+		kind: 'flow',
+		direction: 'DOWN',
+		groups: [
+			{ id: 'outer', label: 'Outer' },
+			{ id: 'empty-child', label: 'Empty Child', parent: 'outer' },
+		],
+		nodes: [{ id: 'n1', text: 'Node 1', group: 'outer' }],
+		edges: [],
+	})
+	const emptyChildGroup = emptyNested.groups.find((g) => g.key === 'empty-child')
+	const emptyOuterGroup = emptyNested.groups.find((g) => g.key === 'outer')
+	assert.ok(emptyChildGroup && emptyChildGroup.box.h >= 80, `empty nested child group has height >= 80 (got ${emptyChildGroup?.box.h})`)
+	assert.ok(emptyChildGroup.box.w > 0, `empty nested child group has positive width (got ${emptyChildGroup.box.w})`)
+	assert.ok(contains(emptyOuterGroup.box, emptyChildGroup.box), 'outer group encloses empty nested child group')
 
 	// 10b. Nested panels in map().
 	const nestedMapSpec = {
