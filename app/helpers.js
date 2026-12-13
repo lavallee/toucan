@@ -314,6 +314,7 @@ export function makeHelpers(editor) {
 		},
 		toViewport: (p) => editor.pageToViewport(p),
 		fromClient: (p) => editor.screenToPage(p),
+		viewportBounds: () => editor.getViewportPageBounds(),
 		onCamera: (f) => editor.store.listen(f, { scope: 'session' }),
 		showBox: (box) => {
 			const view = editor.getViewportPageBounds()

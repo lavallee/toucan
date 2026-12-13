@@ -7,12 +7,15 @@ import { createPortal } from 'react-dom'
 import { Textarea } from '@lyra-forge/leyline/ui/textarea'
 import { cn } from '@/lib/utils'
 import {
-	BaseBoxShapeUtil, Rectangle2d, SVGContainer, getColorValue, resizeBox, stopEventPropagation, useEditor, useValue,
-	type Editor, type TLBaseShape, type TLResizeInfo, type TLShapePartial,
+	BaseBoxShapeUtil, Rectangle2d, SVGContainer, computed, getColorValue, resizeBox, stopEventPropagation, useEditor, useValue,
+	type Computed, type Editor, type TLBaseShape, type TLResizeInfo, type TLShapePartial,
 } from 'tldraw'
 import { fieldsOf, kitFonts, layoutKit, toneOf } from '../lib/kits.mjs'
 import { KIT_SHAPE, kitShapeProps } from '../lib/kit-schema.mjs'
+import { isLowDetailZoom, kitSummaryLabel, LOD_ZOOM_THRESHOLD } from '../lib/canvas-lod.mjs'
 import { kitsAtom, type Kit } from './kits'
+
+export { LOD_ZOOM_THRESHOLD }
 
 type KitProps = { w: number; h: number; kit: string; tone: string; fields: Record<string, string | string[]> }
 declare module '@tldraw/tlschema' {
@@ -86,17 +89,71 @@ function paint(editor: Editor, kit: Kit, tone: string, token: string | undefined
 	return 'none'
 }
 
+const lodSignals = new WeakMap<Editor, Computed<boolean>>()
+/** One shared boolean signal per editor: only fires when zoom crosses LOD_ZOOM_THRESHOLD, never per pan/zoom frame. */
+function lowDetailFor(editor: Editor): Computed<boolean> {
+	let sig = lodSignals.get(editor)
+	if (!sig) {
+		sig = computed('kit lod', () => isLowDetailZoom(editor.getZoomLevel()))
+		lodSignals.set(editor, sig)
+	}
+	return sig
+}
+
 /** A kit shape on the canvas: its drawing, and its form while it's being edited. Hooks live here, in a component of its own. */
 function KitComponent({ shape }: { shape: TLKitShape }) {
 	const editor = useEditor()
 	const editing = useValue('editing kit', () => editor.getEditingShapeId() === shape.id, [editor, shape.id])
 	const dark = useValue('dark', () => editor.getColorMode() === 'dark', [editor])
+	const lowDetail = useValue(lowDetailFor(editor))
 	useValue('kits', () => kitsAtom.get(), [])
 	return (
 		<>
-			<SVGContainer>{drawKit(editor, shape, dark)}</SVGContainer>
+			<SVGContainer>{lowDetail && !editing ? drawKitLowDetail(editor, shape, dark) : drawKit(editor, shape, dark)}</SVGContainer>
 			{editing ? <KitEditor shape={shape} /> : null}
 		</>
+	)
+}
+
+/** Accent token for a kit's low-detail header strip, if the kit defines a band or bar. */
+function accentTokenOf(kit: Kit): string | undefined {
+	const band = (kit.rows as any[])?.find((r) => r?.type === 'band' && r.fill && r.fill !== 'none')
+	if (band) return band.fill
+	const rule = (kit.rows as any[])?.find((r) => r?.type === 'rule' && r.color && r.color !== 'none')
+	if (rule) return rule.color
+	const part = (kit as any).parts?.find((pt: any) => pt?.fill && pt.fill !== 'none')
+	if (part) return part.fill
+	return undefined
+}
+
+/** Lightweight zoomed-out Kit card: frame + optional accent strip + title/key only (omits clipPath/badges/body/chips). */
+function drawKitLowDetail(editor: Editor, shape: TLKitShape, dark: boolean) {
+	const kit = kitFor(shape.props.kit)
+	const { h } = layoutOf(editor, shape)
+	const w = shape.props.w
+	const f = kit.frame ?? {}
+	const p = (t?: string) => paint(editor, kit, shape.props.tone, t, dark)
+	const r = f.radius ?? 0
+	const strokeW = f.stroke && f.stroke !== 'none' ? f.width ?? 1 : 0
+	const accentToken = accentTokenOf(kit)
+	const accent = accentToken ? p(accentToken) : 'none'
+	const accentH = accent !== 'none' ? Math.max(4, Math.min(12, h * 0.18)) : 0
+	const fields = kit === MISSING ? shape.props.fields : fieldsOf(kit, shape.props.fields)
+	const fallback = String((shape.meta as any)?.key || kit.title || shape.props.kit || '')
+	const maxChars = Math.max(10, Math.floor((w - 24) / 9.5))
+	const label = kitSummaryLabel(fields, fallback, maxChars)
+	const titleColor = p('tone.title') !== 'none' ? p('tone.title') : p('text')
+	const fontSize = Math.min(20, Math.max(13, Math.round(Math.min(w * 0.08, h * 0.24))))
+	return (
+		<g data-lod="low">
+			<rect width={w} height={h} rx={r} ry={r} fill={p(f.fill)} stroke={strokeW > 0 ? p(f.stroke) : 'none'} strokeWidth={strokeW} />
+			{accentH > 0 && <rect x={0} y={0} width={w} height={accentH} rx={r > 0 ? Math.min(r, accentH / 2) : 0} fill={accent} />}
+			{label && (
+				<text x={12} y={accentH + Math.min(fontSize + 10, (h - accentH) / 2 + fontSize * 0.35)} fontFamily={familyOf(editor, 'sans')} fontSize={fontSize} fontWeight={600} fill={titleColor}>
+					{label}
+				</text>
+			)}
+		</g>
 	)
 }
 
