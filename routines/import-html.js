@@ -62,6 +62,7 @@ const NAMED_ENTITIES = {
 }
 
 const STRIP_CONTENT_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'noscript', 'template'])
+const RAW_STRIP_TAGS = new Set(['script', 'style', 'iframe', 'object', 'noscript', 'template', 'title'])
 const STRIP_META_TAGS = new Set(['meta', 'base', 'link', 'title', 'head'])
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
 const SEMANTIC_CONTAINERS = new Set(['section', 'article', 'header', 'nav', 'main', 'aside', 'footer', 'form', 'fieldset', 'dialog'])
@@ -185,7 +186,10 @@ const slugify = (s, fb = 'item') => String(s ?? '').toLowerCase().replace(/[^a-z
 const humanize = (s, fb) => String(s ?? '').trim().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase()) || fb
 const isSafeUrl = (u) => {
 	const c = String(u ?? '').replace(/[\u0000-\u0020]+/g, '').toLowerCase()
-	return Boolean(c) && !c.startsWith('javascript:') && !c.startsWith('vbscript:') && !c.startsWith('data:text/html')
+	if (!c) return false
+	if (c.startsWith('https:') || c.startsWith('http:') || c.startsWith('mailto:') || c.startsWith('#') || c.startsWith('/')) return true
+	const schemeEnd = c.search(/[/?#]/)
+	return !(schemeEnd === -1 ? c : c.slice(0, schemeEnd)).includes(':')
 }
 
 const classHint = (cls) => {
@@ -289,40 +293,101 @@ const makeKey = (prefix) => {
 function convertHtml(html) {
 	const bytes = utf8Bytes(html)
 	if (bytes > maxBytes) throw new RangeError(`HTML input exceeds maxBytes limit (${bytes} > ${maxBytes})`)
-	let cleaned = html
-		.replace(/<!--[\s\S]*?(?:-->|$)/g, '')
-		.replace(/<!doctype\b[^>]*>/gi, '')
-		.replace(/<\?[\s\S]*?\?>/g, '')
-		.replace(/<(?:script|style|iframe|object|embed|noscript|template|meta|base|link)\b[^>]*\/>/gi, '')
-		.replace(/<\/?(?:embed|meta|base|link)\b[^>]*>/gi, '')
-	const paired = /<(script|style|iframe|object|noscript|template)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi
-	let prev
-	do { prev = cleaned; cleaned = cleaned.replace(paired, '') } while (cleaned !== prev)
-	cleaned = cleaned.replace(/<\/?(?:script|style|iframe|object|embed|noscript|template|meta|base|link)\b[^>]*\/?>/gi, '').replace(/<title\b[^>]*>[\s\S]*?(?:<\/title\s*>|$)/gi, '')
+
+	const isAlpha = (c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
+	const isNameCh = (c) => isAlpha(c) || (c >= 48 && c <= 57) || c === 58 || c === 45
+	const isWs = (c) => c === 32 || c === 9 || c === 10 || c === 13 || c === 12
+	const skipRawBody = (src, startPos, tag) => {
+		const n = src.length
+		const tlen = tag.length
+		let pos = startPos
+		while (pos < n) {
+			const ci = src.indexOf('</', pos)
+			if (ci === -1) return n
+			const ns = ci + 2
+			const ne = ns + tlen
+			if (ne <= n && src.slice(ns, ne).toLowerCase() === tag && (ne === n || isWs(src.charCodeAt(ne)) || src.charCodeAt(ne) === 62 || src.charCodeAt(ne) === 47)) {
+				const gt = src.indexOf('>', ne)
+				return gt === -1 ? n : gt + 1
+			}
+			pos = ns
+		}
+		return n
+	}
 
 	const root = { type: 'root', tag: 'root', attrs: {}, children: [] }
 	const stack = [root]
-	const tagRe = /<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)((?:\s+[^<>]*?)?)\s*(\/?)>/g
-	let last = 0
-	let m
-	while ((m = tagRe.exec(cleaned)) !== null) {
-		if (m.index > last) {
-			const chunk = decodeEntities(cleaned.slice(last, m.index))
+	const len = html.length
+	let i = 0
+	let textStart = 0
+	const flushText = (end) => {
+		if (end > textStart) {
+			const chunk = decodeEntities(html.slice(textStart, end))
 			if (chunk) stack[stack.length - 1].children.push({ type: 'text', text: chunk })
 		}
-		last = tagRe.lastIndex
-		const closing = m[1] === '/'
-		const tag = m[2].toLowerCase()
-		const selfClose = m[4] === '/' || VOID_TAGS.has(tag)
+	}
+
+	while (i < len) {
+		const lt = html.indexOf('<', i)
+		if (lt === -1) { flushText(len); break }
+		i = lt
+		if (html.startsWith('<!--', i)) { flushText(i); const e = html.indexOf('-->', i + 4); i = e === -1 ? len : e + 3; textStart = i; continue }
+		if (html.startsWith('<?', i)) { flushText(i); const e = html.indexOf('?>', i + 2); i = e === -1 ? len : e + 2; textStart = i; continue }
+		if (html.startsWith('<!', i)) { flushText(i); const e = html.indexOf('>', i + 2); i = e === -1 ? len : e + 1; textStart = i; continue }
+
+		let j = i + 1
+		const closing = j < len && html.charCodeAt(j) === 47
+		if (closing) j++
+		if (j >= len || !isAlpha(html.charCodeAt(j))) { i++; continue }
+		const nameStart = j
+		j++
+		while (j < len && isNameCh(html.charCodeAt(j))) j++
+		const nameEnd = j
+		if (j < len) {
+			const nc = html.charCodeAt(j)
+			if (!isWs(nc) && nc !== 62 && nc !== 47) { i++; continue }
+		}
+
+		let k = nameEnd
+		let quote = 0
+		let lastNonWs = 0
+		while (k < len) {
+			const ch = html.charCodeAt(k)
+			if (quote !== 0) {
+				if (ch === quote) { quote = 0; lastNonWs = ch }
+			} else if (ch === 34 || ch === 39) {
+				quote = ch
+				lastNonWs = ch
+			} else if (ch === 62) {
+				break
+			} else if (!isWs(ch)) {
+				lastNonWs = ch
+			}
+			k++
+		}
+		if (k >= len) { flushText(i); textStart = len; break }
+
+		flushText(i)
+		const tag = html.slice(nameStart, nameEnd).toLowerCase()
+		const selfClose = !closing && (lastNonWs === 47 || VOID_TAGS.has(tag))
+		const attrEnd = !closing && lastNonWs === 47 ? k - 1 : k
+		const attrStr = !closing && attrEnd > nameEnd ? html.slice(nameEnd, attrEnd) : ''
+		i = k + 1
+		textStart = i
+
+		if (RAW_STRIP_TAGS.has(tag)) {
+			if (!closing) { i = skipRawBody(html, i, tag); textStart = i }
+			continue
+		}
 		if (STRIP_CONTENT_TAGS.has(tag) || STRIP_META_TAGS.has(tag)) continue
 		if (closing) {
-			for (let i = stack.length - 1; i >= 1; i--) if (stack[i].tag === tag) { stack.length = i; break }
+			for (let s = stack.length - 1; s >= 1; s--) if (stack[s].tag === tag) { stack.length = s; break }
 			continue
 		}
 		const attrs = {}
 		const are = /([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g
 		let am
-		while ((am = are.exec(m[3] || '')) !== null) {
+		while ((am = are.exec(attrStr)) !== null) {
 			const an = am[1].toLowerCase()
 			if (/^on[a-z]/.test(an) || !SAFE_ATTRS.has(an)) continue
 			const av = decodeEntities(am[2] ?? am[3] ?? am[4] ?? '').trim()
@@ -332,10 +397,6 @@ function convertHtml(html) {
 		const node = { type: 'element', tag, attrs, children: [] }
 		stack[stack.length - 1].children.push(node)
 		if (!selfClose) stack.push(node)
-	}
-	if (last < cleaned.length) {
-		const tail = decodeEntities(cleaned.slice(last))
-		if (tail) stack[stack.length - 1].children.push({ type: 'text', text: tail })
 	}
 
 	const extractText = (el) => {
@@ -492,6 +553,7 @@ function convertSnapshot(snapshot) {
 	const nextKey = makeKey('dom')
 	const groups = []
 	const nodes = []
+	const visited = new WeakSet()
 	const normRect = (r) => {
 		if (!r || typeof r !== 'object') return null
 		const x = r.x ?? r.left
@@ -503,6 +565,8 @@ function convertSnapshot(snapshot) {
 	}
 	const walk = (el, parentKey) => {
 		if (!el || typeof el !== 'object') return
+		if (visited.has(el)) return
+		visited.add(el)
 		const tag = String(el.tag ?? 'div').toLowerCase().trim() || 'div'
 		if (STRIP_CONTENT_TAGS.has(tag) || STRIP_META_TAGS.has(tag)) return
 		const css = normStyles(el.styles)

@@ -283,6 +283,66 @@ import { FORMATS, fromExcalidraw, toExcalidrawElements } from '../lib/tg.mjs'
 	assert.deepEqual(acceptedMetaNode.meta.refs, ['https://example.com/ledger'])
 	assert.equal(acceptedMetaNode.meta.owner, 'finance')
 
+	// Live Excalidraw style edits & dashed proposal acceptance are authoritative while preserving kit/detail/refs/size.
+	{
+		const proposedGraph = {
+			tg: 1,
+			groups: [],
+			nodes: [
+				{
+					key: 'prop-node',
+					text: 'Draft Service',
+					group: null,
+					box: { x: 0, y: 0, w: 180, h: 80 },
+					style: { geo: 'rounded', color: 'blue', fill: 'semi', dash: 'dashed', size: 'l', align: 'start' },
+					kit: { id: 'service-card', tone: 'blue', fields: { title: 'Draft Service' } },
+					detail: 'Proposed service spec',
+					refs: [{ ref: 'https://example.com/spec', label: 'Spec' }],
+					meta: { proposed: { dash: 'solid' }, owner: 'platform' },
+				},
+			],
+			edges: [],
+		}
+		const exEls = toExcalidrawElements(proposedGraph)
+		const propEl = exEls.find((e) => e.id === 'prop-node')
+		assert.equal(propEl.strokeStyle, 'dashed')
+
+		// Accept proposal (strokeStyle -> solid, delete customData.proposed) and recolor to red with transparent fill.
+		propEl.strokeStyle = 'solid'
+		propEl.strokeColor = '#e03131'
+		propEl.backgroundColor = 'transparent'
+		delete propEl.customData.proposed
+
+		const edited = fromExcalidraw(exEls)
+		const n = edited.nodes[0]
+		assert.equal(n.style.dash, 'solid', 'accepted strokeStyle=solid must override stale toucan.style.dash')
+		assert.equal(n.style.color, 'red', 'live Excalidraw strokeColor edit must override stale toucan.style.color')
+		assert.equal(n.style.fill, 'none', 'live Excalidraw backgroundColor=transparent must override stale toucan.style.fill')
+		assert.equal(n.style.geo, 'rounded', 'lossy geo=rounded preserved from toucan.style')
+		assert.equal(n.style.size, 'l', 'lossy size preserved from toucan.style')
+		assert.equal(n.style.align, 'start', 'lossy align preserved from toucan.style')
+		assert.deepEqual(n.kit, proposedGraph.nodes[0].kit, 'kit preserved')
+		assert.equal(n.detail, 'Proposed service spec', 'detail preserved')
+		assert.deepEqual(n.refs, proposedGraph.nodes[0].refs, 'refs preserved')
+		assert.deepEqual(n.meta, { owner: 'platform' }, 'proposed removed while other meta preserved')
+	}
+
+	// Prototype keys like 'toString' must never match COLORS in OCIF codec.
+	{
+		const protoOcif = {
+			ocif: OCIF_VERSION,
+			nodes: [{ id: 'p1', position: [0, 0], size: [100, 50], data: [{ type: '@ocif/node/rect', strokeColor: 'toString' }] }],
+			relations: [],
+			resources: [],
+			schemas: [],
+		}
+		const parsed = fromOcif(protoOcif)
+		assert.equal(parsed.nodes[0].style.color, undefined, 'toString must not match COLORS')
+		const exported = toOcif({ tg: 1, groups: [], nodes: [{ key: 'p2', text: 'x', style: { color: 'toString' } }], edges: [] })
+		const vis = exported.nodes[0].data.find((d) => d.type === '@ocif/node/rect')
+		assert.equal(vis.strokeColor, undefined, 'toString must not leak prototype function into OCIF strokeColor')
+	}
+
 	console.log('ok  excalidraw: lossless TG -> Excalidraw -> TG round-trip with customData.toucan parity')
 }
 

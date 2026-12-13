@@ -417,5 +417,62 @@ function assertNoSiblingOverlaps(tg, label) {
 	assert.equal(cappedRes.changed, 0)
 	assert.match(cappedRes.error, /maxNodes/)
 	assert.equal(applied.length, 2)
+
+	// Routine also strips quote-tricky raw-text script tags cleanly.
+	const quotedScriptRes = await runRoutine({ html: '<script title="/>">alert(1)</script><p>ok</p>' }, mockToucan)
+	assert.equal(quotedScriptRes.nodes, 1)
+	assert.equal(quotedScriptRes.graph.nodes[0].text, 'ok')
+	assert.ok(!JSON.stringify(quotedScriptRes.graph).includes('alert(1)'))
 	console.log('ok  routines/import-html.js: contract compliance, HTML & snapshot import, placement, caps')
+}
+
+// 6. Linear-time ReDoS immunity, quote-aware raw-text tag stripping, data: URL blocking, and DOM cycle guard
+{
+	const t0 = performance.now()
+	const redos1 = htmlToToucanGraph('<div' + ' '.repeat(15000))
+	const dt1 = performance.now() - t0
+	assert.ok(dt1 < 100, `unclosed <div with 15000 spaces must complete in < 100ms, took ${dt1.toFixed(1)}ms`)
+	assert.equal(redos1.nodes.length, 0)
+
+	const t1 = performance.now()
+	const redos2 = htmlToToucanGraph('<script '.repeat(4000))
+	const dt2 = performance.now() - t1
+	assert.ok(dt2 < 100, `4000 repeated <script tags must complete in < 100ms, took ${dt2.toFixed(1)}ms`)
+	assert.equal(redos2.nodes.length, 0)
+
+	const quotedScript = htmlToToucanGraph('<script title="/>">alert(1)</script><p>ok</p>')
+	assert.equal(quotedScript.nodes.length, 1)
+	assert.equal(quotedScript.nodes[0].text, 'ok')
+	assert.ok(!JSON.stringify(quotedScript).includes('alert(1)'), 'quoted /> inside <script> must not leak script body')
+
+	// Block all data: URLs while allowing https:, http:, mailto:, #, /, relative.
+	const urlTg = htmlToToucanGraph(`
+		<a href="data:image/svg+xml,<svg onload=alert(1)>">Data SVG</a>
+		<a href="data:text/plain,hello">Data Text</a>
+		<a href="https://example.com/a">HTTPS</a>
+		<a href="http://example.com/b">HTTP</a>
+		<a href="mailto:team@example.com">Mail</a>
+		<a href="#top">Hash</a>
+		<a href="/docs">Root</a>
+		<a href="guide/start.html">Rel</a>
+	`)
+	const hrefOf = (label) => urlTg.nodes.find((n) => n.text === label)?.meta?.href
+	assert.equal(hrefOf('Data SVG'), undefined, 'data:image/svg+xml must be stripped')
+	assert.equal(hrefOf('Data Text'), undefined, 'data:text/plain must be stripped')
+	assert.equal(hrefOf('HTTPS'), 'https://example.com/a')
+	assert.equal(hrefOf('HTTP'), 'http://example.com/b')
+	assert.equal(hrefOf('Mail'), 'mailto:team@example.com')
+	assert.equal(hrefOf('Hash'), '#top')
+	assert.equal(hrefOf('Root'), '/docs')
+	assert.equal(hrefOf('Rel'), 'guide/start.html')
+
+	// Cyclic DOM snapshot terminates cleanly via WeakSet cycle guard.
+	const cyclic = { tag: 'section', id: 'loop', rect: { x: 0, y: 0, w: 200, h: 100 }, children: [] }
+	cyclic.children.push(cyclic, { tag: 'p', text: 'Inside cycle', rect: { x: 10, y: 10, w: 120, h: 30 } })
+	const cyclicTg = domSnapshotToToucanGraph(cyclic)
+	assert.equal(cyclicTg.groups.length, 1)
+	assert.equal(cyclicTg.nodes.length, 1)
+	assert.equal(cyclicTg.nodes[0].text, 'Inside cycle')
+
+	console.log(`ok  html-import security: ReDoS (${dt1.toFixed(1)}ms / ${dt2.toFixed(1)}ms), quoted raw-text script, data: URLs, DOM cycle guard`)
 }

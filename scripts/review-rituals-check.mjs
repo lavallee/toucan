@@ -120,7 +120,7 @@ assert.equal(TIMER_PRESET_MS['5m'], 300_000)
 	const betaTally = store.tally({ targetKey: 'frame:beta' })
 	assert.equal(betaTally.total, 3)
 	assert.deepEqual(betaTally.byStamp, { dot: 2, ship: 1, question: 0, risk: 0 })
-	assert.deepEqual(betaTally.byActor, { '@architect': 2, human: 1 })
+	assert.deepEqual(betaTally.byActor, Object.assign(Object.create(null), { '@architect': 2, human: 1 }))
 	assert.deepEqual(betaTally.byActorKind, { human: 1, agent: 2 })
 	assert.deepEqual(betaTally.voters, ['@architect', 'human'])
 
@@ -273,6 +273,38 @@ assert.equal(TIMER_PRESET_MS['5m'], 300_000)
 	assert.equal(formatRemaining(61_000), '01:01')
 	assert.throws(() => t2.start('99m'), RangeError)
 	assert.throws(() => t2.start(0), RangeError)
+	assert.throws(() => t2.start(0.4), RangeError)
+
+	// Backward clock jump clamps remainingMs to [0, durationMs]
+	let jumpNow = 10_000
+	const jumpTimer = createReviewTimer({ now: () => jumpNow })
+	jumpTimer.start(60_000)
+	jumpNow = 5_000 // backward jump by 5s
+	const backSnap = jumpTimer.snapshot()
+	assert.equal(backSnap.remainingMs, 60_000, 'backward clock jump must clamp remainingMs to durationMs')
+	assert.equal(backSnap.elapsedMs, 0)
+	assert.equal(backSnap.progress, 0)
+}
+
+// 6. Prototype-safe tally() for actor: 'toString' and targetKey: '__proto__'
+{
+	const store = createVoteStore()
+	const r1 = store.castVote({ actor: 'toString', targetKey: '__proto__', stamp: 'dot' })
+	const r2 = store.castVote({ actor: 'toString', targetKey: '__proto__', stamp: 'ship' })
+	assert.equal(r1.ok, true)
+	assert.equal(r2.ok, true)
+
+	const targetTally = store.tally({ targetKey: '__proto__' })
+	assert.equal(Object.getPrototypeOf(targetTally.byActor), null, 'byActor must have null prototype')
+	assert.equal(targetTally.byActor.toString, 2, 'actor "toString" must tally as integer 2, not function string')
+	assert.equal(typeof targetTally.byActor.toString, 'number')
+
+	const all = store.tally()
+	assert.equal(Object.getPrototypeOf(all.targets), null, 'targets must have null prototype')
+	assert.equal(Object.hasOwn(all.targets, '__proto__'), true, '"__proto__" must be stored as an own property')
+	assert.equal(all.targets['__proto__'].total, 2)
+	assert.equal(all.targets['__proto__'].byActor.toString, 2)
+	assert.equal(({}).total, undefined, 'Object.prototype must remain unpolluted')
 }
 
 console.log('ok  review-rituals')
