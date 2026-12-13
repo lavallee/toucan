@@ -5,6 +5,8 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.0] — 2026-12-13
+
 ### Added
 
 - Give comment threads agents of their own so multiple agents can collaborate on a single canvas (`thread-agents`), and dispatch threads to external agents via `toucan-dispatch-*` connectors (`dispatch`).
@@ -12,6 +14,7 @@ All notable changes to toucan are recorded here. The format follows
 - Round-trip PNG (`tEXt`) and SVG (`<metadata data-toucan-scene="1">`) scene embedding in both the CLI (`export`/`screenshot`/`import`) and browser Export menu, plus `#state=` shareable playground URLs.
 - High-resolution PNG export options `--scale <n>` and `--max <px>` on `toucan export` and `toucan screenshot` (both tldraw and Excalidraw engines).
 - CLI DevEx improvements: per-subcommand `--help`, actionable CLI errors, published `.d.ts` type declarations (`client.d.ts`, `tg.d.ts`, `scene-embed.d.ts`), and explicit README non-goals.
+- Interactive Simulate Agent Co-Edit demo and Toucan vs. Mermaid comparison page on the documentation site.
 
 ### Changed
 
