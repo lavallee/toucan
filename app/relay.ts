@@ -13,6 +13,7 @@ import { setReflexes } from './reflexes-store'
 import { openReference } from './references-store'
 import { activity, agentEdited, pulse, say, turn, setRunning } from './pulses'
 import { heardBuild } from './update-store'
+import { createThumbnailController } from '../lib/thumb-delta.mjs'
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
 
@@ -189,27 +190,37 @@ export function connectRelay(scope: Scope, setStatus: (s: string) => void) {
 }
 
 /**
- * Keeps a small PNG of the canvas on the server for the index. Debounced, and only from a visible
- * tab, so a canvas open in several tabs doesn't upload the same picture from each of them.
+ * Keeps a small PNG of the canvas on the server for the index. Debounced, delta-gated by visual
+ * signature, and only from a visible tab, so a canvas open in several tabs or under rapid agent
+ * loops doesn't render or upload unchanged thumbnails.
  * `render` returns null while there is nothing (yet) to draw.
  */
-export function keepThumbnail(render: () => Promise<Blob | null>, subscribe: (onChange: () => void) => () => void) {
-	let timer: ReturnType<typeof setTimeout> | undefined,
-		tries = 0
-	const upload = async () => {
-		if (document.visibilityState !== 'visible') return
-		try {
-			const blob = await render()
-			if (!blob) return void (tries++ < 5 && schedule(3000)) // the document may still be syncing
-			await fetch(`/api/canvases/${encodeURIComponent(canvasName)}/thumb`, { method: 'PUT', headers: { authorization: `Bearer ${token}`, 'content-type': 'image/png' }, body: blob })
-		} catch (e) {
-			console.warn('thumbnail upload failed', e)
-		}
+export function keepThumbnail(
+	render: () => Promise<Blob | null>,
+	subscribe: (onChange: () => void) => () => void,
+	getSignature?: () => string | null,
+) {
+	const controller = createThumbnailController({
+		getSignature,
+		render,
+		upload: async (blob: Blob) => {
+			const res = await fetch(`/api/canvases/${encodeURIComponent(canvasName)}/thumb`, {
+				method: 'PUT',
+				headers: { authorization: `Bearer ${token}`, 'content-type': 'image/png' },
+				body: blob,
+			})
+			if (!res.ok) throw new Error(`HTTP ${res.status}`)
+		},
+		subscribe,
+		isVisible: () => document.visibilityState === 'visible',
+		onError: (e: unknown) => console.warn('thumbnail upload failed', e),
+	})
+	const onVisibility = () => controller.onVisible()
+	document.addEventListener('visibilitychange', onVisibility)
+	return () => {
+		document.removeEventListener('visibilitychange', onVisibility)
+		controller.stop()
 	}
-	const schedule = (ms: number) => (clearTimeout(timer), (timer = setTimeout(upload, ms)))
-	schedule(3000)
-	const stop = subscribe(() => schedule(8000))
-	return () => (clearTimeout(timer), stop())
 }
 
 /**
