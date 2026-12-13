@@ -39,10 +39,12 @@
 //     archive                     move --canvas aside to canvases/.archive/ (no tabs may have it open)
 //     summary [--within KEY]      compact JSON of shapes on the page
 //     exec -e CODE | FILE | - [--label TEXT]   run JS in the live editor; `return` a JSON value (--label names it in the history)
-//     screenshot [OUT.png]        PNG of the page (or --keys a,b; --max px, default 1800)
+//     screenshot [OUT.png]        PNG of the page (or --keys a,b; --scale N; --max px, default 1800)
 //     animate [OUT.gif]           GIF of the page building up, box by box along the arrows (--step ms, --hold ms, --max px)
 //     reload [--all]              make open tabs reload the page (this canvas's, or every one): after an upgrade
-//     export OUT [--format F]     write the canvas as a file, by OUT's ending: .svg .png .gif .mmd .canvas .dot .excalidraw .json .txt
+//     export OUT [--format F] [--keys a,b] [--scale N] [--max PX]
+//                                 write the canvas as a file, by OUT's ending: .svg .png .gif .mmd .canvas .dot .excalidraw .json .txt
+//                                 (--keys: subset or frame with its children for .png/.svg; --scale N / --max PX: PNG resolution, default --max 1800)
 //     describe                    what the diagram says, in plain words: frames, boxes, states and arrows (no tab needed)
 //     rendition set NAME [--keys a,b | --frame KEY | --all] [--format svg|png] [--alt TEXT] [--title TEXT]   name a picture of part of --canvas
 //     rendition publish NAME [--no-catalogue]   draw it now, beside the canvas, with a manifest; and list it in the include catalogue
@@ -115,6 +117,7 @@ import { exportAccepted, repository } from '../lib/repo.mjs'
 import { chooseCanvas, findProject, linkProject, projectRoot, tooGeneral } from '../lib/projects.mjs'
 import { openInBrowser } from '../lib/open.mjs'
 import { embedSceneInPng, embedSceneInSvg, extractSceneFromPng, extractSceneFromSvg } from '../lib/scene-embed.mjs'
+import { normalizeKeys } from '../lib/export-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -430,14 +433,25 @@ switch (cmd) {
 		break
 	}
 	case 'screenshot': {
-		const keys = flag('keys')
-		const max = Number(flag('max', 1800))
+		const rawKeys = flag('keys')
+		if (rawKeys === true) die('--keys needs a comma-separated list of shape keys')
+		const parsePositive = (name, raw) => {
+			if (raw === undefined) return undefined
+			if (raw === true) die(`--${name} needs a positive number`)
+			const n = Number(raw)
+			if (!Number.isFinite(n) || n <= 0) die(`--${name} must be a positive number`)
+			return n
+		}
+		const max = parsePositive('max', flag('max'))
+		const scale = parsePositive('scale', flag('scale'))
+		const keys = rawKeys ? normalizeKeys(rawKeys) : null
 		const out = positional()[0] ?? join(screenshotDir(), `${canvas}.png`)
+		const opts = { keys, ...(max !== undefined && { max }), ...(scale !== undefined && { scale }) }
 		const [b64, scene] = await Promise.all([
-			exec(`return toucan.screenshot(${JSON.stringify({ keys: keys ? String(keys).split(',') : null, max })})`, undefined, undefined, 'looking at the canvas'),
+			exec(`return toucan.screenshot(${JSON.stringify(opts)})`, 120000, undefined, 'looking at the canvas'),
 			call(cpath('/graph?format=tg')).catch(() => null),
 		])
-		if (!b64) die('canvas is empty')
+		if (!b64) die(keys?.length ? `no shapes match --keys: ${keys.join(', ')}` : 'canvas is empty')
 		const png = Buffer.from(b64, 'base64')
 		writeFileSync(out, scene ? embedSceneInPng(png, scene) : png)
 		print(out)
@@ -459,12 +473,30 @@ switch (cmd) {
 		break
 	case 'export': {
 		// One way out for every kind of file. A picture (svg, png, gif) is drawn in a tab; the rest is the graph, from the server.
-		const out = positional()[0]
 		const KINDS = { svg: 'svg', png: 'png', gif: 'gif', mmd: 'mermaid', mermaid: 'mermaid', canvas: 'jsoncanvas', dot: 'dot', excalidraw: 'excalidraw', json: 'tg', txt: 'text' }
 		const named = flag('format')
+		const rawKeys = flag('keys')
+		const rawMax = flag('max')
+		const rawScale = flag('scale')
+		const rawStep = flag('step')
+		const rawHold = flag('hold')
+		if (named === true) die('--format needs a value')
+		if (rawKeys === true) die('--keys needs a comma-separated list of shape keys')
+		const parsePositive = (name, raw) => {
+			if (raw === undefined) return undefined
+			if (raw === true) die(`--${name} needs a positive number`)
+			const n = Number(raw)
+			if (!Number.isFinite(n) || n <= 0) die(`--${name} must be a positive number`)
+			return n
+		}
+		const max = parsePositive('max', rawMax)
+		const scale = parsePositive('scale', rawScale)
+		const step = parsePositive('step', rawStep)
+		const hold = parsePositive('hold', rawHold)
+		const out = positional()[0]
 		const kind = typeof named === 'string' ? ({ ...KINDS, jsoncanvas: 'jsoncanvas', tg: 'tg', text: 'text' })[named] : KINDS[String(out ?? '').split('.').pop().toLowerCase()]
-		if (!out || !kind) die(`usage: export OUT [--format F] [--keys a,b]   OUT ends in one of ${Object.keys(KINDS).map((k) => '.' + k).join(' ')}, or name the format: svg, png, gif, mermaid, jsoncanvas, dot, excalidraw, tg, text`)
-		const keys = flag('keys') ? String(flag('keys')).split(',') : null
+		if (!out || !kind) die(`usage: export OUT [--format F] [--keys a,b] [--scale N] [--max PX]   OUT ends in one of ${Object.keys(KINDS).map((k) => '.' + k).join(' ')}, or name the format: svg, png, gif, mermaid, jsoncanvas, dot, excalidraw, tg, text`)
+		const keys = rawKeys ? normalizeKeys(rawKeys) : null
 		if (kind === 'svg') {
 			// The picture carries its title, what it says in words (<title>/<desc>), and the round-trip scene payload.
 			const [info, desc, scene] = await Promise.all([
@@ -473,20 +505,21 @@ switch (cmd) {
 				call(cpath('/graph?format=tg')).catch(() => null),
 			])
 			const r = await exec(`return toucan.svg(${JSON.stringify({ keys, title: info.title ?? canvas, desc })})`, 120000, undefined, 'exporting an SVG')
-			if (!r) die('canvas is empty')
+			if (!r) die(keys?.length ? `no shapes match --keys: ${keys.join(', ')}` : 'canvas is empty')
 			writeFileSync(out, scene ? embedSceneInSvg(r.svg, scene) : r.svg)
 			print(`${out}  (${r.width}x${r.height})`)
 		} else if (kind === 'png') {
+			const opts = { keys, ...(max !== undefined && { max }), ...(scale !== undefined && { scale }) }
 			const [b64, scene] = await Promise.all([
-				exec(`return toucan.screenshot(${JSON.stringify({ keys, max: Number(flag('max', 1800)) })})`, undefined, undefined, 'exporting a PNG'),
+				exec(`return toucan.screenshot(${JSON.stringify(opts)})`, 120000, undefined, 'exporting a PNG'),
 				call(cpath('/graph?format=tg')).catch(() => null),
 			])
-			if (!b64) die('canvas is empty')
+			if (!b64) die(keys?.length ? `no shapes match --keys: ${keys.join(', ')}` : 'canvas is empty')
 			const png = Buffer.from(b64, 'base64')
 			writeFileSync(out, scene ? embedSceneInPng(png, scene) : png)
 			print(out)
 		} else if (kind === 'gif') {
-			const r = await exec(`return toucan.animate(${JSON.stringify({ max: Number(flag('max', 1200)), step: Number(flag('step', 700)), hold: Number(flag('hold', 2500)) })})`, 180000, undefined, 'making an animated GIF')
+			const r = await exec(`return toucan.animate(${JSON.stringify({ max: max ?? 1200, step: step ?? 700, hold: hold ?? 2500 })})`, 180000, undefined, 'making an animated GIF')
 			if (!r) die('canvas is empty')
 			writeFileSync(out, Buffer.from(r.gif, 'base64'))
 			print(`${out}  (${r.frames} frames, ${r.width}x${r.height})`)
