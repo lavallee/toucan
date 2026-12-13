@@ -109,6 +109,6 @@ export function layoutMissing(
 	tg: ToucanGraph,
 	opts?: { existing?: Record<string, Box> | Map<string, Box>; elk?: unknown; direction?: string },
 ): Promise<ToucanGraph>
-export function describe(tg: ToucanGraph, opts?: { title?: string }): string
+export function describe(tg: ToucanGraph, opts?: { title?: string; statuses?: Record<string, { label?: string }> }): string
 
 export const FORMATS: Record<'tg' | 'ocif' | 'jsoncanvas' | 'mermaid' | 'dot' | 'text' | 'excalidraw', FormatCodec>
