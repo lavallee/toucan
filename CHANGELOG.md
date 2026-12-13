@@ -5,6 +5,14 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.33.0] — 2026-12-13
+
+### Added
+
+- **Live UI wiring for v0.30–v0.32 capabilities:** Added OCIF v0.7 export to `app/ExportMenu.tsx`, wired `LivePreviewTrigger` into `app/Review.tsx` handoff cards (mounted in both tldraw `app/App.tsx` and `app/ExcalidrawApp.tsx`), and wired an idle-guarded `ReviewRituals` voting/timer bar into tldraw's `TopPanel`.
+- **Layout craft #9–#11 (`lib/tg.mjs`, `lib/layouts.mjs`):** Enhanced `describe()` with prototype-safe custom state tokens, skipped markers, and deterministic reading order; added nested groups/panels (with cycle validation and minimum empty-group bounds) and grid `corner` header cells; added curved state-machine back-edges (`route: 'curve'`) and downward-group `placeEdgeLabels()` avoiding label-on-box / label-under-box collisions.
+- **Docs, `llms.txt` & Claude plugin icon:** Refreshed `llms.txt`, `website/content/quickstart.md`, and `website/work/features.json` (71 → 81 features across 9 groups), and added a 512×512 Admiralty-palette `.claude-plugin/icon.png` clearing the `ICON_MISSING` plugin validation warning.
+
 ## [0.32.0] — 2026-12-13
 
 ### Added
