@@ -68,7 +68,8 @@ export function createHeadless({
 	const warmPool = [] // [{ context, page, nonce, dead, timer, parkedAt, browser }]
 	let browser // Promise<Browser>, shared by active and warm pooled pages
 	let activeBrowser = null // resolved Browser instance
-	let closingBrowser = false
+	const closingBrowsers = new WeakSet()
+	let parking = 0
 	let shuttingDown = false
 
 	const metrics = {
@@ -96,22 +97,21 @@ export function createHeadless({
 	}
 
 	async function closeBrowserIfEmpty() {
-		if (pages.size || warmPool.length || !browser) return
+		if (pages.size || warmPool.length || parking || !browser) return
 		const pending = browser
 		browser = undefined
 		activeBrowser = null
-		closingBrowser = true
-		try {
-			const b = await pending.catch(() => null)
-			await b?.close?.().catch(() => {})
-		} finally {
-			closingBrowser = false
-		}
+		const b = await pending.catch(() => null)
+		if (!b) return
+		if (activeBrowser === b) activeBrowser = null
+		closingBrowsers.add(b)
+		await b.close?.().catch(() => {})
 	}
 
 	function onBrowserDisconnected(b) {
-		if (activeBrowser === b) activeBrowser = null
-		if (browser && !closingBrowser) {
+		if (closingBrowsers.has(b) || activeBrowser !== b) return
+		activeBrowser = null
+		if (browser) {
 			browser = undefined
 			if (!shuttingDown) {
 				metrics.recoveries++
@@ -227,34 +227,39 @@ export function createHeadless({
 	async function parkSlot(slot) {
 		if (!slot) return
 		slot.canvas = null
-		if (shuttingDown || slot.dead || slot.page?.isClosed?.() || slot.browser !== activeBrowser || warmPool.length >= limit) {
-			await destroySlot(slot)
-			await closeBrowserIfEmpty()
-			return
-		}
+		parking++
+		let parked = false
 		try {
-			// Reset page state cleanly between canvases: disconnects old WebSockets and clears app state.
-			await slot.page.goto('about:blank')
-			await slot.context.clearCookies?.().catch(() => {})
-		} catch {
-			metrics.recoveries++
-			await destroySlot(slot)
-			await closeBrowserIfEmpty()
-			return
+			if (shuttingDown || slot.dead || slot.page?.isClosed?.() || slot.browser !== activeBrowser || warmPool.length >= limit) {
+				await destroySlot(slot)
+				return
+			}
+			try {
+				// Reset page state cleanly between canvases: disconnects old WebSockets and clears app state.
+				await slot.page.goto('about:blank')
+				await slot.context.clearCookies?.().catch(() => {})
+			} catch {
+				metrics.recoveries++
+				await destroySlot(slot)
+				return
+			}
+			if (shuttingDown || slot.dead || slot.page?.isClosed?.() || slot.browser !== activeBrowser || warmPool.length >= limit) {
+				await destroySlot(slot)
+				return
+			}
+			slot.parkedAt = Date.now()
+			slot.timer = setTimeout(() => {
+				metrics.evictions++
+				log('headless: evicted idle warm page')
+				destroySlot(slot).then(() => closeBrowserIfEmpty())
+			}, poolIdleMs)
+			slot.timer.unref?.()
+			warmPool.push(slot)
+			parked = true
+		} finally {
+			parking--
+			if (!parked) await closeBrowserIfEmpty()
 		}
-		if (shuttingDown || slot.dead || slot.page?.isClosed?.() || warmPool.length >= limit) {
-			await destroySlot(slot)
-			await closeBrowserIfEmpty()
-			return
-		}
-		slot.parkedAt = Date.now()
-		slot.timer = setTimeout(() => {
-			metrics.evictions++
-			log('headless: evicted idle warm page')
-			destroySlot(slot).then(() => closeBrowserIfEmpty())
-		}, poolIdleMs)
-		slot.timer.unref?.()
-		warmPool.push(slot)
 	}
 
 	async function close(canvas, why = 'idle', { discard = false } = {}) {
@@ -263,6 +268,7 @@ export function createHeadless({
 		pages.delete(canvas)
 		clearTimeout(p.timer)
 		p.timer = null
+		if (!p.ws) p.settle?.reject?.(new Error(`headless page closed (${why})`))
 		const slot = p.slot
 		p.slot = null
 		if (why === 'idle' || why === 'making room') metrics.evictions++
@@ -303,7 +309,7 @@ export function createHeadless({
 		let evicted = Promise.resolve()
 		if (pages.size >= limit) {
 			// Make room by parking the least recently used idle page back into the warm pool; refuse if every page is working.
-			const idle = [...pages].filter(([, p]) => !p.busy).sort((a, b) => a[1].last - b[1].last)[0]
+			const idle = [...pages].filter(([, p]) => p.ws && !p.busy).sort((a, b) => a[1].last - b[1].last)[0]
 			if (!idle) return Promise.reject(new Error(`all ${limit} headless pages are busy (TOUCAN_HEADLESS_MAX); try again shortly or open the canvas in a browser`))
 			evicted = close(idle[0], 'making room')
 		}

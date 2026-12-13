@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { performance } from 'node:perf_hooks'
 import { clearElkCache, getElk, getElkCacheStats, getElkMode, hashElkGraph } from '../lib/elk.mjs'
+import { createWorkerElk } from '../lib/elk-worker.mjs'
 import { layOut } from '../lib/layouts.mjs'
 
 function makeCompoundGraph(groups = 4, perGroup = 10, seed = '') {
@@ -167,4 +168,26 @@ clearElkCache()
 assert.equal(getElkCacheStats().size, 0, 'clearElkCache empties cache')
 assert.equal(getElkCacheStats().hits, 0, 'clearElkCache zeroes hits')
 assert.equal(getElkCacheStats().misses, 0, 'clearElkCache zeroes misses')
+
+// 6. Stale worker exit after terminate() does not reject a newly spawned worker's in-flight layout.
+{
+	const isolated = createWorkerElk()
+	const tinyGraph = {
+		id: 'root',
+		layoutOptions: { 'elk.algorithm': 'layered' },
+		children: [
+			{ id: 'a', width: 80, height: 40 },
+			{ id: 'b', width: 80, height: 40 },
+		],
+		edges: [{ id: 'e1', sources: ['a'], targets: ['b'] }],
+	}
+	await isolated.layout(tinyGraph)
+	// Terminate worker 1 (its 'exit' event fires asynchronously) and immediately enqueue on worker 2.
+	const terminating = isolated.terminate()
+	const nextResult = await isolated.layout(tinyGraph)
+	await terminating
+	assert.equal(nextResult.children?.length, 2, 'new worker layout survived stale worker exit')
+	await isolated.terminate()
+	console.log('ok  elk-worker: stale worker exit after terminate() does not reject new worker layout')
+}
 console.log('ok  elk-worker: all checks passed (exiting cleanly with unref worker)')

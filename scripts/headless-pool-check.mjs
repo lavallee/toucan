@@ -212,6 +212,224 @@ const ok = (msg) => console.log(`ok  ${msg}`)
 	ok('headless-pool: warm reuse (launches=1 across canvases), LRU handoff, crash recovery, idle eviction, shutdown cleanup')
 }
 
+// ---- 1b. Headless pool race & lifecycle regressions (booting eviction, closingBrowsers, parkSlot)
+{
+	// (a) Booting entries (!p.ws) are excluded from LRU eviction, and close()/shutdown() rejects p.settle immediately.
+	let releaseGoto
+	const bootPool = createHeadless({
+		enabled: true,
+		port: 8893,
+		token: 'test-token',
+		log: () => {},
+		idleMs: 1000,
+		warmIdleMs: 1000,
+		maxPages: 1,
+		startMs: 10000,
+		launcher: async () => {
+			const b = new EventEmitter()
+			b.connected = true
+			b.isConnected = () => b.connected
+			b.close = async () => {
+				b.connected = false
+				b.emit('disconnected')
+			}
+			b.newContext = async () => ({
+				addInitScript: async () => {},
+				clearCookies: async () => {},
+				close: async () => {},
+				newPage: async () => {
+					const page = new EventEmitter()
+					page.isClosed = () => false
+					page.goto = () => new Promise((r) => (releaseGoto = r))
+					return page
+				},
+			})
+			return b
+		},
+	})
+
+	const booting = bootPool.ensure('boot-a')
+	// Second ensure while maxPages=1 is booting must NOT evict the booting entry.
+	await assert.rejects(() => bootPool.ensure('boot-b'), /all 1 headless pages are busy/)
+	assert.equal(bootPool.has('boot-a'), true, 'booting page was not evicted')
+
+	// Closing a booting page rejects its ensure() promise immediately (not waiting for startMs).
+	const t0 = performance.now()
+	await bootPool.close('boot-a', 'manual cancel')
+	await assert.rejects(() => booting, /headless page closed \(manual cancel\)/)
+	assert.ok(performance.now() - t0 < 500, 'close() rejected booting ensure() immediately')
+	releaseGoto?.()
+	await bootPool.shutdown()
+
+	// (b) closingBrowsers WeakSet: slow close() of old browser must not suppress crash recovery of new browser.
+	let releaseOldClose
+	const browsers2 = []
+	let pool2 = null
+	pool2 = createHeadless({
+		enabled: true,
+		port: 8893,
+		token: 'test-token',
+		log: () => {},
+		idleMs: 1000,
+		warmIdleMs: 1000,
+		maxPages: 2,
+		startMs: 2000,
+		launcher: async () => {
+			const idx = browsers2.length
+			const b = new EventEmitter()
+			b.connected = true
+			b.closed = false
+			b.isConnected = () => b.connected
+			b.close = async () => {
+				b.closed = true
+				b.connected = false
+				if (idx === 0) await new Promise((r) => (releaseOldClose = r))
+				b.emit('disconnected')
+			}
+			b.crash = () => {
+				b.connected = false
+				b.emit('disconnected')
+			}
+			b.newContext = async () => {
+				let nonce = null
+				return {
+					addInitScript: async (_fn, args) => {
+						nonce = args[1]
+					},
+					clearCookies: async () => {},
+					close: async () => {},
+					newPage: async () => {
+						const page = new EventEmitter()
+						page.isClosed = () => false
+						page.goto = async (url) => {
+							if (url === 'about:blank') return
+							const canvas = new URL(url).searchParams.get('canvas')
+							const ws = new EventEmitter()
+							queueMicrotask(() => pool2.claim(canvas, ws, nonce))
+						}
+						return page
+					},
+				}
+			}
+			browsers2.push(b)
+			return b
+		},
+	})
+
+	await pool2.ensure('c1')
+	// Discard c1 -> triggers closeBrowserIfEmpty() on browsers2[0], which pauses on releaseOldClose.
+	const closingOld = pool2.close('c1', 'discard', { discard: true })
+	for (let i = 0; i < 20 && !releaseOldClose; i++) await sleep(5)
+	assert.ok(releaseOldClose, 'old browser close is in flight')
+
+	// Launch new browser browsers2[1] while browsers2[0].close() is still pending.
+	await pool2.ensure('c2')
+	assert.equal(browsers2.length, 2)
+	const recBefore = pool2.stats().recoveries
+	// Crash browsers2[1] while browsers2[0].close() is STILL in flight: must recover!
+	browsers2[1].crash()
+	await sleep(10)
+	assert.equal(pool2.stats().recoveries, recBefore + 1, 'new browser crash recovered even while old browser close is pending')
+	assert.equal(pool2.stats().activePages, 0)
+
+	// Finishing old browser close emits disconnected on browsers2[0] -> must not trigger spurious recovery.
+	releaseOldClose()
+	await closingOld
+	await sleep(10)
+	assert.equal(pool2.stats().recoveries, recBefore + 1, 'old browser late disconnect did not trigger recovery')
+	await pool2.shutdown()
+
+	// (c) In-flight parkSlot(): closeBrowserIfEmpty() waits while parking > 0, and stale-browser slot is discarded.
+	let releaseParkGoto
+	const browsers3 = []
+	let pool3 = null
+	pool3 = createHeadless({
+		enabled: true,
+		port: 8893,
+		token: 'test-token',
+		log: () => {},
+		idleMs: 1000,
+		warmIdleMs: 1000,
+		maxPages: 2,
+		startMs: 2000,
+		launcher: async () => {
+			const b = new EventEmitter()
+			b.connected = true
+			b.closed = false
+			b.isConnected = () => b.connected
+			b.close = async () => {
+				b.closed = true
+				b.connected = false
+				b.emit('disconnected')
+			}
+			b.crash = () => {
+				b.connected = false
+				b.emit('disconnected')
+			}
+			b.newContext = async () => {
+				let nonce = null
+				const ctx = {
+					closed: false,
+					addInitScript: async (_fn, args) => {
+						nonce = args[1]
+					},
+					clearCookies: async () => {},
+					close: async () => {
+						ctx.closed = true
+					},
+					newPage: async () => {
+						const page = new EventEmitter()
+						page.isClosed = () => false
+						page.goto = async (url) => {
+							if (url === 'about:blank') {
+								await new Promise((r) => (releaseParkGoto = r))
+								return
+							}
+							const canvas = new URL(url).searchParams.get('canvas')
+							const ws = new EventEmitter()
+							queueMicrotask(() => pool3.claim(canvas, ws, nonce))
+						}
+						return page
+					},
+				}
+				return ctx
+			}
+			browsers3.push(b)
+			return b
+		},
+	})
+
+	await pool3.ensure('p1')
+	await pool3.ensure('p2')
+	// Start parking p1 (pauses inside page.goto('about:blank') with parking === 1).
+	const parkP1 = pool3.close('p1', 'idle')
+	for (let i = 0; i < 20 && !releaseParkGoto; i++) await sleep(5)
+	assert.ok(releaseParkGoto, 'parkSlot is awaiting about:blank')
+
+	// Discard p2 -> pages.size === 0 and warmPool.length === 0, but parking === 1 so browser must stay open!
+	await pool3.close('p2', 'discard', { discard: true })
+	assert.equal(browsers3[0].closed, false, 'browser stayed open while parkSlot was in flight')
+	releaseParkGoto()
+	await parkP1
+	assert.equal(pool3.stats().warmPages, 1, 'parked slot landed in warmPool')
+	assert.equal(browsers3[0].closed, false)
+
+	// Now test browser crash + relaunch while parkSlot is awaiting about:blank: stale slot must NOT enter warmPool.
+	releaseParkGoto = null
+	await pool3.ensure('p3') // reuses warm slot from browsers3[0]
+	const parkP3 = pool3.close('p3', 'idle')
+	for (let i = 0; i < 20 && !releaseParkGoto; i++) await sleep(5)
+	browsers3[0].crash()
+	await pool3.ensure('p4') // launches browsers3[1]
+	assert.equal(browsers3.length, 2)
+	releaseParkGoto()
+	await parkP3
+	assert.equal(pool3.stats().warmPages, 0, 'slot from crashed browser was discarded instead of pushed to warmPool')
+	await pool3.shutdown()
+
+	ok('headless-pool: booting eviction guard, immediate close() reject, closingBrowsers WeakSet, and parkSlot race guards')
+}
+
 // ---- 2. Server-side SVG fast path & LRU cache (server/picture-svg.mjs) ------------------------
 {
 	const sampleGraph = {

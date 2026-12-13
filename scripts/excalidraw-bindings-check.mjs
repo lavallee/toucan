@@ -308,3 +308,97 @@ function assertBindingsConsistent(els, label) {
 	assert.ok(distToBox(arrowEndpoints(moved).end, hostB) <= 12)
 	console.log('ok  excalidraw-bindings: syncBoundElements deduplicates/repairs and reprojectExcalidrawArrow lands on target')
 }
+
+// ---- 6. Preserve custom multi-point waypoints, sharp 3-point polylines, and elbowed listed edges
+{
+	// (a) Multi-point custom polyline (>3 points) with roundness: null preserves waypoints & sharp corners.
+	const hostA = { id: 'a', type: 'rectangle', x: 0, y: 0, width: 100, height: 60, isDeleted: false, boundElements: [] }
+	const hostB = { id: 'b', type: 'rectangle', x: 500, y: 260, width: 100, height: 60, isDeleted: false, boundElements: [] }
+	const poly4 = {
+		id: 'arr4',
+		type: 'arrow',
+		x: 106,
+		y: 30,
+		width: 300,
+		height: 150,
+		points: [[0, 0], [94, 0], [94, 150], [288, 150]], // canvas inner waypoints: (200, 30) and (200, 180)
+		elbowed: false,
+		roundness: null,
+		isDeleted: false,
+		startBinding: { elementId: 'a', focus: 0, gap: 4 },
+		endBinding: { elementId: 'b', focus: 0, gap: 4 },
+	}
+	const { arrow: moved4 } = reprojectExcalidrawArrow(poly4, hostA, hostB)
+	assert.equal(moved4.points.length, 4, '4-point polyline keeps all 4 points')
+	assert.equal(moved4.roundness, null, 'sharp multi-point polyline keeps roundness: null')
+	assert.deepEqual(
+		{ x: moved4.x + moved4.points[1][0], y: moved4.y + moved4.points[1][1] },
+		{ x: 200, y: 30 },
+		'first intermediate waypoint preserved in canvas coords',
+	)
+	assert.deepEqual(
+		{ x: moved4.x + moved4.points[2][0], y: moved4.y + moved4.points[2][1] },
+		{ x: 200, y: 180 },
+		'second intermediate waypoint preserved in canvas coords',
+	)
+	assert.ok(distToBox(arrowEndpoints(moved4).end, hostB) <= 12, '4-point polyline end tracks moved hostB')
+
+	// (b) Sharp 3-point polyline (roundness: null) preserves its corner waypoint and roundness: null.
+	const sharp3 = {
+		id: 'arr3',
+		type: 'arrow',
+		x: 106,
+		y: 30,
+		width: 200,
+		height: 150,
+		points: [[0, 0], [194, 0], [194, 150]], // canvas corner waypoint: (300, 30)
+		elbowed: false,
+		roundness: null,
+		isDeleted: false,
+		startBinding: { elementId: 'a', focus: 0, gap: 4 },
+		endBinding: { elementId: 'b', focus: 0, gap: 4 },
+	}
+	const { arrow: moved3 } = reprojectExcalidrawArrow(sharp3, hostA, hostB)
+	assert.equal(moved3.points.length, 3, 'sharp 3-point polyline keeps 3 points')
+	assert.equal(moved3.roundness, null, 'sharp 3-point polyline preserves roundness: null')
+	assert.deepEqual(
+		{ x: moved3.x + moved3.points[1][0], y: moved3.y + moved3.points[1][1] },
+		{ x: 300, y: 30 },
+		'sharp 3-point corner waypoint preserved in canvas coords',
+	)
+	assert.ok(distToBox(arrowEndpoints(moved3).end, hostB) <= 12, 'sharp 3-point polyline end tracks moved hostB')
+
+	// (c) Listed edge in reconcileExcalidrawGraph with style.route omitted preserves existing elbowed route.
+	const r1 = reconcileExcalidrawGraph({
+		current: [],
+		tg: {
+			groups: [],
+			nodes: [
+				{ key: 'e1', text: 'E1', box: { x: 0, y: 0, w: 120, h: 60 } },
+				{ key: 'e2', text: 'E2', box: { x: 280, y: 180, w: 120, h: 60 } },
+			],
+			edges: [{ from: 'e1', to: 'e2', style: { route: 'elbow' } }],
+		},
+	})
+	const r2 = reconcileExcalidrawGraph({
+		current: r1.elements,
+		tg: {
+			groups: [],
+			nodes: [
+				{ key: 'e1', text: 'E1', box: { x: 0, y: 0, w: 120, h: 60 } },
+				{ key: 'e2', text: 'E2', box: { x: 520, y: 320, w: 140, h: 80 } },
+			],
+			edges: [{ from: 'e1', to: 'e2', label: 'still elbow' }],
+		},
+		move: true,
+	})
+	assertBindingsConsistent(r2.elements, 'listed elbow edge without style.route')
+	const elbowListed = byKey(r2.elements).get('edge:e1->e2')
+	const e2El = byKey(r2.elements).get('e2')
+	assert.equal(elbowListed.elbowed, true, 'listed edge without style.route preserves elbowed: true')
+	assert.equal(elbowListed.roundness, null, 'elbowed arrow keeps roundness: null')
+	assert.ok(Array.isArray(elbowListed.startBinding.fixedPoint), 'elbowed startBinding keeps fixedPoint')
+	assert.ok(Array.isArray(elbowListed.endBinding.fixedPoint), 'elbowed endBinding keeps fixedPoint')
+	assert.ok(distToBox(arrowEndpoints(elbowListed).end, e2El) <= 12, 'listed elbowed edge tracks moved endpoint')
+	console.log('ok  excalidraw-bindings: preserves multi-point waypoints, sharp 3-point polylines, and elbowed listed edges')
+}
