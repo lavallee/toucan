@@ -6,6 +6,7 @@ import { makeExcalidrawHelpers } from './excalidraw-helpers.js'
 import { wsUrl, api as call, canvasName } from './net'
 import { excalidrawDiagrams } from './diagram.js'
 import { connectRelay, keepThumbnail } from './relay'
+import { excalidrawThumbSignature } from '../lib/thumb-delta.mjs'
 import { CanvasFrame } from './CanvasFrame'
 import { ExcalidrawPulses } from './pulses'
 import { ProposalBar } from './ProposalBar'
@@ -133,6 +134,7 @@ export function ExcalidrawApp() {
 					if (v !== last) (last = v), onChange()
 				})
 			},
+			() => excalidrawThumbSignature(api.getSceneElements()),
 		)
 		return () => {
 			closed = true

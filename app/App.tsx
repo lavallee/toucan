@@ -7,6 +7,7 @@ import { makeHelpers } from './helpers.js'
 import { wsUrl, headless, api, canvasName } from './net'
 import { tldrawDiagrams } from './diagram.js'
 import { connectRelay, keepThumbnail, applySeed } from './relay'
+import { tldrawThumbSignature } from '../lib/thumb-delta.mjs'
 import { makeCopy } from './sandbox'
 import { CanvasFrame } from './CanvasFrame'
 import { AgentCursor, PulseBoxes, useAgents, usePulses } from './pulses'
@@ -178,6 +179,10 @@ export function App({ licenseKey }: { licenseKey?: string }) {
 				return blob
 			},
 			(onChange) => editor.store.listen(onChange, { scope: 'document' }),
+			() => {
+				if (overviewShowing(editor)) return null
+				return tldrawThumbSignature(editor.getCurrentPageShapesSorted(), editor.getCurrentPageBounds(), editor.getCurrentPageId(), getAppearance().palette)
+			},
 		)
 		// A choice made in tldraw's own menu counts as the theme override too.
 		const stopTheme = react('toucan theme', () => {

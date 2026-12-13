@@ -26,6 +26,7 @@ import { createKits, KitError } from './kits.mjs'
 import { CodexChat } from './codex.mjs'
 import { createActivity, tldrawRows, excalidrawRows, describe as describeActivity, format as formatActivity } from './activity.mjs'
 import { createHeadless } from './headless.mjs'
+import { createDebouncedWriter, payloadDigest } from './persist.mjs'
 import * as trail from './trail.mjs'
 import * as versions from './versions.mjs'
 import * as renditions from './renditions.mjs'
@@ -187,7 +188,9 @@ function runInTab(canvas, code, { timeoutMs = 30000, label, agent, internal = fa
 }
 
 // ---- sync rooms (one authoritative document per canvas) ---------------------------
-const rooms = new Map() // canvas -> { room, timer }
+const PERSIST_DEBOUNCE_MS = Number(process.env.TOUCAN_PERSIST_DEBOUNCE_MS ?? 1000)
+const PERSIST_MAX_WAIT_MS = Number(process.env.TOUCAN_PERSIST_MAX_WAIT_MS ?? 5000)
+const rooms = new Map() // canvas -> { room, writer, persist, changed }
 // Toucan's own geo types (lib/looks.mjs) and kit shapes (lib/kits.mjs): known to the schema every room checks shapes against,
 // as they are in the app. Built once the geo values are in, so the geo style it holds knows them.
 GeoShapeGeoStyle.addValues(...EXTRA_GEO)
@@ -195,21 +198,28 @@ const schema = createTLSchema({ shapes: { ...defaultShapeSchemas, [KIT_SHAPE]: {
 
 function getRoom(canvas) {
 	if (rooms.has(canvas)) return rooms.get(canvas).room
-	let initialSnapshot
+	let initialSnapshot, initialRaw = null
 	if (existsSync(docPath(canvas))) {
-		const saved = JSON.parse(readFileSync(docPath(canvas), 'utf8'))
+		initialRaw = readFileSync(docPath(canvas), 'utf8')
+		const saved = JSON.parse(initialRaw)
 		initialSnapshot = saved.room ?? saved.document // .document: pre-sync snapshot format
 	}
-	const entry = { timer: null }
-	const persist = () => writeFileSync(docPath(canvas), JSON.stringify({ room: entry.room.getCurrentSnapshot() }))
-	entry.persist = persist
+	const entry = { changed: 0 }
+	const writer = createDebouncedWriter({
+		serialize: () => JSON.stringify({ room: entry.room.getCurrentSnapshot() }),
+		write: (data) => writeFileSync(docPath(canvas), data),
+		debounceMs: PERSIST_DEBOUNCE_MS,
+		maxWaitMs: PERSIST_MAX_WAIT_MS,
+		initialPayload: initialRaw,
+	})
+	entry.writer = writer
+	entry.persist = () => writer.flush({ force: true })
 	entry.room = new TLSocketRoom({
 		schema,
 		initialSnapshot,
 		onDataChange: () => {
 			entry.changed = Date.now()
-			clearTimeout(entry.timer)
-			entry.timer = setTimeout(persist, 1000)
+			writer.schedule()
 			snapshotSoon(canvas)
 			plans.touched(canvas)
 			reflexes.touched(canvas)
@@ -217,9 +227,8 @@ function getRoom(canvas) {
 		},
 		onSessionRemoved: (room, { numSessionsRemaining }) => {
 			if (numSessionsRemaining > 0) return
-			clearTimeout(entry.timer)
 			activity.close(canvas)
-			persist()
+			writer.flush()
 			snapshotNow(canvas)
 			room.close()
 			rooms.delete(canvas)
@@ -272,9 +281,18 @@ function selectionLine(canvas) {
 }
 function getScene(canvas) {
 	if (scenes.has(canvas)) return scenes.get(canvas)
-	const saved = existsSync(scenePath(canvas)) ? JSON.parse(readFileSync(scenePath(canvas), 'utf8')) : { elements: [] }
-	const scene = { elements: new Map(saved.elements.map((e) => [e.id, e])), sockets: new Set(), timer: null, changed: 0 }
-	scene.persist = () => writeFileSync(scenePath(canvas), JSON.stringify({ type: 'excalidraw', version: 2, source: 'toucan', elements: [...scene.elements.values()], appState: {}, files: {} }))
+	const initialRaw = existsSync(scenePath(canvas)) ? readFileSync(scenePath(canvas), 'utf8') : null
+	const saved = initialRaw ? JSON.parse(initialRaw) : { elements: [] }
+	const scene = { elements: new Map(saved.elements.map((e) => [e.id, e])), sockets: new Set(), changed: 0 }
+	const writer = createDebouncedWriter({
+		serialize: () => JSON.stringify({ type: 'excalidraw', version: 2, source: 'toucan', elements: [...scene.elements.values()], appState: {}, files: {} }),
+		write: (data) => writeFileSync(scenePath(canvas), data),
+		debounceMs: PERSIST_DEBOUNCE_MS,
+		maxWaitMs: PERSIST_MAX_WAIT_MS,
+		initialPayload: initialRaw,
+	})
+	scene.writer = writer
+	scene.persist = () => writer.flush({ force: true })
 	scenes.set(canvas, scene)
 	activity.open(canvas)
 	snapshotNow(canvas)
@@ -296,8 +314,7 @@ function onScene(ws, canvas) {
 		for (const e of kept) scene.elements.set(e.id, e)
 		scene.changed = Date.now()
 		for (const other of scene.sockets) if (other !== ws && other.readyState === 1) other.send(JSON.stringify({ type: 'update', elements: kept }))
-		clearTimeout(scene.timer)
-		scene.timer = setTimeout(scene.persist, 1000)
+		scene.writer.schedule()
 		snapshotSoon(canvas)
 		plans.touched(canvas)
 		reflexes.touched(canvas)
@@ -306,9 +323,8 @@ function onScene(ws, canvas) {
 	ws.on('close', () => {
 		scene.sockets.delete(ws)
 		if (scene.sockets.size) return
-		clearTimeout(scene.timer)
 		activity.close(canvas)
-		scene.persist()
+		scene.writer.flush()
 		snapshotNow(canvas)
 		scenes.delete(canvas)
 	})
@@ -324,6 +340,7 @@ function listScripts(n) {
 	return readdirSync(dir).filter((f) => f.endsWith('.js')).sort().map((f) => ({ name: f.slice(0, -3), code: readFileSync(join(dir, f), 'utf8') }))
 }
 const thumbPath = (n) => join(CANVASES, `${n}.thumb.png`)
+const thumbDigests = new Map()
 const scenePath = (n) => join(CANVASES, `${n}.excalidraw`) // Excalidraw canvases: an .excalidraw file
 const seedPath = (n) => join(CANVASES, `${n}.seed.json`) // a TG a tldraw canvas's first tab applies
 const ENGINES = ['tldraw', 'excalidraw']
@@ -794,7 +811,14 @@ const server = createServer(async (req, res) => {
 		if (sub === 'thumb' && req.method === 'PUT') {
 			const png = await rawBody(req, 4 << 20)
 			if (png.subarray(1, 4).toString() !== 'PNG') return json(res, 400, { error: 'expected a PNG' })
-			writeFileSync(thumbPath(canvas), png)
+			const digest = payloadDigest(png)
+			const path = thumbPath(canvas)
+			if (existsSync(path) && (thumbDigests.get(canvas) ?? payloadDigest(readFileSync(path))) === digest) {
+				thumbDigests.set(canvas, digest)
+				return json(res, 200, { ok: true, unchanged: true })
+			}
+			writeFileSync(path, png)
+			thumbDigests.set(canvas, digest)
 			return json(res, 200, { ok: true })
 		}
 		if (sub === 'thumb' && req.method === 'GET') {
@@ -809,6 +833,7 @@ const server = createServer(async (req, res) => {
 			mkdirSync(dest, { recursive: true })
 			plans.forget(canvas)
 			reflexes.forget(canvas)
+			thumbDigests.delete(canvas)
 			// Its pictures move with it, so documents mustn't keep pointing at where they were.
 			for (const r of renditions.list(CANVASES, canvas)) {
 				try {
@@ -1721,13 +1746,11 @@ server.listen(PORT, HOST, () => {
 /** Write what's only in memory: saves wait a second for edits to pause, and a stop shouldn't lose that second. */
 function flushAll() {
 	for (const [n, entry] of rooms) {
-		clearTimeout(entry.timer)
-		entry.persist()
+		entry.writer.flush()
 		snapshotNow(n)
 	}
 	for (const [n, scene] of scenes) {
-		clearTimeout(scene.timer)
-		scene.persist()
+		scene.writer.flush()
 		snapshotNow(n)
 	}
 }
