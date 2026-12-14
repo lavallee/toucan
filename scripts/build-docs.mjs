@@ -39,7 +39,8 @@ await new Promise((r) => setTimeout(r, 1200))
 const run = promisify(execFile)
 const cli = async (...a) => (await run(process.execPath, [join(ROOT, 'bin/toucan.mjs'), ...a], { env, cwd: ROOT, maxBuffer: 64 << 20 })).stdout
 const token = JSON.parse(readFileSync(join(home, '.config/toucan/server.json'), 'utf8')).token
-const browser = await chromium.launch({ env })
+// CHROMIUM points at a system browser when Playwright's own download is missing.
+const browser = await chromium.launch({ env, executablePath: process.env.CHROMIUM || undefined })
 const page = await browser.newPage({ viewport: { width: 1400, height: 860 }, deviceScaleFactor: 1.5 })
 await page.goto(`http://127.0.0.1:${port}/#token=${token}`)
 await page.waitForTimeout(400)
@@ -101,38 +102,8 @@ async function ask(text, { timeout = 240000 } = {}) {
 	await sleep(1200)
 }
 
-// A system big enough for zooming out to mean something.
-const SHOP = {
-	kind: 'flow', direction: 'RIGHT', gap: 40, layerGap: 110,
-	groups: [{ id: 'clients', label: 'Clients' }, { id: 'edge', label: 'Edge' }, { id: 'buying', label: 'Buying' }, { id: 'running', label: 'Running the shop' }, { id: 'data', label: 'Data' }],
-	nodes: [
-		{ id: 'web', group: 'clients', text: 'Web shop', color: 'blue', detail: 'The storefront. Server-rendered pages, so product pages load fast and can be indexed.' },
-		{ id: 'app', group: 'clients', text: 'Mobile app', color: 'blue', detail: 'Uses the same API as the web shop, and adds push notifications for delivery.' },
-		{ id: 'staff', group: 'clients', text: 'Staff console', color: 'blue', detail: 'Where the warehouse and support teams work. Signed in through the company directory.' },
-		{ id: 'cdn', group: 'edge', text: 'CDN', color: 'violet', detail: 'Serves images and static files, and absorbs traffic spikes during sales.' },
-		{ id: 'gateway', group: 'edge', text: 'API gateway', color: 'violet', detail: 'One way in for every client. Handles sign-in tokens and rate limits.' },
-		{ id: 'catalog', group: 'buying', text: 'Catalog', color: 'green', detail: 'Products, prices and search. Read far more than it is written, so it leans on the cache.' },
-		{ id: 'cart', group: 'buying', text: 'Cart', color: 'green', detail: 'Lives in the cache for guests, and is saved to the account after sign-in.' },
-		{ id: 'checkout', group: 'buying', text: 'Checkout', color: 'green', detail: 'Reserves stock, takes payment, then creates the order. Each step can be undone if a later one fails.' },
-		{ id: 'payments', group: 'buying', text: 'Payments', color: 'green', detail: 'Talks to the card processor. Stores tokens, never card numbers.' },
-		{ id: 'orders', group: 'running', text: 'Orders', color: 'orange', detail: 'The record of what was bought. Publishes an event each time an order changes state.' },
-		{ id: 'stock', group: 'running', text: 'Inventory', color: 'orange', detail: 'What is on the shelf and what is reserved. Checkout asks it before taking payment.' },
-		{ id: 'fulfil', group: 'running', text: 'Fulfilment', color: 'orange', detail: 'Turns paid orders into pick lists, and books the courier.' },
-		{ id: 'notify', group: 'running', text: 'Notifications', color: 'orange', detail: 'Sends email and push messages when an order event arrives.' },
-		{ id: 'db', group: 'data', text: 'Postgres', color: 'grey', detail: 'The system of record for accounts, orders and stock.' },
-		{ id: 'cache', group: 'data', text: 'Redis', color: 'grey', detail: 'Carts, sessions and hot catalog reads.' },
-		{ id: 'queue', group: 'running', text: 'Event queue', color: 'orange', detail: 'Carries order events, so fulfilment and notifications can fall behind without holding up checkout.' },
-		{ id: 'search', group: 'data', text: 'Search index', color: 'grey', detail: 'Rebuilt from the catalog. Can be thrown away and made again.' },
-	],
-	edges: [
-		{ from: 'web', to: 'cdn' }, { from: 'web', to: 'gateway' }, { from: 'app', to: 'gateway' }, { from: 'staff', to: 'gateway' },
-		{ from: 'gateway', to: 'catalog' }, { from: 'gateway', to: 'cart' }, { from: 'gateway', to: 'checkout' }, { from: 'gateway', to: 'orders' },
-		{ from: 'checkout', to: 'payments' }, { from: 'checkout', to: 'stock' }, { from: 'checkout', to: 'orders' },
-		{ from: 'catalog', to: 'search' }, { from: 'catalog', to: 'cache' }, { from: 'cart', to: 'cache' },
-		{ from: 'orders', to: 'db' }, { from: 'orders', to: 'queue' }, { from: 'stock', to: 'db' },
-		{ from: 'queue', to: 'fulfil' }, { from: 'queue', to: 'notify' },
-	],
-}
+// A system big enough for zooming out to mean something. The explorer tells readers to draw the same file.
+const SHOP = JSON.parse(readFileSync(join(ROOT, 'examples/online-shop.json'), 'utf8'))
 
 const CHECKOUT = {
 	kind: 'flow', direction: 'RIGHT', title: 'Checkout',
@@ -185,7 +156,7 @@ const SCENES = {
 				await cli('--canvas', canvas, 'routine', 'run', 'clean-up')
 				await sleep(900)
 			} else {
-				await cli('new', canvas, '--from', m.file, '--canvas-format', m.format)
+				await cli('new', canvas, '--from', m.file, '--canvas-format', m.format, '--title', m.title)
 				await opened(canvas)
 			}
 			await sleep(800)
@@ -206,8 +177,10 @@ const SCENES = {
 				return { svg, nodes, frames }
 			}, { walk: m.walk })
 			const { file, spec, ...about } = m
+			// What an agent is told when it asks what the drawing says, for the explorer's "What the agent reads" tab.
+			const describe = (await cli('--canvas', canvas, 'describe')).trim()
 			// A script, not JSON, so the page works opened straight from disk too.
-			writeFileSync(join(EXPLORE, `${m.id}.js`), `(window.TOUCAN_MAPS ??= {})[${JSON.stringify(m.id)}] = ${JSON.stringify({ ...about, ...out })}\n`)
+			writeFileSync(join(EXPLORE, `${m.id}.js`), `(window.TOUCAN_MAPS ??= {})[${JSON.stringify(m.id)}] = ${JSON.stringify({ ...about, ...out, describe })}\n`)
 			console.log(`  ${m.id}: ${out.nodes.length} boxes, ${Math.round(out.svg.length / 1024)} KB of SVG`)
 		}
 	},
@@ -476,7 +449,8 @@ try {
 		}
 	}
 	writeFileSync(FACTS, JSON.stringify(facts, null, 1) + '\n')
-	writeGallery()
+	// The gallery needs scripts/eval-diagrams.mjs's pictures; a partial run (--only) leaves it as it is.
+	if (!only) writeGallery()
 } finally {
 	await browser.close()
 	server.kill()

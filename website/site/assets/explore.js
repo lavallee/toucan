@@ -1,7 +1,7 @@
 // A static copy of a toucan canvas: tldraw's own SVG, with the details and walking the app would show. See scripts/build-docs.mjs.
 (() => {
 	const maps = window.TOUCAN_MAPS ?? {}
-	const order = ['odyssey', 'meditations', 'shop'].filter((id) => maps[id])
+	const order = ['shop', 'odyssey', 'meditations'].filter((id) => maps[id])
 	const $ = (id) => document.getElementById(id)
 	const stage = $('stage'), world = $('world'), mark = $('mark'), card = $('card')
 	const cmdPanel = $('cmd-panel'), cmdCode = $('cmd-code'), hint = $('hint')
@@ -34,34 +34,20 @@
 	}
 	window.TOUCAN_PLAYGROUND = { encodeState, decodeState }
 
+	// What to run to make the same canvas locally. Every line was checked against the CLI and MCP tool list;
+	// `say --at` points people at a box, and needs the canvas open in a tab, hence `open`.
+	const recipe = (canvas, make, extra = [], mcpMake = []) => ({
+		cli: (box) => [...make, `toucan open ${canvas}`, ...extra, box ? `toucan --canvas ${canvas} say "Look here" --at ${box}` : `toucan --canvas ${canvas} export ${canvas}.svg`].join('\n'),
+		mcp: (box) => [
+			`toucan_open({ canvas: "${canvas}" })`,
+			...mcpMake,
+			box ? `toucan_summary({ canvas: "${canvas}" })  // the box is key ${JSON.stringify(box)}` : `toucan_describe({ canvas: "${canvas}" })`,
+		].join('\n'),
+	})
 	const RECIPES = {
-		odyssey: {
-			cli: (box) => [
-				'toucan new odyssey --from examples/odyssey.tg.json --canvas-format story --title "The Odyssey"',
-				box ? `toucan --canvas odyssey show ${box}` : 'toucan --canvas odyssey export odyssey.svg',
-			].join('\n'),
-			mcp: (box) => box
-				? `toucan_open({ canvas: "odyssey" })\ntoucan_show({ canvas: "odyssey", keys: [${JSON.stringify(box)}] })`
-				: 'toucan_open({ canvas: "odyssey" })\ntoucan_describe({ canvas: "odyssey" })',
-		},
-		meditations: {
-			cli: (box) => [
-				'toucan new meditations --from examples/meditations.tg.json --canvas-format ideas --title "Meditations"',
-				box ? `toucan --canvas meditations show ${box}` : 'toucan --canvas meditations export meditations.png',
-			].join('\n'),
-			mcp: (box) => box
-				? `toucan_open({ canvas: "meditations" })\ntoucan_show({ canvas: "meditations", keys: [${JSON.stringify(box)}] })`
-				: 'toucan_open({ canvas: "meditations" })\ntoucan_describe({ canvas: "meditations" })',
-		},
-		shop: {
-			cli: (box) => [
-				'toucan new shop --template system-design --canvas-format system --title "Online shop"',
-				box ? `toucan --canvas shop show ${box}` : 'toucan --canvas shop export shop.png',
-			].join('\n'),
-			mcp: (box) => box
-				? `toucan_project_canvas({ name: "shop", template: "system-design" })\ntoucan_show({ canvas: "shop", keys: [${JSON.stringify(box)}] })`
-				: 'toucan_project_canvas({ name: "shop", template: "system-design" })\ntoucan_open({ canvas: "shop" })',
-		},
+		odyssey: recipe('odyssey', ['toucan new odyssey --from examples/odyssey.tg.json --canvas-format story --title "The Odyssey"'], [], ['toucan_import({ canvas: "odyssey", format: "tg", content: /* examples/odyssey.tg.json */ })']),
+		meditations: recipe('meditations', ['toucan new meditations --from examples/meditations.tg.json --canvas-format ideas --title "Meditations"'], [], ['toucan_import({ canvas: "meditations", format: "tg", content: /* examples/meditations.tg.json */ })']),
+		shop: recipe('shop', ['toucan new shop --title "An online shop" --canvas-format system'], ['toucan --canvas shop draw examples/online-shop.json', 'toucan --canvas shop routine run clean-up'], ['toucan_draw({ canvas: "shop", spec: /* examples/online-shop.json */ })', 'toucan_run_routine({ canvas: "shop", name: "clean-up" })']),
 	}
 
 	const COEDIT_DEMOS = {
@@ -158,7 +144,15 @@
 	const renderCmd = () => {
 		if (!map || !cmdCode) return
 		const recipe = RECIPES[map.id] ?? RECIPES.odyssey
-		cmdCode.textContent = recipe[mode](selected?.key ?? null)
+		const note = $('cmd-note')
+		if (mode === 'agent') {
+			// The canvas's own words for itself: `toucan describe`, captured from the real canvas when the site was built.
+			cmdCode.textContent = map.describe ?? '(not captured for this map)'
+			if (note) note.innerHTML = 'From <code>toucan describe</code> on the real canvas'
+		} else {
+			cmdCode.textContent = recipe[mode](selected?.key ?? null)
+			if (note) note.innerHTML = 'Reproduce locally or share this exact view via <code>#state=</code>'
+		}
 		for (const b of document.querySelectorAll('.cmd-tabs button')) {
 			b.setAttribute('aria-selected', String(b.dataset.mode === mode))
 		}
@@ -573,7 +567,7 @@
 	}
 	for (const b of document.querySelectorAll('.cmd-tabs button')) {
 		b.onclick = () => {
-			mode = b.dataset.mode === 'mcp' ? 'mcp' : 'cli'
+			mode = ['mcp', 'agent'].includes(b.dataset.mode) ? b.dataset.mode : 'cli'
 			syncUrl()
 			renderCmd()
 		}
@@ -599,16 +593,17 @@
 	const loadFromLocation = () => {
 		const s = decodeState(location.hash)
 		if (s && order.includes(s.map)) {
-			mode = s.mode === 'mcp' ? 'mcp' : 'cli'
+			mode = ['mcp', 'agent'].includes(s.mode) ? s.mode : 'cli'
 			show(s.map, s.box ?? null)
 			return
 		}
+		if (['mcp', 'agent'].includes(params.get('mode'))) mode = params.get('mode')
 		show(order.includes(params.get('map')) ? params.get('map') : order[0], params.get('box'))
 	}
 	addEventListener('hashchange', () => {
 		const s = decodeState(location.hash)
 		if (s && order.includes(s.map)) {
-			mode = s.mode === 'mcp' ? 'mcp' : 'cli'
+			mode = ['mcp', 'agent'].includes(s.mode) ? s.mode : 'cli'
 			show(s.map, s.box ?? null)
 		}
 	})
