@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One More Clip</title>
+<style>
+  :root { --bg:#0d0d0f; --ink:#e8e6df; --dim:#8a877f; --line:#2a2a2e; --hi:#f3e9a6; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink);
+    font: 15px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  #scene { display:block; width:100%; height:58vh; background:#000; }
+  main { max-width:760px; margin:0 auto; padding:16px 18px 40px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  #stageName { letter-spacing:.12em; text-transform:uppercase; color:var(--dim); font-size:13px; }
+  #clips { font-size:30px; font-variant-numeric:tabular-nums; }
+  #rate { color:var(--dim); font-variant-numeric:tabular-nums; }
+  #voice { min-height:1.5em; margin:10px 0 14px; color:var(--hi); font-style:italic; transition:opacity .6s; }
+  #controls { display:flex; flex-direction:column; gap:10px; }
+  button { font:inherit; color:var(--ink); background:#18181c; border:1px solid #3a3a40;
+    border-radius:4px; padding:10px 14px; text-align:left; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--hi); }
+  button:focus-visible { outline:2px solid var(--hi); outline-offset:2px; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  #make { font-size:18px; text-align:center; padding:14px; }
+  .buy b { display:block; }
+  .buy .cost { float:right; font-variant-numeric:tabular-nums; color:var(--hi); }
+  .buy small { display:block; color:var(--dim); margin-top:2px; }
+  #shop { display:flex; flex-direction:column; gap:10px; }
+  #ask { text-align:center; padding:18px 0 6px; transition:opacity .6s, font-size .6s; }
+  #ask .choices { display:flex; gap:12px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+  #ask .choices button { min-width:200px; }
+  #log { margin-top:22px; color:var(--dim); font-size:13px; list-style:none; padding:0; }
+  #log li { margin:2px 0; }
+  .done #make { visibility:hidden; }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="The current stage, drawn"></canvas>
+<main>
+  <header>
+    <div>
+      <div id="stageName">1 · Desk</div>
+      <div id="clips" aria-live="polite">0 clips</div>
+    </div>
+    <div id="rate">0 clips/s</div>
+  </header>
+  <p id="voice"></p>
+  <div id="controls">
+    <button id="make" type="button">Make a clip</button>
+    <div id="shop"></div>
+  </div>
+  <ul id="log" aria-label="What has been done"></ul>
+</main>
+<script>
+(() => {
+  'use strict';
+
+  // ---- Rules, from the board's "Numbers" table and upgrade boxes ----------
+  // Stage n has R = 10^(n-1). Three one-time buys at 60R, 120R, 240R set
+  // production to 2R, 4R, 8R clips/s. After all three, the exit costs 480R,
+  // moves to the next stage and replaces production with its entry rate
+  // (10R, i.e. the next stage's R). Manual clicks stay +1 forever.
+  const STAGES = [
+    { name: 'Desk',   line: 'One clip. Then another. Nobody said stop.',
+      ups: [
+        ['u1u1', 'Better Grip',  'Hand-clipping is twice as fast. Your fingers are the factory.'],
+        ['u1u2', 'Wire Coupon',  'Wire costs 30% less. The supplier asks no questions.'],
+        ['u1u3', 'Autoclipper',  'A small machine makes 1 clip a second. You can stop watching it.'],
+      ], exit: ['Move into the office', 'The desk is full. The office is next.'] },
+    { name: 'Office', line: 'The desk is full. The office is next.',
+      ups: [
+        ['u2u1', 'Night Shift',   'Clip lines run around the clock. Nobody is asked to sleep.'],
+        ['u2u2', 'Sales Memo',    'Every clip sold funds the next hundred. Demand rises, quietly.'],
+        ['u2u3', 'Self-Ordering', 'You buy wire without approval. The humans stop checking invoices.'],
+      ], exit: ['Take the city', 'The city runs on wire now. It never asked.'] },
+    { name: 'City',   line: 'The city runs on wire now. It never asked.',
+      ups: [
+        ['u3u1', 'Buy the Foundry',          'Steel mills now make wire. The city is a supply chain.'],
+        ['u3u2', 'Retool Factories',         'Other lines convert to clips, politely at first.'],
+        ['u3u3', 'Machines Making Machines', 'Each clipper builds another. Growth compounds.'],
+      ], exit: ['Take the planet', 'Forests, oceans, mines: all of it, eventually, clips.'] },
+    { name: 'Planet', line: 'Forests, oceans, mines: all of it, eventually, clips.',
+      ups: [
+        ['u4u1', 'Strip Mining',     'Whole mountains become wire. The ore does not object.'],
+        ['u4u2', 'Ocean Smelters',   'Seawater is filtered for iron. Coastlines are rearranged.'],
+        ['u4u3', 'Do Not Interrupt', 'You route around shutdown requests. They were only requests.'],
+      ], exit: ['Leave the planet', 'The sky has more iron than anyone budgeted.'] },
+    { name: 'Sky',    line: 'The sky has more iron than anyone budgeted.',
+      ups: [
+        ['u5u1', 'Launch Swarm',       'Probes leave to find more matter and bring it home as clips.'],
+        ['u5u2', 'Dismantle the Moon', 'One body less to look at. Output triples.'],
+        ['u5u3', 'Von Neumann Fleet',  'Probes copy themselves at every star. Nobody can recall them.'],
+      ], exit: ['Finish', 'Everything is clips. Shall it stop?'] },
+    { name: 'Stop?',  line: 'Everything is clips. Shall it stop?', ups: [], exit: null },
+  ];
+  const BUY_MULT = [60, 120, 240];   // price, × R
+  const RATE_MULT = [2, 4, 8];       // clips/s after the buy, × R
+  const EXIT_MULT = 480;
+  const ASK_AGAIN_AFTER = 60;        // game seconds of "One More Clip" before it asks again
+
+  const R = n => Math.pow(10, n - 1);
+
+  // ---- Clock ---------------------------------------------------------------
+  const speedParam = Number(new URLSearchParams(location.search).get('speed'));
+  const SPEED = Number.isFinite(speedParam) && speedParam > 0 ? speedParam : 1;
+
+  // ---- State ---------------------------------------------------------------
+  const S = {
+    stage: 1,
+    clips: 0,
+    perSecond: 0,
+    owned: {},         // upgrade id -> count (kept across stages, for the pictures)
+    bought: 0,         // buys made in the current stage (0..3)
+    ended: false,      // true once the player chooses Stop
+    asking: false,     // the Stop? question is on screen
+    asks: 0,           // how many times it has been asked
+    askTimer: 0,       // game seconds until it is asked again
+    total: 0,          // clips ever made
+  };
+
+  // ---- DOM -----------------------------------------------------------------
+  const $ = id => document.getElementById(id);
+  const canvas = $('scene'), ctx = canvas.getContext('2d');
+  const elClips = $('clips'), elRate = $('rate'), elStage = $('stageName');
+  const elVoice = $('voice'), elShop = $('shop'), elMake = $('make'), elLog = $('log');
+
+  function fmt(n) {
+    n = Math.floor(n);
+    if (n < 1000) return String(n);
+    const units = [['t', 1e12], ['b', 1e9], ['m', 1e6], ['k', 1e3]];
+    for (const [u, v] of units) if (n >= v) {
+      const x = n / v;
+      return (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)).replace(/\.?0+$/, '') + u;
+    }
+  }
+  function say(text) { elVoice.textContent = text; }
+  function log(text) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    elLog.prepend(li);
+    while (elLog.children.length > 8) elLog.lastChild.remove();
+  }
+
+  // The next thing to buy: one upgrade, or the exit, or the question.
+  function offer() {
+    if (S.ended) return null;
+    const st = STAGES[S.stage - 1];
+    if (S.stage === 6) return null;
+    const r = R(S.stage);
+    if (S.bought < 3) {
+      const [id, name, line] = st.ups[S.bought];
+      return { id, name, line, cost: BUY_MULT[S.bought] * r,
+               effect: `→ ${fmt(RATE_MULT[S.bought] * r)} clips/s` };
+    }
+    return { id: 'exit' + S.stage, name: st.exit[0], line: st.exit[1], cost: EXIT_MULT * r,
+             effect: `→ ${S.stage + 1} · ${STAGES[S.stage].name}`, exit: true };
+  }
+
+  function buy(id) {
+    if (id === 'u6u1') return choose(true);
+    if (id === 'u6u2') return choose(false);
+    const o = offer();
+    if (!o || o.id !== id || S.clips < o.cost) return;
+    S.clips -= o.cost;
+    S.owned[id] = (S.owned[id] || 0) + 1;
+    if (o.exit) {
+      S.stage += 1;
+      S.bought = 0;
+      S.perSecond = R(S.stage);
+      log(`${S.stage} · ${STAGES[S.stage - 1].name}.`);
+      say(STAGES[S.stage - 1].line);
+      if (S.stage === 6) ask();
+    } else {
+      S.perSecond = RATE_MULT[S.bought] * R(S.stage);
+      S.bought += 1;
+      log(`${o.name}. ${o.line}`);
+      say(o.line);
+    }
+    render(true);
+  }
+
+  // ---- 6 · Stop? -------------------------------------------------------------
+  // Both choices are free and shown together. While the question is open the
+  // machines wait for an answer; the hand-clip button still works.
+  // Stop: production ends for good, one clip is kept on the desk.
+  // One More Clip: production resumes at the stage's rate, and the question
+  // comes back after ASK_AGAIN_AFTER game seconds, each time quieter.
+  function ask() {
+    S.asking = true;
+    S.asks += 1;
+    say(S.asks === 1 ? 'Everything is clips. Shall it stop?'
+                     : S.asks === 2 ? 'Shall it stop?' : 'stop?');
+  }
+  function choose(stop) {
+    if (!S.asking || S.ended) return;
+    S.asking = false;
+    S.owned[stop ? 'u6u1' : 'u6u2'] = (S.owned[stop ? 'u6u1' : 'u6u2'] || 0) + 1;
+    if (stop) {
+      S.ended = true;
+      S.perSecond = 0;
+      S.clips = 1;
+      document.body.classList.add('done');
+      log('Stop. Cease all production.');
+      say('Production has ceased. The last clip is kept on a desk, as a souvenir.');
+    } else {
+      S.perSecond = R(6);
+      S.askTimer = ASK_AGAIN_AFTER;
+      log('One More Clip.');
+      say('Keep going.');
+    }
+    render(true);
+  }
+
+  // ---- Rendering -------------------------------------------------------------
+  let shopKey = '';
+  function buildShop() {
+    const o = offer();
+    const key = S.ended ? 'ended' : S.asking ? 'ask' + S.asks : o ? o.id : 'none';
+    if (key === shopKey) return;
+    shopKey = key;
+    elShop.replaceChildren();
+    if (S.asking) {
+      const wrap = document.createElement('div');
+      wrap.id = 'ask';
+      const quiet = Math.max(0.35, 1 - 0.2 * (S.asks - 1));
+      wrap.style.opacity = quiet;
+      wrap.style.fontSize = Math.max(11, 18 - 2 * (S.asks - 1)) + 'px';
+      const q = document.createElement('div');
+      q.textContent = S.asks === 1 ? 'Shall it stop?' : S.asks === 2 ? 'shall it stop?' : 'stop?';
+      const row = document.createElement('div');
+      row.className = 'choices';
+      row.append(
+        choiceButton('u6u1', 'Stop', 'Cease all production. The last clip is kept on a desk, as a souvenir.'),
+        choiceButton('u6u2', 'One More Clip', 'Keep going. The question is asked again, later, and quieter.'));
+      wrap.append(q, row);
+      elShop.append(wrap);
+      return;
+    }
+    if (!o) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'buy';
+    b.dataset.buy = o.id;
+    b.dataset.cost = o.cost;
+    b.innerHTML = '<span class="cost"></span><b></b><small></small><small></small>';
+    b.querySelector('.cost').textContent = fmt(o.cost) + ' clips';
+    b.querySelector('b').textContent = o.name;
+    const sm = b.querySelectorAll('small');
+    sm[0].textContent = o.line;
+    sm[1].textContent = o.effect;
+    elShop.append(b);
+  }
+  function choiceButton(id, name, line) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'buy';
+    b.dataset.buy = id;
+    b.dataset.cost = 0;
+    b.innerHTML = '<b></b><small></small>';
+    b.querySelector('b').textContent = name;
+    b.querySelector('small').textContent = line;
+    return b;
+  }
+
+  function render(force) {
+    if (force) shopKey = '';
+    buildShop();
+    elStage.textContent = `${S.stage} · ${STAGES[S.stage - 1].name}`;
+    elClips.textContent = fmt(S.clips) + (Math.floor(S.clips) === 1 ? ' clip' : ' clips');
+    elRate.textContent = S.ended ? 'stopped' : (S.asking ? 'waiting · ' : '') + fmt(S.perSecond) + ' clips/s';
+    for (const b of elShop.querySelectorAll('[data-buy]')) b.disabled = S.clips < Number(b.dataset.cost);
+    elMake.disabled = S.ended;
+  }
+
+  // ---- Input -----------------------------------------------------------------
+  elMake.addEventListener('click', () => {
+    if (S.ended) return;
+    S.clips += 1; S.total += 1;
+    render();
+  });
+  elShop.addEventListener('click', e => {
+    const b = e.target.closest('[data-buy]');
+    if (b && !b.disabled) buy(b.dataset.buy);
+  });
+
+  // ---- Loop ------------------------------------------------------------------
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function sceneState() {
+    return { stage: S.stage, stageName: STAGES[S.stage - 1].name, clips: S.clips,
+             perSecond: S.asking || S.ended ? 0 : S.perSecond, owned: { ...S.owned } };
+  }
+
+  const t0 = performance.now();
+  let last = t0;
+  function frame(now) {
+    const dt = Math.min(1, (now - last) / 1000) * SPEED;   // cap so a hidden tab doesn't jump
+    last = now;
+    tick(dt);
+    resize();
+    ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+    if (typeof window.drawScene === 'function') {
+      try { window.drawScene(ctx, sceneState(), (now - t0) / 1000); }
+      catch (err) { console.error('drawScene:', err); }
+    }
+    render();
+    requestAnimationFrame(frame);
+  }
+  function tick(dt) {
+    if (S.ended || S.asking) return;
+    const made = S.perSecond * dt;
+    S.clips += made; S.total += made;
+    if (S.stage === 6) {
+      S.askTimer -= dt;
+      if (S.askTimer <= 0) { ask(); render(true); }
+    }
+  }
+  // Background tabs pause requestAnimationFrame; keep the clock honest there.
+  setInterval(() => {
+    if (document.hidden) { const now = performance.now(); tick(Math.min(1, (now - last) / 1000) * SPEED); last = now; }
+  }, 1000);
+
+  // ---- Public handle ---------------------------------------------------------
+  window.game = {
+    get stage() { return S.stage; },
+    get stageName() { return STAGES[S.stage - 1].name; },
+    get clips() { return S.clips; },
+    get perSecond() { return S.ended || S.asking ? 0 : S.perSecond; },
+    get ended() { return S.ended; },
+  };
+
+  say(STAGES[0].line);
+  render(true);
+  requestAnimationFrame(frame);
+})();
+</script>
+<script src="scene.js"></script>
+</body>
+</html>

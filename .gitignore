@@ -16,3 +16,7 @@ evals/out/
 /website/work/thanksgiving-preview/
 /website/work/agents-notice/
 .somm/
+/website/work/one-more-clip/*
+!/website/work/one-more-clip/take.json
+!/website/work/one-more-clip/game-index.html
+!/website/work/one-more-clip/game-scene.js
