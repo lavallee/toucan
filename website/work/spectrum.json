@@ -1,0 +1,25 @@
+{
+	"tune": {
+		"request": "Please handle the notes.",
+		"notes": [
+			{
+				"text": "Tidy this up, and add what happens when the card is declined.",
+				"reply": "Aligned the steps and added a prompt to try another card after a decline.",
+				"resolved": "2026-12-14T15:54:31.017Z"
+			}
+		]
+	},
+	"draft": {
+		"request": "Draw the checkout flow for an online shop: cart, address, payment, confirmation, shipping, and what happens when a card is declined or an item is out of stock.",
+		"renamed": [
+			{
+				"from": "Review cart",
+				"to": "Basket"
+			},
+			{
+				"from": "Enter shipping address",
+				"to": "Delivery address"
+			}
+		]
+	}
+}
