@@ -296,5 +296,76 @@
         "seconds": 4
       }
     ]
+  },
+  "cut30": {
+    "seconds": 28.4,
+    "parts": [
+      {
+        "take": "design",
+        "title": "Sam starts a little game",
+        "speed": 2,
+        "seconds": 2.3
+      },
+      {
+        "take": "design",
+        "title": "Claude: Desk",
+        "speed": 14,
+        "seconds": 2.1
+      },
+      {
+        "take": "design",
+        "title": "Codex: Workshop",
+        "speed": 16,
+        "seconds": 2
+      },
+      {
+        "take": "design",
+        "title": "Claude: Cannery District",
+        "speed": 16,
+        "seconds": 2
+      },
+      {
+        "take": "design",
+        "title": "Sam has a thought",
+        "speed": 3,
+        "seconds": 1.5
+      },
+      {
+        "take": "design",
+        "title": "Codex: Estuary City",
+        "speed": 19,
+        "seconds": 2
+      },
+      {
+        "take": "design",
+        "title": "Claude: Continent",
+        "speed": 16,
+        "seconds": 2
+      },
+      {
+        "take": "design",
+        "title": "Sam draws one last box",
+        "speed": 2,
+        "seconds": 1.2
+      },
+      {
+        "take": "build",
+        "title": "They build it",
+        "speed": 71,
+        "seconds": 3
+      },
+      {
+        "take": "play",
+        "title": "It plays",
+        "speed": 7,
+        "seconds": 8.2
+      },
+      {
+        "take": "play",
+        "title": "Shall it stop?",
+        "speed": 2,
+        "seconds": 2
+      }
+    ]
   }
 }
