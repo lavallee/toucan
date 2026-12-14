@@ -177,7 +177,7 @@ image_alt: A checkout flow the agent drew on a toucan canvas from one sentence i
             </button>
             <button class="tc-stop" data-who="both" role="tab" id="stop-both" aria-controls="panel-both" aria-selected="false" tabindex="-1" type="button">
               <span class="tc-dot" aria-hidden="true"></span>
-              <strong>You both draw</strong>
+              <strong>You and your agents draw</strong>
               <span>at the same time</span>
             </button>
             <button class="tc-stop" data-who="agent" role="tab" id="stop-draft" aria-controls="panel-draft" aria-selected="false" tabindex="-1" type="button">
@@ -201,10 +201,10 @@ image_alt: A checkout flow the agent drew on a toucan canvas from one sentence i
 
           <div class="tc-panel" id="panel-both" role="tabpanel" aria-labelledby="stop-both" hidden>
             <figure class="tc-frame">
-              <video data-demo loop muted playsinline preload="none" width="1280" height="800" poster="assets/demos/agents-notice.jpg" src="assets/demos/agents-notice.mp4" aria-label="Sam renames a step by hand while Codex adds a forgot-password branch to the same sign-up diagram, and the agent's next step uses Sam's wording"></video>
+              <video data-demo loop muted playsinline preload="none" width="1280" height="872" poster="assets/home/ensemble.jpg" src="assets/home/ensemble.mp4" aria-label="Sam sketches three boxes. Codex draws the backend under Orders API and Claude draws the customer journey under Customer app, at the same time, while Sam adds a courier app and renames a box. A third agent then reviews the board and opens two comment threads, which Sam opens."></video>
               <button class="tc-media-btn" type="button" data-toggle-video>Pause</button>
             </figure>
-            <p class="tc-cap"><span><strong>Keep editing while it works.</strong> Sam renames a step by hand in the middle of the agent's turn. toucan tells the agent what Sam changed between its commands, so the branch it adds builds on Sam's wording instead of putting the old label back.</span><a href="agents.html#what-people-do-while-you-work">How agents notice people ↗</a></p>
+            <p class="tc-cap"><span><strong>Keep editing while they work.</strong> Sam sketches three boxes. Codex and Claude Code each take a part through the toucan CLI and draw it at the same time, while Sam adds a courier app and renames a box. A third agent then reviews the board and leaves two comment threads. Every agent is a real run and every edit happened as you see it; only the waits are sped up.</span><a href="agents.html#what-people-do-while-you-work">How agents notice people ↗</a></p>
           </div>
 
           <div class="tc-panel" id="panel-draft" role="tabpanel" aria-labelledby="stop-draft" hidden>
