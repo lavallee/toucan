@@ -77,6 +77,16 @@ try {
 		assert.ok(keys.includes('a') && keys.includes('b'), 'summary sees the new shapes')
 		step(`${engine}: summary (warm ${warm.ms} ms) → keys ${keys.join(', ')}`)
 
+		if (engine === 'tldraw') {
+			// An agent styling a sticky note with box-only props (fill), and naming it by its shape id, must change the
+			// note, not fail validation (which takes the person's tab down) or make a stray box.
+			const notes = 'hl-notes'
+			await toucan('new', notes)
+			const out = (await toucan('--canvas', notes, 'exec', '-e', `editor.createShape({ id: 'shape:n1', type: 'note', x: 0, y: 0, props: { color: 'yellow' } }); toucan.node('shape:n1', { color: 'green', fill: 'semi' }); const s = editor.getShape('shape:n1'); return { color: s.props.color, type: s.type, count: editor.getCurrentPageShapes().length }`)).out
+			assert.deepEqual(JSON.parse(out), { color: 'green', type: 'note', count: 1 }, `node() on a note by its id: ${out}`)
+			step('tldraw: node() on a sticky note, named by its id, with a box-only prop → the note turns green, nothing else made')
+		}
+
 		const imp = await json('--canvas', name, 'import', mermaid)
 		step(`${engine}: import flow.mmd → ${JSON.stringify(imp)}`)
 		const said = (await toucan('--canvas', name, 'describe')).out

@@ -298,11 +298,16 @@ async function design() {
 	at('end')
 	await page.screenshot({ path: join(OUT, 'design-board.png') })
 	await finish(board)
+	// Build and play can be re-run on their own: they start from the board as the design left it.
+	await cli('--canvas', canvas, 'versions', 'save', 'after design')
 	facts.design = { marks, waves, agents: tidy(agents) }
 	save()
 }
 
 async function build() {
+	const saved = JSON.parse(await cli('--canvas', canvas, 'versions')).find((v) => v.label === 'after design')
+	if (!saved) throw new Error('no "after design" version on the board: run the design scene first')
+	await cli('--canvas', canvas, 'versions', 'restore', String(saved.n))
 	rmSync(GAME, { recursive: true, force: true })
 	mkdirSync(GAME, { recursive: true })
 	const board = await boardPage('build')

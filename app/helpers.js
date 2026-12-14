@@ -33,7 +33,8 @@ function checkStyle(what, style) {
 }
 
 export function makeHelpers(editor) {
-	const idFor = (key) => createShapeId(key.replace(/[^\w.:-]/g, '_'))
+	// A key, or (as agents often pass) a shape's own id: "shape:…" names that shape rather than making a new one.
+	const idFor = (key) => (key.startsWith('shape:') && editor.getShape(key) ? key : createShapeId(key.replace(/[^\w.:-]/g, '_')))
 	/** After React has drawn the page again: two frames, the second once the first's changes are on screen. */
 	const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
 	const get = (key) => editor.getShape(idFor(key))
@@ -354,7 +355,12 @@ export function makeHelpers(editor) {
 		if (existing) {
 			// A height you give is the height: tldraw's own growth for long text would otherwise sit on top of it.
 			if (h !== undefined && existing.type === 'geo') passed.growY = 0
-			const update = { id, type: existing.type, props: passed, meta: { ...existing.meta, ...meta, key } }
+			// Only what this kind of shape has: a sticky note has no fill or geo, and a prop it doesn't know fails
+			// validation, which takes the person's tab down.
+			for (const k of Object.keys(passed)) if (!(k in existing.props)) delete passed[k]
+			// Named by its own id, a shape keeps whatever key it had.
+			const keep = id === key ? existing.meta?.key : key
+			const update = { id, type: existing.type, props: passed, meta: { ...existing.meta, ...meta, ...(keep !== undefined && { key: keep }) } }
 			// Into another frame (or out to the page): it keeps its place on the page, and lands inside the frame if it was outside.
 			const target = parent === undefined ? null : parent ? idFor(parent) : editor.getCurrentPageId()
 			if (target && target !== existing.parentId && (target === editor.getCurrentPageId() || editor.getShape(target))) {
