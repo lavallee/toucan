@@ -9,8 +9,10 @@ it, and then how to point their agent at a canvas.
 
 ## Headline claim
 
-toucan lets a person and their agents edit one live canvas, through a small CLI, on subscriptions they
-already have.
+toucan is a canvas a person and their agents share. One tool covers the whole spectrum: the person
+draws nearly everything and asks the agent for a tune-up, both draw at once, or the agent drafts from a
+sentence and the person cleans up. Positioning decided by Marc, 2026-12-14: lead with the shared
+canvas and that spectrum, not with any single workflow (not "visual review", not "whiteboard").
 
 ## Must not claim
 
@@ -109,3 +111,30 @@ Keep existing public routes stable. Use each homepage chapter’s main link for 
 | Why does the system work this way? | Architecture explains shipped internals. Design notes describe proposals and identify what already ships. |
 
 [Docker Docs](https://docs.docker.com/) separates getting started, guides, manuals and reference. [Astro’s entry page](https://docs.astro.build/en/getting-started/) offers a first tutorial alongside task-oriented routes. [Diátaxis](https://diataxis.fr/) distinguishes a reader doing a task from a reader looking up a fact. For Toucan the practical split is between pinning feedback in Review, seeing how the radio producer used it, and writing an adapter that delivers the reply.
+
+## Differentiation, December 2026
+
+Asked on 2026-12-14: why toucan rather than tldraw plus an MCP server, or an afternoon's DIY build?
+The answer on the homepage (`#why`) rests on what happens on the agent's second turn, after a person
+has touched the drawing. Each row is backed by code in this repo:
+
+| Homepage claim | Evidence |
+| --- | --- |
+| The agent redraws; your edits stay | keyed upsert in `toucan draw` / `import` (`app/helpers.js`, `agents.md` merge rules); prune only on request |
+| Diagrams come out readable | `lib/layouts.mjs`, `lib/elk.mjs`, 34 templates, `routines/check-diagram.js`, `evals/baseline.json` |
+| One canvas, every way in | one sync room per canvas; `server/activity.mjs` tells agents what people did between steps |
+| Nothing lands without you | proposals (`app/ProposalBar.tsx`), one undo per agent action, `server/versions.mjs` |
+| Talk on the drawing | sticky notes, `server/threads.mjs` |
+| Your files, either engine, any format | `.json` / `.excalidraw` on disk, engine conversion, `lib/ocif.mjs`, `server/formats.mjs` |
+
+Alternatives checked on their own pages, 2026-12-14: tldraw's MCP App (tldraw.dev/blog/tldraw-mcp-app:
+the agent sees your changes, lives in the chat), tldraw offline (tldraw.dev/blog/tldraw-offline: free
+local desktop app agents can script, the closest competitor), the tldraw agent starter kit (a template,
+not a running tool), excalidraw/excalidraw-mcp, yctimlin/mcp_excalidraw (27 tools, live sync, the
+strongest MCP rival), Figma's FigJam MCP. Don't claim toucan is the *only* canvas where the agent sees
+your edits: tldraw's MCP App does that too. The homepage names when each alternative is the better fit.
+Recheck these before the next homepage revision; tldraw offline in particular may close the gap.
+
+Hero media come from `scripts/capture-spectrum.mjs`: one checkout flow, the person's part as real mouse
+and keyboard input, the agent's part as real Codex turns. Run it with `CHROMIUM` and `CODEX_BIN` when
+Playwright's browser or a version-manager shim is missing.

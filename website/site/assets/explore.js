@@ -1,7 +1,7 @@
 // A static copy of a toucan canvas: tldraw's own SVG, with the details and walking the app would show. See scripts/build-docs.mjs.
 (() => {
 	const maps = window.TOUCAN_MAPS ?? {}
-	const order = ['odyssey', 'meditations', 'shop'].filter((id) => maps[id])
+	const order = ['shop', 'odyssey', 'meditations'].filter((id) => maps[id])
 	const $ = (id) => document.getElementById(id)
 	const stage = $('stage'), world = $('world'), mark = $('mark'), card = $('card')
 	const cmdPanel = $('cmd-panel'), cmdCode = $('cmd-code'), hint = $('hint')
