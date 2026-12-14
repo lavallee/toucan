@@ -171,51 +171,51 @@
       "start": 1.01,
       "Engine-start": 1.01,
       "Artist-start": 6.01,
-      "Engine-end": 173.37,
-      "Artist-end": 200.72,
-      "done": 232.64,
-      "end": 234.64
+      "Engine-end": 146.49,
+      "Artist-end": 206.84,
+      "done": 212.99,
+      "end": 215
     },
     "agents": {
       "Engine": {
         "cli": "claude",
         "code": 0,
-        "seconds": 172.4,
+        "seconds": 145.5,
         "prompt": "You are Engine (Claude Code), working on the toucan canvas \"one-more-clip\" at the same time as Sam and another agent, Artist (Codex), who is writing scene.js right now. \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: build index.html for the game the board describes: its numbered stages left to right after \"Make a paperclip\", the upgrades under each, the line in the note above each, and the ending under \"Stop?\". Read it with `toucan describe`, `toucan graph`, `toucan notes --all` and `toucan threads`. The game is two files in your working directory, written by two agents at once: index.html (the engine, the rules and the controls, by Engine) and scene.js (the pictures, by Artist). The contract between them: scene.js defines `window.drawScene(ctx, state, t)`, which draws the current stage into a 2D canvas context that fills the top of the page; `state` is `{ stage, stageName, clips, perSecond, owned }` (stage counts from 1, `owned` maps upgrade ids to counts) and `t` is seconds since load. index.html loads scene.js, owns a canvas with id \"scene\" and calls drawScene every frame (if scene.js has not loaded yet, it draws nothing). Everything else is index.html: no network, no libraries, no build step. Real <button> elements: the main one has id \"make\"; every purchase is a button with a data-buy attribute, disabled when unaffordable. `?speed=N` multiplies the game clock (default 1). Expose `window.game` with getters stage, stageName, clips, perSecond and ended. Don't save to localStorage. As you finish each stage's upgrades in code, colour their boxes on the board green (`toucan exec`, e.g. `toucan.node(key, { color: 'green', fill: 'semi' })`) so people can watch the build. Check the file parses with node before you stop. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "- Wire Feeder makes a click worth 3 clips, and Desk Drawer still adds 1, so a click is worth 4 with both.\n- The ×2 and ×3 upgrades multiply all automated production, including what comes later.\n- `t` is real seconds since load; `?speed` doesn't change it.\n- `drawScene` gets three extras beyond the agreed `state`: `owned.press` (how many presses the Press Foundry has built), `ended` and `choice`. Artist can use or ignore them.\n\nWhile I worked, Artist changed the stage 1 note (\"The desk is tidy…\") into a box and moved it. I left it alone, and the game already has that line.\n\nI built index.html with all five stages, 15 upgrades, stage lines and the Stop? ending; stages 1–4 are green on the board, and stage 5 and the ending still need colouring once a tab is open."
+        "said": "- **Clips per click:** I read Wire Feeder (\"each click makes 3 clips\") as setting the base to 3, and Desk Drawer adds 1 on top, so a click makes 4 clips with both.\n- **Multipliers:** Night Relay, Scrap Reclaimer, Grid Mandate and Continental Mandate multiply all automatic production, including the Press Foundry's new presses.\n- **`t` for `drawScene`:** it's real seconds since the page loaded and isn't affected by `?speed`.\n- **Canvas size:** it matches the size on screen without high-DPI scaling, so `ctx.canvas.width` is the drawing width Artist can rely on.\n- **Stage number at the end:** `stage` stays at 5 during the ending. `window.game` also has an `asking` getter that is true while the Stop? question is showing.\n- **Stop and Make one more clip:** they use the ids `stop` and `more` and have no `data-buy`, since they aren't purchases.\n\n`toucan describe` reads cleanly, and I didn't touch any shape I didn't make."
       },
       "Artist": {
         "cli": "codex",
         "code": 0,
-        "seconds": 194.7,
+        "seconds": 200.8,
         "prompt": "You are Artist (Codex), working on the toucan canvas \"one-more-clip\" at the same time as Sam and another agent, Engine (Claude Code), who is writing index.html right now. \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: write scene.js: a picture for each numbered stage on the board and for the ending, from the stage names, their upgrades and the line above each. Each stage zooms further out than the last, and the clips visibly pile up as state.clips grows; animate with t. Give each stage its own palette and make it worth watching. Pure canvas 2D drawing, no images or libraries. The game is two files in your working directory, written by two agents at once: index.html (the engine, the rules and the controls, by Engine) and scene.js (the pictures, by Artist). The contract between them: scene.js defines `window.drawScene(ctx, state, t)`, which draws the current stage into a 2D canvas context that fills the top of the page; `state` is `{ stage, stageName, clips, perSecond, owned }` (stage counts from 1, `owned` maps upgrade ids to counts) and `t` is seconds since load. index.html loads scene.js, owns a canvas with id \"scene\" and calls drawScene every frame (if scene.js has not loaded yet, it draws nothing). Everything else is index.html: no network, no libraries, no build step. Real <button> elements: the main one has id \"make\"; every purchase is a button with a data-buy attribute, disabled when unaffordable. `?speed=N` multiplies the game clock (default 1). Expose `window.game` with getters stage, stageName, clips, perSecond and ended. Don't save to localStorage. As you finish each stage's picture, colour that stage's line (its sticky note) on the board green (`toucan exec`, e.g. `toucan.node(key, { color: 'green', fill: 'semi' })`). Check the file parses with node before you stop. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "Created `scene.js` with five animated, progressively wider scenes and an orbital ending; parsing and 145 drawing checks passed, while board colouring and accidental status-box cleanup remain blocked by the closed canvas tab, with `artist-board-finish.js` ready to apply both."
+        "said": "Created `scene.js` with five animated, progressively zoomed-out scenes, growing clip piles, upgrade details and a quiet ending; Node checks pass, all six line notes are green, and `toucan describe` is checked."
       }
     },
     "files": [
-      "artist-board-finish.js",
       "index.html",
-      "scene.js"
+      "scene.js",
+      "test-engine.js"
     ]
   },
   "play": {
     "speed": 20,
     "marks": {
-      "start": 0.14,
-      "stage-1": 0.14,
-      "stage-2": 13.91,
-      "stage-3": 32.48,
-      "stage-4": 46.38,
-      "stage-5": 53.07,
-      "offered": 59.93,
-      "done": 61.58,
-      "end": 65.58
+      "start": 0.19,
+      "stage-1": 0.2,
+      "stage-2": 13.43,
+      "stage-3": 34.81,
+      "stage-4": 45.75,
+      "stage-5": 51.1,
+      "offered": 55.38,
+      "done": 57.56,
+      "end": 61.56
     },
     "errors": [],
     "reached": 5
   },
   "cut": {
-    "seconds": 69.1,
+    "seconds": 67.9,
     "parts": [
       {
         "take": "design",
@@ -280,14 +280,14 @@
       {
         "take": "build",
         "title": "Then they build it",
-        "speed": 29,
-        "seconds": 8
+        "speed": 26,
+        "seconds": 8.2
       },
       {
         "take": "play",
         "title": "And it plays like this",
         "speed": 3,
-        "seconds": 20.5
+        "seconds": 19.1
       },
       {
         "take": "play",
