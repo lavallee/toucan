@@ -131,13 +131,14 @@
     <button type="button" class="coedit-reject" id="coedit-reject">Undo / Reject</button>
   </div>
 </aside>
-<section class="cmd-panel" id="cmd-panel" aria-label="Reproducible CLI and MCP command">
+<section class="cmd-panel" id="cmd-panel" aria-label="Reproducible commands, and what an agent reads">
   <div class="cmd-head">
     <div class="cmd-tabs" role="tablist" aria-label="Command mode">
       <button type="button" role="tab" id="tab-cli" data-mode="cli" aria-selected="true">CLI</button>
       <button type="button" role="tab" id="tab-mcp" data-mode="mcp" aria-selected="false">MCP</button>
+      <button type="button" role="tab" id="tab-agent" data-mode="agent" aria-selected="false">What the agent reads</button>
     </div>
-    <span class="cmd-note">Reproduce locally or share this exact view via <code>#state=</code></span>
+    <span class="cmd-note" id="cmd-note">Reproduce locally or share this exact view via <code>#state=</code></span>
     <button type="button" class="cmd-copy" id="copy-cmd">Copy</button>
   </div>
   <pre class="cmd-pre"><code id="cmd-code"></code></pre>

@@ -296,7 +296,7 @@ image_alt: A checkout flow the agent drew on a toucan canvas from one sentence i
                 <li>Bulk <code>arrange</code>: align, distribute, stack and pack <span class="tc-new">0.29</span></li>
                 <li>Compact spatial-context packets, so agents read the layout as well as the text <span class="tc-new">0.29</span></li>
               </ul>
-              <a href="tour.html">Read the canvas guide →</a>
+              <a href="explorer.html?map=shop&amp;mode=agent">See this map as your agent reads it →</a> · <a href="tour.html">Canvas guide</a>
             </div>
             <figure>
               <img src="assets/tour/system-overview.png" width="2100" height="1290" loading="lazy" alt="An online shop drawn as a system diagram on a toucan canvas: clients, edge, buying, running the shop and data, with numbered connections between them.">
