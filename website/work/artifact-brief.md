@@ -138,3 +138,11 @@ Recheck these before the next homepage revision; tldraw offline in particular ma
 Hero media come from `scripts/capture-spectrum.mjs`: one checkout flow, the person's part as real mouse
 and keyboard input, the agent's part as real Codex turns. Run it with `CHROMIUM` and `CODEX_BIN` when
 Playwright's browser or a version-manager shim is missing.
+The middle stop ("at the same time") comes from `scripts/capture-ensemble.mjs`. Sam's part is real mouse and keyboard
+input, with the pointer drawn in because a screen recording has none. Codex and Claude Code are real runs (`codex exec`,
+`claude -p`), each briefed on its part of one food-delivery board. They run at once, and a third run reviews and opens
+comment threads. The cut is sped up 5× and says so on screen. What each agent said is in `website/work/ensemble/take.json`.
+Without a tldraw licence key in the environment the recording carries tldraw's watermark.
+Agents run under your HOME and reach the throwaway server through a per-agent `toucan` wrapper that has the URL
+and token baked in. Codex's shell drops variables named like `*TOKEN*`, and a bare `toucan` would otherwise
+talk to your own server.
