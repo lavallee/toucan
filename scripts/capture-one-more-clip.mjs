@@ -86,7 +86,7 @@ const scratch = (name) => {
 }
 
 const ORIGINAL = 'It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game\'s text, interface or progression beat for beat.'
-const PITCH = '"One More Clip" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage zooms the picture out, from a desk to the sky.'
+const PITCH = '"One More Clip" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out.'
 const brief = (name, others, part, extra = '') => `You are ${name}, working on the toucan canvas "${canvas}" at the same time as ${others}. ${PITCH} ${ORIGINAL} ` +
 	'The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. ' +
 	'You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say "…" --at KEY`. Leave shapes you didn\'t make alone, even if they move or change while you work: others are editing too. ' +
@@ -95,15 +95,16 @@ const brief = (name, others, part, extra = '') => `You are ${name}, working on t
 const children = new Set()
 function startAgent(a, at, record) {
 	const [file, args] = a.cmd
-	const rec = (record[a.name] = { cli: file, prompt: a.prompt, out: '' })
+	const key = a.key ?? a.name
+	const rec = (record[key] = { cli: file, prompt: a.prompt, out: '' })
 	return new Promise((done) => setTimeout(() => {
-		rec.start = at(`${a.name}-start`)
+		rec.start = at(`${key}-start`)
 		const p = spawn(file, args, { cwd: a.cwd ?? DIR, env: agentEnv(a.name), stdio: ['ignore', 'pipe', 'pipe'] })
 		children.add(p)
 		p.stdout.on('data', (d) => (rec.out += d))
 		p.stderr.on('data', (d) => (rec.err = ((rec.err ?? '') + d).slice(-4000)))
 		const kill = setTimeout(() => p.kill(), a.limit ?? 15 * 60000)
-		p.on('close', (code) => (clearTimeout(kill), (rec.code = code), (rec.end = at(`${a.name}-end`)), done()))
+		p.on('close', (code) => (clearTimeout(kill), (rec.code = code), (rec.end = at(`${key}-end`)), done()))
 	}, a.delay ?? 0))
 }
 const tidy = (record) => Object.fromEntries(Object.entries(record).map(([k, v]) => [k, { cli: v.cli, code: v.code, seconds: +(v.end - v.start).toFixed(1), prompt: v.prompt, said: v.out.trim().split('\n').slice(-8).join('\n'), err: v.code ? v.err : undefined }]))
@@ -148,16 +149,19 @@ async function finish({ context, page, name }) {
 }
 
 // ---- scenes -------------------------------------------------------------------------------------------------------
-const STAGES = ['1 · Desk', '2 · Office', '3 · City', '4 · Planet', '5 · Sky', '6 · Stop?']
+// The story: Sam starts small, and the agents take it from there, one stage at a time. Nothing past the current stage
+// exists until an agent draws it, so the board grows the way the game does.
+const STORY = 'Sam started a little browser game about paperclips on this board: one box, "Make a paperclip", and a sticky note asking for help. '
+const STAGE_COUNT = 5
 
 async function design() {
 	await cli('new', canvas, '--title', 'One More Clip').catch(() => {})
 	const board = await boardPage('design', { person: true })
 	const { page } = board
-	const born = Date.now(), marks = {}, agents = {}
+	const born = Date.now(), marks = {}, agents = {}, waves = []
 	const at = (k) => (marks[k] = +((Date.now() - born) / 1000).toFixed(2))
-	// Frame where the spine will go, so every box Sam draws is on screen.
-	await page.evaluate(() => { window.editor.zoomToBounds({ x: -40, y: -300, w: 1460, h: 900 }, { inset: 20, animation: { duration: 0 } }) })
+	// Start close: Sam's one box is most of the view.
+	await page.evaluate(() => { window.editor.zoomToBounds({ x: -260, y: -420, w: 760, h: 700 }, { inset: 20, animation: { duration: 0 } }) })
 	await sleep(300)
 	let hands = Promise.resolve()
 	const turn = (f) => (hands = hands.then(f, f))
@@ -176,7 +180,7 @@ async function design() {
 		await drag(await toScreen(x, y), await toScreen(x + w, y + h))
 		await page.keyboard.press('Enter')
 		await sleep(300)
-		await page.keyboard.type(label, { delay: 40 })
+		await page.keyboard.type(label, { delay: 45 })
 		await page.keyboard.press('Escape')
 		await page.keyboard.press('Escape')
 		await sleep(150)
@@ -194,63 +198,107 @@ async function design() {
 		const p = await toScreen(x, y)
 		await page.mouse.click(p.x, p.y)
 		await sleep(350)
-		await page.keyboard.type(text, { delay: 22 })
+		await page.keyboard.type(text, { delay: 30 })
 		await page.keyboard.press('Escape')
 		await page.keyboard.press('Escape')
 		await sleep(150)
 		if ((await count()) <= before) throw new Error(`Sam's note "${text}" didn't land`)
 	}
+	const park = () => page.mouse.move(BOARD.width - 130, BOARD.height - 170, { steps: 8 })
+	const find = (re) => page.evaluate((src) => {
+		const e = window.editor, t = window.toucan, r = new RegExp(src)
+		const s = e.getCurrentPageShapes().find((s) => s.type === 'geo' && r.test(t.text(s).trim()))
+		if (!s) return null
+		const b = e.getShapePageBounds(s)
+		return { text: t.text(s).trim(), x: b.x, y: b.y, w: b.w, h: b.h }
+	}, re.source)
+	// Room for what the agents add, then fit it all, the way a person zooms out as a board grows.
+	const reveal = () => turn(() => follow(page, 90))
 
-	// Sam sketches the spine: five stages, each zooming out.
+	// Sam starts small.
 	at('sketch')
-	const W = 170, GAP = 60
-	for (let i = 0; i < STAGES.length; i++) await box(i * (W + GAP), 0, W, 80, STAGES[i])
-	for (let i = 0; i < STAGES.length - 1; i++) await arrow({ x: i * (W + GAP) + W / 2, y: 40 }, { x: (i + 1) * (W + GAP) + W / 2, y: 40 })
-	await note(0, -260, 'One More Clip: an AI is asked to make paperclips and nobody tells it to stop. Each stage zooms out.')
-	await page.mouse.move(BOARD.width - 120, BOARD.height - 160, { steps: 8 })
+	await box(0, 0, 210, 84, 'Make a paperclip')
+	await note(5, -250, 'A little game about paperclips. Help?')
+	await park()
 	at('sketched')
 
-	const roles = [
-		{ name: 'Designer', cwd: scratch('designer'), cmd: claude(brief('Designer (Claude Code)', 'Sam (a person, in the browser) and two other agents, Economist and Writer', 'the upgrades. Sam drew six stage boxes in a row, 1 · Desk to 6 · Stop?. Under each of the first five, draw what the player can buy in that stage: three upgrades in a column directly below that stage box (same x), connected to it, each with a short name and a one-line effect in `detail`. Under 6 · Stop? draw the ending as two choices. Use one `toucan draw` per stage with `--prefix` so keys never clash, and move each column under its stage box if it lands elsewhere. Keep the columns compact: they must end within 450 units below the stage row.')) },
-		{ name: 'Economist', delay: 5000, cmd: codex('Economist', brief('Economist (Codex)', 'Sam (a person, in the browser) and two other agents, Designer and Writer', 'the numbers. Decide the resources, what each stage costs to open, how costs grow and what a click is worth, so a full playthrough takes about 20 minutes at normal speed and can be finished by always buying the first thing you can afford. Draw it as one compact table (at most six rows and three columns, a few words per cell) in a frame titled "Numbers", placed below the upgrade columns on the right half of the board, starting about 550 units below the stage row. Not to the right of the stages: the board has to stay roughly square.'), DIR) },
-		{ name: 'Writer', delay: 9000, cwd: scratch('writer'), cmd: claude(brief('Writer (Claude Code)', 'Sam (a person, in the browser) and two other agents, Designer and Economist', 'the words and the look. Above each stage box, add one sticky note with the line the game shows when that stage opens (under 12 words, dry and a little ominous, your own words). Then draw a small frame titled "Look" below the upgrade columns on the left half of the board, starting about 550 units below the stage row, with one box per stage saying what the picture shows and its two main colours. Not to the left of the stages: the board has to stay roughly square.')) },
-		{ name: 'Reviewer', delay: 120000, cmd: codex('Reviewer', brief('Reviewer (Codex)', 'Sam and three other agents still at work', 'review the board as it stands and raise the two most important gaps (pacing, a stage with nothing to do, an ending) as comment threads on the shapes they concern, with `toucan threads new "…" --on KEY`. Do not draw.'), DIR) },
-	]
-	const running = Promise.all(roles.map((r) => startAgent({ ...r, prompt: r.cmd[1].find((a) => a.length > 200) }, at, agents)))
-	let done = false
-	running.then(() => (done = true))
-	const sam = (async () => {
-		await sleep(40000)
-		// Sam adds a thought about the ending while they work.
-		await turn(async () => {
-			const last = (STAGES.length - 1) * (W + GAP)
-			await page.evaluate(([x]) => {
-				const e = window.editor, b = e.getCurrentPageBounds()
-				const l = Math.min(b.x, -40), r = Math.max(b.maxX, x), t = Math.min(b.y, -320)
-				e.zoomToBounds({ x: l, y: t, w: r - l, h: Math.max(b.maxY, 500) - t }, { inset: 60, targetZoom: 1, animation: { duration: 600 } })
-			}, [last + W + 40])
-			await sleep(800)
-			await note(last + 10, -330, 'Let the player choose to stop. Or not.')
-			at('ending')
-		})
-	})()
-	while (!done) {
-		await sleep(7000)
-		await turn(() => follow(page))
+	const agentRole = (name, key, part, others) => name === 'Claude'
+		? { name, key, cwd: scratch('claude'), cmd: claude(brief('Claude (Claude Code)', others, part)) }
+		: { name, key, cmd: codex(name, brief('Codex', others, part), DIR) }
+	const builderPart = (n, prev) => STORY + `Your part: invent stage ${n}, the next place the AI takes over ${prev ? `: a big leap, roughly ten times the scale of "${prev}" (the game has ${STAGE_COUNT} stages, so by the last it should be far beyond anything on Earth)` : ': where it starts, somewhere small'}. ` +
+		`Draw one box labelled "${n} · Place" (one or two words for the place) on the same row as "Make a paperclip", about 80 units to the right of ${prev ? `"${prev}"` : '"Make a paperclip"'}, with an arrow from ${prev ? `"${prev}"` : '"Make a paperclip"'} to it. ` +
+		'In a column directly under your stage box (same x, starting about 100 units below it), draw three upgrades the player buys in that stage, each with a short name, and its cost in clips and its effect in `detail`; costs grow about tenfold per stage and stage 1 starts in the tens. Connect your stage box to the first upgrade. ' +
+		'Draw nothing else: the stages after yours are not yours to plan.'
+	const writerPart = (label) => STORY + `Your part: add one sticky note directly above the box "${label}" (about 250 units above it) with the line the game shows when that stage opens: under 12 words, dry, a little ominous, your own words. Nothing else.`
+	async function wave(key, roles) {
+		at(`${key}-start`)
+		const running = Promise.all(roles.map((r) => startAgent({ ...r, prompt: r.cmd[1].find((a) => a.length > 200) }, at, agents)))
+		let done = false
+		running.then(() => (done = true))
+		while (!done) {
+			await sleep(4000)
+			await reveal()
+		}
+		await page.waitForFunction(() => !document.querySelector('.toucan-agent-status'), null, { timeout: 20000 }).catch(() => {})
+		await reveal()
+		await sleep(900)
+		at(`${key}-end`)
 	}
-	await sam
-	await page.waitForFunction(() => !document.querySelector('.toucan-agent-status'), null, { timeout: 30000 }).catch(() => {})
+
+	let prev = null
+	for (let n = 1; n <= STAGE_COUNT; n++) {
+		const builder = n % 2 ? 'Claude' : 'Codex', writer = n % 2 ? 'Codex' : 'Claude'
+		const roles = [agentRole(builder, `${builder}-stage-${n}`, builderPart(n, prev), prev ? `${writer} (another agent, writing the line for "${prev}")` : 'Sam, who is watching')]
+		if (prev) roles.push(agentRole(writer, `${writer}-line-${n - 1}`, writerPart(prev), `${builder} (another agent, adding stage ${n})`))
+		await wave(`wave-${n}`, roles)
+		const s = await find(new RegExp(`^${n} · `))
+		if (!s) throw new Error(`stage ${n} never appeared; see ${builder}'s output in take.json`)
+		waves.push({ key: `wave-${n}`, n, builder, writer: prev ? writer : null, stage: s.text, wrote: prev })
+		prev = s.text
+		// Partway through, Sam has a thought.
+		if (n === 3) await turn(async () => {
+			// Make room above the board first, as a person scrolls before writing somewhere new.
+			await page.evaluate(([y]) => {
+				const e = window.editor, b = e.getCurrentPageBounds()
+				e.zoomToBounds({ x: b.x, y: Math.min(b.y, y), w: b.w, h: b.maxY - Math.min(b.y, y) }, { inset: 80, targetZoom: 1, animation: { duration: 600 } })
+			}, [s.y - 620])
+			await sleep(900)
+			at('sam-start')
+			await note(s.x, s.y - 580, 'It was meant to be a small game.')
+			await park()
+			at('sam-end')
+		})
+	}
+	// Sam draws one last box, and the agents finish the story.
+	await turn(async () => {
+		const last = await find(new RegExp(`^${STAGE_COUNT} · `))
+		await page.evaluate(([x, y]) => {
+			const e = window.editor, b = e.getCurrentPageBounds()
+			const r = Math.max(b.maxX, x)
+			e.zoomToBounds({ x: b.x, y: Math.min(b.y, y), w: r - b.x, h: b.maxY - Math.min(b.y, y) }, { inset: 80, targetZoom: 1, animation: { duration: 600 } })
+		}, [last.x + last.w + 330, last.y - 300])
+		await sleep(900)
+		at('stop-start')
+		await box(last.x + last.w + 90, last.y, 170, last.h, 'Stop?')
+		await arrow({ x: last.x + last.w / 2, y: last.y + last.h / 2 }, { x: last.x + last.w + 175, y: last.y + last.h / 2 })
+		await park()
+		at('stop-end')
+	})
+	await wave('ending', [
+		agentRole('Claude', 'Claude-ending', STORY + 'Sam has just drawn a last box, "Stop?", at the end of the row of stages. Your part: under it, in a column directly below it, draw the ending as two choices the player gets there: one is to stop, the other is to make one more clip. Each with what happens in `detail`. Nothing else.', 'Codex (another agent, writing the last lines)'),
+		agentRole('Codex', 'Codex-lines-end', STORY + `Your part: add one sticky note directly above the box "${prev}" (about 250 units above it), and one above the box "Stop?", each with the line the game shows when it opens: under 12 words, dry, a little ominous, your own words. Nothing else.`, 'Claude (another agent, drawing the ending)'),
+	])
 	await turn(async () => {
 		await page.evaluate(() => { window.editor.selectNone() })
-		await follow(page)
+		await follow(page, 70)
 	})
 	await sleep(1500)
 	at('done')
-	await sleep(2500)
+	await sleep(3000)
 	at('end')
 	await page.screenshot({ path: join(OUT, 'design-board.png') })
 	await finish(board)
-	facts.design = { marks, agents: tidy(agents), threads: await cli('--canvas', canvas, 'threads').catch(() => '') }
+	facts.design = { marks, waves, agents: tidy(agents) }
 	save()
 }
 
@@ -268,8 +316,8 @@ async function build() {
 		'The contract between them: scene.js defines `window.drawScene(ctx, state, t)`, which draws the current stage into a 2D canvas context that fills the top of the page; `state` is `{ stage, stageName, clips, perSecond, owned }` (stage counts from 1, `owned` maps upgrade ids to counts) and `t` is seconds since load. index.html loads scene.js, owns a canvas with id "scene" and calls drawScene every frame (if scene.js has not loaded yet, it draws nothing). ' +
 		'Everything else is index.html: no network, no libraries, no build step. Real <button> elements: the main one has id "make"; every purchase is a button with a data-buy attribute, disabled when unaffordable. `?speed=N` multiplies the game clock (default 1). Expose `window.game` with getters stage, stageName, clips, perSecond and ended. Don\'t save to localStorage. '
 	const roles = [
-		{ name: 'Engine', cwd: GAME, limit: 30 * 60000, cmd: claude(brief('Engine (Claude Code)', 'Sam and another agent, Artist (Codex), who is writing scene.js right now', `build index.html for the game the board describes: its stages, upgrades, numbers and lines, and the ending in "6 · Stop?" if Sam drew one. Read it with \`toucan describe\`, \`toucan graph\`, \`toucan notes --all\` and \`toucan threads\`. ${contract}As you finish each stage's upgrades in code, colour their boxes on the board green (\`toucan exec\`, e.g. \`toucan.node(key, { color: 'green', fill: 'semi' })\`) so people can watch the build. Check the file parses with node before you stop.`), { model: 'opus', node: true }) },
-		{ name: 'Artist', cwd: GAME, delay: 5000, limit: 30 * 60000, cmd: codex('Artist', brief('Artist (Codex)', 'Sam and another agent, Engine (Claude Code), who is writing index.html right now', `write scene.js: the pictures for each stage the board describes, from the "Look" frame and the stage boxes. Each stage zooms further out (a desk, an office, a city, a planet, the sky) and the clips visibly pile up as state.clips grows; animate with t. Pure canvas 2D drawing, no images or libraries. ${contract}As you finish each stage's picture, colour that stage's "Look" box on the board green (\`toucan exec\`, e.g. \`toucan.node(key, { color: 'green', fill: 'semi' })\`). Check the file parses with node before you stop.`), GAME) },
+		{ name: 'Engine', cwd: GAME, limit: 30 * 60000, cmd: claude(brief('Engine (Claude Code)', 'Sam and another agent, Artist (Codex), who is writing scene.js right now', `build index.html for the game the board describes: its numbered stages left to right after "Make a paperclip", the upgrades under each, the line in the note above each, and the ending under "Stop?". Read it with \`toucan describe\`, \`toucan graph\`, \`toucan notes --all\` and \`toucan threads\`. ${contract}As you finish each stage's upgrades in code, colour their boxes on the board green (\`toucan exec\`, e.g. \`toucan.node(key, { color: 'green', fill: 'semi' })\`) so people can watch the build. Check the file parses with node before you stop.`), { model: 'opus', node: true }) },
+		{ name: 'Artist', cwd: GAME, delay: 5000, limit: 30 * 60000, cmd: codex('Artist', brief('Artist (Codex)', 'Sam and another agent, Engine (Claude Code), who is writing index.html right now', `write scene.js: a picture for each numbered stage on the board and for the ending, from the stage names, their upgrades and the line above each. Each stage zooms further out than the last, and the clips visibly pile up as state.clips grows; animate with t. Give each stage its own palette and make it worth watching. Pure canvas 2D drawing, no images or libraries. ${contract}As you finish each stage's picture, colour that stage's line (its sticky note) on the board green (\`toucan exec\`, e.g. \`toucan.node(key, { color: 'green', fill: 'semi' })\`). Check the file parses with node before you stop.`), GAME) },
 	]
 	const running = Promise.all(roles.map((r) => startAgent({ ...r, prompt: r.cmd[1].find((a) => a.length > 200) }, at, agents)))
 	let done = false
@@ -301,15 +349,23 @@ async function play() {
 	game.on('pageerror', (e) => errors.push(String(e)))
 	const born = Date.now(), marks = {}
 	const at = (k) => (marks[k] = +((Date.now() - born) / 1000).toFixed(2))
-	await follow(board.page)
+	await board.page.evaluate(() => { window.editor.zoomToBounds({ x: -300, y: -350, w: 900, h: 820 }, { inset: 0, animation: { duration: 0 } }) })
 	await game.goto(`file://${join(GAME, 'index.html')}?speed=${speed}`)
 	await game.waitForFunction(() => window.game, null, { timeout: 15000 })
 	at('start')
 	// The game tells the board where it has got to: the stage it opens is lit, and the game says so there.
 	const light = async (stage, name) => {
-		const label = STAGES[stage - 1] ?? '6 · Stop?'
-		await run(join(DIR, 'bin', 'One-More-Clip', 'toucan'), ['exec', '-e', `const e = editor, t = toucan; const s = e.getCurrentPageShapes().find((s) => s.type === 'geo' && t.text(s).trim() === ${JSON.stringify(label)}); if (s) e.updateShape({ id: s.id, type: s.type, props: { color: 'yellow', fill: 'solid' } }); return !!s`]).catch(() => {})
+		const exact = JSON.stringify(name)
+		await run(join(DIR, 'bin', 'One-More-Clip', 'toucan'), ['exec', '-e', `const e = editor, t = toucan; const s = e.getCurrentPageShapes().find((s) => s.type === 'geo' && (t.text(s).trim() === ${exact} || t.text(s).trim().replace(/^\\d+ · /, '') === ${exact})); if (s) e.updateShape({ id: s.id, type: s.type, props: { color: 'yellow', fill: 'solid' } }); return !!s`]).catch(() => {})
 		await run(join(DIR, 'bin', 'One-More-Clip', 'toucan'), ['say', `Stage ${stage}: ${name}`]).catch(() => {})
+		// The viewer's board follows the game: the stage it has reached, not the whole map.
+		await board.page.evaluate((name) => {
+			const e = window.editor, t = window.toucan
+			const s = e.getCurrentPageShapes().find((s) => s.type === 'geo' && (t.text(s).trim() === name || t.text(s).trim().replace(/^\d+ · /, '') === name))
+			if (!s) return
+			const b = e.getShapePageBounds(s)
+			e.zoomToBounds({ x: b.x - 260, y: b.y - 330, w: b.w + 520, h: 820 }, { inset: 0, animation: { duration: 900 } })
+		}, name).catch(() => {})
 	}
 	agentEnv('One More Clip')
 	let stage = 0
@@ -328,8 +384,17 @@ async function play() {
 		const buy = game.locator('button[data-buy]:not([disabled])').first()
 		if (await buy.count()) await buy.click({ timeout: 2000 }).catch(() => {})
 		// An ending that asks for a choice gets one: stop.
-		const stop = game.getByRole('button', { name: /^stop/i })
-		if (await stop.count() && await stop.first().isEnabled().catch(() => false) && s.stage >= 6) await stop.first().click().catch(() => {})
+		// The ending, once the game offers it: Sam's question gets an answer.
+		const stop = game.getByRole('button', { name: /^stop$/i })
+		if (await stop.first().isVisible().catch(() => false) && await stop.first().isEnabled().catch(() => false)) {
+			if (!marks.offered) {
+				at('offered')
+				light(stage + 1, 'Stop?')
+				await stop.first().scrollIntoViewIfNeeded().catch(() => {})
+				await sleep(1500)
+			}
+			await stop.first().click().catch(() => {})
+		}
 	}
 	at('done')
 	await sleep(4000)
@@ -353,13 +418,23 @@ async function cut() {
 	// The speed of each part is whatever brings it near its target length, rounded so the label stays honest.
 	const span = (m, from, to, target) => ({ from: m[from], to: m[to], speed: Math.max(1, Math.round((m[to] - m[from]) / target)) })
 	// Each part: which raw take, which span of it, how fast, and what the card says.
+	// The story in order: Sam starts small, each wave of agents adds the next, bigger stage, Sam has a thought, Sam
+	// draws the last box, the agents finish it, build it, and it plays.
+	const waves = facts.design.waves
+	const wavePart = (w) => ({ take: 'design', ...span(d, `${w.key}-start`, `${w.key}-end`, 4),
+		title: `${w.builder} adds ${w.stage}`,
+		sub: w.n === 1 ? 'Sam asked the agents to take it from there' : `while ${w.writer} writes the line for ${w.wrote}` })
 	const parts = [
-		{ take: 'design', ...span(d, 'sketch', 'sketched', 6), title: 'Sam sketches a game', sub: 'by hand, on a toucan board' },
-		{ take: 'design', ...span(d, 'sketched', 'done', 18), title: 'Three agents design it with Sam', sub: 'Claude: upgrades · Codex: numbers · Claude: words and look' },
-		{ take: 'design', ...span(d, 'done', 'end', 4), title: 'One board, everyone\u2019s part', sub: 'and a reviewer\u2019s questions' },
-		{ take: 'build', ...span(b, 'start', 'done', 15), title: 'Two agents build it from the board', sub: 'Claude writes the engine, Codex the pictures, at once' },
-		{ take: 'play', ...span(p, 'start', 'done', 20), title: 'Then we played it', sub: 'the game lights its stage on the board' },
-		{ take: 'play', ...span(p, 'done', 'end', 4), title: 'Shall it stop? This time, it did.', sub: '' },
+		{ take: 'design', ...span(d, 'sketch', 'sketched', 5), title: 'Sam starts a little game', sub: 'about paperclips. One box, by hand.' },
+		...waves.filter((w) => w.n <= 3).map(wavePart),
+		{ take: 'design', ...span(d, 'sam-start', 'sam-end', 3), title: 'Sam has a thought', sub: '' },
+		...waves.filter((w) => w.n > 3).map(wavePart),
+		{ take: 'design', ...span(d, 'stop-start', 'stop-end', 3), title: 'Sam draws one last box', sub: '' },
+		{ take: 'design', ...span(d, 'ending-start', 'ending-end', 4), title: 'The agents write the ending', sub: 'Claude: the choices · Codex: the last lines' },
+		{ take: 'design', ...span(d, 'done', 'end', 3), title: 'The whole story, on one board', sub: '' },
+		{ take: 'build', ...span(b, 'start', 'done', 8), title: 'Then they build it', sub: 'Claude: the engine · Codex: the pictures, at once' },
+		{ take: 'play', ...span(p, 'start', 'done', 20), title: 'And it plays like this', sub: '' },
+		{ take: 'play', ...span(p, 'done', 'end', 4), title: 'Shall it stop?', sub: '' },
 	].filter((x) => x.to - x.from > 0.3)
 	let t = 0
 	const vert = [], wide = [], cards = []
@@ -385,7 +460,7 @@ async function cut() {
 		`drawtext=${ff}text='${esc(label(c))}':fontsize=28:fontcolor=0xd1d5db:box=1:boxcolor=0x0b1020@0.8:boxborderw=10:x=w-text_w-28:y=1870:${on(c)}`,
 	] : [
 		`drawtext=${ff}text='${esc(c.title)}':fontsize=56:fontcolor=white:x=(w-text_w)/2:y=200:${on(c)}`,
-		`drawtext=${ff}text='${esc(c.sub)}':fontsize=32:fontcolor=0x9ca3af:x=(w-text_w)/2:y=290:${on(c)}`,
+		...(c.sub ? [`drawtext=${ff}text='${esc(c.sub)}':fontsize=32:fontcolor=0x9ca3af:x=(w-text_w)/2:y=290:${on(c)}`] : []),
 		`drawtext=${ff}text='${esc(label(c))}':fontsize=32:fontcolor=0x9ca3af:x=(w-text_w)/2:y=1600:${on(c)}`,
 		`drawtext=${ff}text='toucan · a canvas you and your agents share':fontsize=30:fontcolor=0x6b7280:x=(w-text_w)/2:y=1760:${on(c)}`,
 	]).join(',')
@@ -394,7 +469,7 @@ async function cut() {
 		`drawtext=${ff}text='${esc(label(c))}':fontsize=26:fontcolor=0xd1d5db:box=1:boxcolor=0x0b1020@0.8:boxborderw=10:x=w-text_w-30:y=1030:${on(c)}`,
 	] : [
 		`drawtext=${ff}text='${esc(c.title)}':fontsize=48:fontcolor=white:x=60:y=380:${on(c)}`,
-		`drawtext=${ff}text='${esc(c.sub)}':fontsize=26:fontcolor=0x9ca3af:x=60:y=460:${on(c)}`,
+		...(c.sub ? [`drawtext=${ff}text='${esc(c.sub)}':fontsize=26:fontcolor=0x9ca3af:x=60:y=460:${on(c)}`] : []),
 		`drawtext=${ff}text='${esc(label(c))}':fontsize=28:fontcolor=0x9ca3af:x=60:y=540:${on(c)}`,
 		`drawtext=${ff}text='toucan':fontsize=34:fontcolor=0x6b7280:x=60:y=980:${on(c)}`,
 	]).join(',')
