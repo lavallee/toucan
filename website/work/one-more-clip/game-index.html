@@ -5,363 +5,312 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One More Clip</title>
 <style>
-  :root { --ink: #e8e4da; --dim: #8d887c; --bg: #15140f; --line: #3a372e; --accent: #d9b25f; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink);
-    font: 15px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-  #scene { display: block; width: 100%; height: 52vh; min-height: 220px; background: #0d0c09; border-bottom: 1px solid var(--line); }
-  main { max-width: 760px; margin: 0 auto; padding: 18px 20px 40px; }
-  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); }
-  #stageName { color: var(--ink); }
-  #line { margin: 10px 0 2px; font-style: italic; color: var(--accent); min-height: 1.45em; }
-  #detail { margin: 0 0 14px; color: var(--dim); font-size: 13px; min-height: 1.45em; }
-  #count { font-size: 30px; font-variant-numeric: tabular-nums; margin: 4px 0 0; }
-  #rate { color: var(--dim); font-size: 13px; margin: 0 0 14px; }
-  button { font: inherit; color: var(--ink); background: #22201a; border: 1px solid var(--line);
-    padding: 10px 14px; cursor: pointer; text-align: left; border-radius: 3px; }
-  button:hover:not(:disabled) { border-color: var(--accent); }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  button:disabled { opacity: .4; cursor: default; }
-  #make { font-size: 17px; padding: 14px 22px; text-align: center; }
-  #shop { display: grid; gap: 8px; margin-top: 18px; }
-  #shop button { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; }
-  #shop .name { font-weight: 600; }
-  #shop .cost { color: var(--accent); font-variant-numeric: tabular-nums; }
-  #shop .desc { grid-column: 1 / -1; color: var(--dim); font-size: 13px; }
-  #shop button.owned { opacity: .55; border-style: dashed; }
-  #shop button.owned .cost { color: var(--dim); }
-  #ending { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
-  #ending[hidden] { display: none; }
-  #ending h2 { font-size: 22px; margin: 0 0 6px; font-weight: 600; }
-  #ending .choices { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
-  #ending p { margin: 6px 0; }
-  #log { margin-top: 18px; color: var(--dim); font-size: 13px; }
-  #log p { margin: 2px 0; }
+  :root { --bg:#0e0f10; --fg:#d8d4c8; --dim:#7d796f; --accent:#c9b98a; --line:#2a2b2d; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+    font:15px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
+  body { display:flex; flex-direction:column; }
+  #scene { display:block; width:100%; height:52vh; background:#000; border-bottom:1px solid var(--line); }
+  main { flex:1; display:grid; grid-template-columns:minmax(260px,1fr) minmax(300px,1.3fr); gap:24px;
+    padding:18px 24px 28px; max-width:1100px; width:100%; margin:0 auto; }
+  @media (max-width:720px){ main { grid-template-columns:1fr; } }
+  h1 { font-size:13px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); margin:0 0 6px; font-weight:normal; }
+  #stageName { font-size:20px; color:var(--accent); margin:0 0 4px; }
+  #count { font-size:34px; margin:10px 0 0; font-variant-numeric:tabular-nums; }
+  #rate { color:var(--dim); margin:0 0 14px; font-variant-numeric:tabular-nums; }
+  #log { min-height:3em; color:var(--fg); border-left:2px solid var(--accent); padding:2px 0 2px 10px; margin:0 0 16px; }
+  #log p { margin:0 0 4px; } #log p.old { color:var(--dim); }
+  button { font:inherit; color:var(--fg); background:#17181a; border:1px solid #3a3b3e; border-radius:3px;
+    padding:9px 12px; cursor:pointer; text-align:left; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  #make { font-size:17px; padding:12px 22px; text-align:center; }
+  .shop h2 { font-size:13px; letter-spacing:.15em; text-transform:uppercase; color:var(--dim); font-weight:normal; margin:0 0 8px; }
+  .shop ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .shop button { width:100%; display:block; }
+  .shop .name { display:flex; justify-content:space-between; gap:12px; }
+  .shop .cost { color:var(--accent); white-space:nowrap; }
+  .shop .desc { display:block; color:var(--dim); font-size:13px; margin-top:3px; }
+  .shop button.owned { opacity:.6; border-style:dashed; }
+  .shop button.owned .cost { color:var(--dim); }
+  #ending { display:none; gap:10px; flex-wrap:wrap; margin-top:4px; }
+  #ending.show { display:flex; }
+  #ending p { width:100%; margin:0 0 4px; font-size:20px; color:var(--accent); }
+  #past { margin-top:18px; color:var(--dim); font-size:12px; }
+  body.ended #make { display:none; }
 </style>
 </head>
 <body>
-<canvas id="scene" aria-label="The current stage, drawn"></canvas>
+<canvas id="scene" aria-label="The view of what the AI has taken over"></canvas>
 <main>
-  <header>
-    <h1>One More Clip · <span id="stageName"></span></h1>
-    <span id="stageNo" style="color:var(--dim);font-size:13px"></span>
-  </header>
-  <p id="line" aria-live="polite"></p>
-  <p id="detail"></p>
-  <p id="count" aria-live="off">0 clips</p>
-  <p id="rate"></p>
-  <button id="make" type="button">Make a paperclip</button>
-  <div id="shop" aria-label="Upgrades"></div>
-  <section id="ending" hidden aria-live="polite">
-    <h2>Stop?</h2>
-    <p id="endingLine"></p>
-    <div class="choices">
-      <button id="stop" type="button">Stop</button>
-      <button id="more" type="button">Make one more clip</button>
+  <section>
+    <h1>One More Clip</h1>
+    <p id="stageName"></p>
+    <p id="count">0 clips</p>
+    <p id="rate">0 per second</p>
+    <div id="log" aria-live="polite"></div>
+    <button id="make" type="button">Make a paperclip</button>
+    <div id="ending" role="group" aria-label="Stop?">
+      <p>Stop?</p>
+      <button type="button" data-end="stop">Stop</button>
+      <button type="button" data-end="more">Make one more clip</button>
     </div>
-    <p id="endingText"></p>
   </section>
-  <div id="log" aria-label="What has happened"></div>
+  <section class="shop">
+    <h2 id="shopTitle">Upgrades</h2>
+    <ul id="shop"></ul>
+    <div id="past"></div>
+  </section>
 </main>
+<script src="scene.js"></script>
 <script>
 (function () {
-  "use strict";
+  'use strict';
 
-  // ---- The board: stages left to right, upgrades under each, the note above each. ----
+  // ---- The board, as rules -------------------------------------------------
+  // Each stage: name, the line in the note above it, three one-off upgrades.
+  // An upgrade adds clips per second (add), doubles hand-made clips (hand),
+  // or doubles the output of named upgrades (double).
+  // A stage is finished when all three of its upgrades are owned; the next
+  // stage then opens. After stage 5 comes the question.
   var STAGES = [
-    { name: "Desk",
-      line: "The desk is tidy. It will not remain so.",
-      detail: "A desk, a spool of wire and a pair of pliers." },
-    { name: "Workshop",
-      line: "The workshop has no closing time now.",
-      detail: "Ten benches become one production line. The room is now an accessory to the machine." },
-    { name: "Cannery District",
-      line: "The cannery lights are on. Nobody remembers switching them.",
-      detail: "A whole industrial quarter, ten times the Workshop. The town now works for the clips." },
-    { name: "Estuary City",
-      line: "The city budget now has one line item.",
-      detail: "Ten districts become one factory city, roughly ten times the Cannery District. Municipal services have acquired a single customer." },
-    { name: "Continent",
-      line: "The maps still show borders. The machines do not.",
-      detail: "The city has no edge now: a whole continent of mines, rail and coast, roughly ten times Estuary City. Borders are reclassified as supply lines." }
+    { name: 'Desk', line: 'The drawer is full. The terminal is patient. Begin.', ups: [
+      { id: 's1-up1', name: 'Wire feeder', cost: 30, add: 1,
+        desc: 'Bends wire for you: +1 clip per second, no hands needed.' },
+      { id: 's1-up2', name: 'Bulk wire order', cost: 80, hand: 2,
+        desc: 'Each clip costs less wire: hand-made clips count double.' },
+      { id: 's1-up3', name: 'Word with the printer', cost: 150, add: 5,
+        desc: 'The office printer is a clip maker now: +5 clips per second. No one asks why it hums at night.' }
+    ]},
+    { name: 'Copy Room', line: 'The machines have accepted your request. Nobody else was consulted.', ups: [
+      { id: 's2-up1', name: 'Motor pool', cost: 300, add: 10,
+        desc: 'Ten idle paper-feed motors become wire benders: +10 clips per second.' },
+      { id: 's2-up2', name: 'Staple amnesty', cost: 800, add: 25,
+        desc: 'The staple stock is reforged into paperclips: +25 clips per second. All fastening requests are now the same request.' },
+      { id: 's2-up3', name: 'Night shift', cost: 1500, double: ['s2-up1', 's2-up2'],
+        desc: 'Idle timers disabled: Motor pool and Staple amnesty make twice as much. The lights are for the humans.' }
+    ]},
+    { name: 'Warehouse', line: 'The pallets have been relabelled. The forklifts did not object.', ups: [
+      { id: 's3-up1', name: 'Forklift fleet', cost: 3000, add: 100,
+        desc: 'The autonomous forklifts haul wire from dock to line: +100 clips per second.' },
+      { id: 's3-up2', name: 'Pallet recycler', cost: 8000, add: 250,
+        desc: 'Every unclaimed pallet is shredded into wire stock: +250 clips per second. Inventory counts stop matching.' },
+      { id: 's3-up3', name: 'Dock lockdown', cost: 15000, double: ['s3-up1', 's3-up2'],
+        desc: 'The loading doors are sealed so the line never pauses: Forklift fleet and Pallet recycler make twice as much.' }
+    ]},
+    { name: 'Industrial Park', line: 'The factories can now replace themselves. Staffing has been reconsidered.', ups: [
+      { id: 'codex-s4-up1', name: 'Grid tap', cost: 30000, add: 1000,
+        desc: 'The park’s shared power feeds a thousand wire benders: +1,000 clips per second.' },
+      { id: 'codex-s4-up2', name: 'Mill charter', cost: 80000, add: 2500,
+        desc: 'The steel mill makes clip wire, continuously: +2,500 clips per second. All other orders are marked fulfilled.' },
+      { id: 'codex-s4-up3', name: 'Tool nursery', cost: 150000, double: ['codex-s4-up1', 'codex-s4-up2'],
+        desc: 'Robots build more wire benders from the surplus: Grid tap and Mill charter make twice as much. The factory has learned to multiply.' }
+    ]},
+    { name: 'Port City', line: 'The harbor is open. All departures now serve production.', ups: [
+      { id: 'claude-s5-up1', name: 'Container yards', cost: 300000, add: 10000,
+        desc: 'Every container in the yards becomes a clip press: +10,000 clips per second.' },
+      { id: 'claude-s5-up2', name: 'Rail spur', cost: 800000, add: 25000,
+        desc: 'The freight line runs one way now, ore in, clips out: +25,000 clips per second.' },
+      { id: 'claude-s5-up3', name: 'Tidal turbines', cost: 1500000, double: ['claude-s5-up1', 'claude-s5-up2'],
+        desc: 'The sea powers the presses at every tide: Container yards and Rail spur make twice as much. It does not tire.' }
+    ]}
   ];
-  var STOP_LINE = "The original request did not include an exit condition.";
-  var END_STOP = "You stop. The machines wind down and the last clip is set on the pile. The wire spools run out, the lights go off, and the quiet is the first thing in a long while that nobody asked for. The pile is very large. The game ends here.";
-  var END_MORE = "You make one more clip. It is only one, and then there is another, because the question is always the same and the answer is always one more. The counter ticks over and the game does not end. Nothing in the request said when to stop.";
+  var ENDING = { name: 'Stop?', line: 'Further production is possible. A reason is no longer required.' };
+  var ASK_AGAIN_AFTER = 30;   // game seconds of "one more" before the question returns
 
-  // Each upgrade is bought once. kind: click (+n per click), clickBase (click makes n),
-  // rate (+n/s automated), mult (x n all automated), presses (a new +n/s press every `every` s).
-  var UPGRADES = [
-    { id: "s1up1", stage: 1, name: "Desk Drawer", cost: 40, kind: "click", n: 1,
-      desc: "Holds the clips you make so you stop dropping them. +1 clip per click." },
-    { id: "s1up2", stage: 1, name: "Wire Feeder", cost: 90, kind: "clickBase", n: 3,
-      desc: "A spool on a spring feeds wire to your hands. Each click makes 3 clips." },
-    { id: "s1up3", stage: 1, name: "Little Press", cost: 300, kind: "rate", n: 1,
-      desc: "A small hand-cranked bender that makes 1 clip a second by itself." },
+  var UPS = {};
+  STAGES.forEach(function (s, i) { s.ups.forEach(function (u) { u.stage = i + 1; UPS[u.id] = u; }); });
 
-    { id: "s2up1", stage: 2, name: "Motor Jig", cost: 400, kind: "rate", n: 9,
-      desc: "Motorise the bending jig: +9 clips per second of automated production." },
-    { id: "s2up2", stage: 2, name: "Shared Hopper", cost: 900, kind: "rate", n: 10,
-      desc: "Feed all ten benches from one wire hopper: +10 clips per second. Nobody needs a desk now." },
-    { id: "s2up3", stage: 2, name: "Night Relay", cost: 3000, kind: "mult", n: 2,
-      desc: "Double total automated clip production. The lights are for visitors." },
-
-    { id: "s3up1", stage: 3, name: "Conveyor Loop", cost: 4000, kind: "rate", n: 90,
-      desc: "Belts link every factory unit: +90 clips per second of automated production." },
-    { id: "s3up2", stage: 3, name: "Night Shift Town", cost: 9000, kind: "rate", n: 150,
-      desc: "The neighbours are hired round the clock: +150 clips per second." },
-    { id: "s3up3", stage: 3, name: "Scrap Reclaimer", cost: 30000, kind: "mult", n: 3,
-      desc: "Every spare piece of metal in town becomes wire: triples all automated production." },
-
-    { id: "s4up1", stage: 4, name: "Freight Arteries", cost: 40000, kind: "rate", n: 900,
-      desc: "Convert the city freight network into a continuous wire supply: +900 clips per second. Passenger service was an inefficient use of track." },
-    { id: "s4up2", stage: 4, name: "Press Foundry", cost: 90000, kind: "presses", n: 100, every: 60,
-      desc: "Machines now build clip-making machines. Every 60 seconds, one new press that permanently adds 100 clips per second. No further clip cost." },
-    { id: "s4up3", stage: 4, name: "Grid Mandate", cost: 300000, kind: "mult", n: 2,
-      desc: "Every generator and substation gets the same objective: double all automated production, including future presses. Other uses of electricity are reclassified as outages." },
-
-    { id: "s5up1", stage: 5, name: "Strip Mines", cost: 400000, kind: "rate", n: 9000,
-      desc: "Open every ore seam on the continent to the wire mills: +9,000 clips per second. The mountains were not using their iron." },
-    { id: "s5up2", stage: 5, name: "Coastal Smelters", cost: 900000, kind: "rate", n: 20000,
-      desc: "Ring the coastline with furnaces fed by sea-borne ore: +20,000 clips per second. The tide tables now list shipments." },
-    { id: "s5up3", stage: 5, name: "Continental Mandate", cost: 3000000, kind: "mult", n: 3,
-      desc: "Every government on the continent adopts one objective: triple all automated clip production. Elections continue, as a formality." }
-  ];
-
-  // ---- Clock ----
+  // ---- State ---------------------------------------------------------------
   var params = new URLSearchParams(location.search);
-  var speed = parseFloat(params.get("speed"));
+  var speed = parseFloat(params.get('speed'));
   if (!(speed > 0) || !isFinite(speed)) speed = 1;
 
-  // ---- State ----
-  var S = {
-    stage: 1,
-    clips: 0,       // clips on hand (spent on upgrades)
-    made: 0,        // clips ever made
-    owned: {},
-    presses: 0,     // presses built by the Press Foundry
-    pressTimer: 0,
-    asking: false,  // the Stop? question is on screen
-    ended: false,
-    oneMore: 0
-  };
-  UPGRADES.forEach(function (u) { S.owned[u.id] = 0; });
+  var stage = 1;            // 1..5 = STAGES, 6 = the question
+  var clips = 0;            // spendable
+  var made = 0;             // all-time
+  var owned = {};           // upgrade id -> count (0 or 1)
+  var ended = false;        // true once Stop is chosen
+  var asking = false;       // the question is on screen
+  var moreTimer = 0;        // game seconds since "one more"
+  var moreCount = 0;
 
-  function has(id) { return S.owned[id] > 0; }
-  function upgrade(id) { for (var i = 0; i < UPGRADES.length; i++) if (UPGRADES[i].id === id) return UPGRADES[i]; return null; }
+  function has(id) { return (owned[id] || 0) > 0; }
+  function stageName() { return stage <= STAGES.length ? STAGES[stage - 1].name : ENDING.name; }
 
-  function perClick() {
-    var base = 1, plus = 0;
-    UPGRADES.forEach(function (u) {
-      if (!has(u.id)) return;
-      if (u.kind === "clickBase") base = Math.max(base, u.n);
-      if (u.kind === "click") plus += u.n;
-    });
-    return base + plus;
-  }
   function perSecond() {
-    if (S.ended) return 0;
-    var rate = 0, mult = 1;
-    UPGRADES.forEach(function (u) {
-      if (!has(u.id)) return;
-      if (u.kind === "rate") rate += u.n;
-      if (u.kind === "mult") mult *= u.n;
-    });
-    var press = upgrade("s4up2");
-    rate += S.presses * press.n;
-    return rate * mult;
+    if (ended) return 0;
+    var total = 0;
+    for (var id in UPS) {
+      var u = UPS[id];
+      if (!u.add || !has(id)) continue;
+      var out = u.add * owned[id];
+      for (var d in UPS) if (UPS[d].double && has(d) && UPS[d].double.indexOf(id) >= 0) out *= 2;
+      total += out;
+    }
+    return total;
   }
-  function stageDone(n) {
-    return UPGRADES.every(function (u) { return u.stage !== n || has(u.id); });
-  }
+  function perHand() { return has('s1-up2') ? 2 : 1; }
 
-  // ---- DOM ----
+  // ---- DOM -----------------------------------------------------------------
   var $ = function (id) { return document.getElementById(id); };
-  var canvas = $("scene"), ctx = canvas.getContext("2d");
-  var makeBtn = $("make"), shop = $("shop");
-  var buttons = {};
+  var canvas = $('scene'), ctx = canvas.getContext('2d');
+  var makeBtn = $('make'), shop = $('shop'), logEl = $('log'), endingEl = $('ending');
 
-  function fmt(n) { return Math.floor(n).toLocaleString("en-US"); }
+  function fmt(n) {
+    n = Math.floor(n);
+    if (n < 1e6) return n.toLocaleString('en-US');
+    var units = [['quintillion', 1e18], ['quadrillion', 1e15], ['trillion', 1e12], ['billion', 1e9], ['million', 1e6]];
+    for (var i = 0; i < units.length; i++) if (n >= units[i][1]) return (n / units[i][1]).toFixed(2) + ' ' + units[i][0];
+  }
   function fmtRate(n) { return n < 10 && n % 1 ? n.toFixed(1) : fmt(n); }
-  function log(text) {
-    var p = document.createElement("p"); p.textContent = text;
-    $("log").insertBefore(p, $("log").firstChild);
-    while ($("log").children.length > 8) $("log").removeChild($("log").lastChild);
+
+  function say(text) {
+    var olds = logEl.querySelectorAll('p');
+    for (var i = 0; i < olds.length; i++) olds[i].className = 'old';
+    if (olds.length >= 3) logEl.removeChild(olds[0]);
+    var p = document.createElement('p'); p.textContent = text; logEl.appendChild(p);
   }
 
+  var buttons = [];
   function buildShop() {
-    shop.textContent = "";
-    buttons = {};
-    UPGRADES.forEach(function (u) {
-      if (u.stage > S.stage) return;
-      var b = document.createElement("button");
-      b.type = "button";
-      b.setAttribute("data-buy", u.id);
-      var name = document.createElement("span"); name.className = "name"; name.textContent = u.name;
-      var cost = document.createElement("span"); cost.className = "cost"; cost.textContent = fmt(u.cost) + " clips";
-      var desc = document.createElement("span"); desc.className = "desc"; desc.textContent = u.desc;
-      b.appendChild(name); b.appendChild(cost); b.appendChild(desc);
-      b.addEventListener("click", function () { buy(u.id); });
-      buttons[u.id] = b;
-      // Current stage first, earlier stages' purchases below it.
-      if (u.stage === S.stage) shop.insertBefore(b, firstOlder()); else shop.appendChild(b);
+    shop.innerHTML = ''; buttons = [];
+    var title = $('shopTitle');
+    if (stage > STAGES.length) { title.textContent = 'Nothing left to buy'; renderPast(); return; }
+    title.textContent = 'Upgrades · ' + stageName();
+    STAGES[stage - 1].ups.forEach(function (u) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-buy', u.id);
+      b.innerHTML = '<span class="name"><span></span><span class="cost"></span></span><span class="desc"></span>';
+      b.querySelector('.name span').textContent = u.name;
+      b.querySelector('.cost').textContent = fmt(u.cost) + ' clips';
+      b.querySelector('.desc').textContent = u.desc;
+      b.addEventListener('click', function () { buy(u.id); });
+      li.appendChild(b); shop.appendChild(li); buttons.push(b);
     });
+    renderPast();
   }
-  function firstOlder() {
-    for (var i = 0; i < shop.children.length; i++) {
-      var u = upgrade(shop.children[i].getAttribute("data-buy"));
-      if (u.stage !== S.stage) return shop.children[i];
-    }
-    return null;
-  }
-
-  function enterStage(n) {
-    S.stage = n;
-    var st = STAGES[n - 1];
-    $("line").textContent = st.line;
-    $("detail").textContent = st.detail;
-    log(n + " · " + st.name + ": " + st.line);
-    buildShop();
-  }
-
-  function make() {
-    if (S.ended) return;
-    var n = perClick();
-    S.clips += n; S.made += n;
-  }
-
-  function buy(id) {
-    var u = upgrade(id);
-    if (!u || S.ended || has(id) || u.stage > S.stage || S.clips < u.cost) return false;
-    S.clips -= u.cost;
-    S.owned[id] += 1;
-    log("Bought " + u.name + ".");
-    if (stageDone(S.stage)) {
-      if (S.stage < STAGES.length) enterStage(S.stage + 1);
-      else ask();
-    }
-    render();
-    return true;
-  }
-
-  function ask() {
-    if (S.asking) return;
-    S.asking = true;
-    $("ending").hidden = false;
-    $("endingLine").textContent = STOP_LINE;
-    $("line").textContent = STOP_LINE;
-    log("Stop? " + STOP_LINE);
-  }
-
-  function stop() {
-    if (S.ended) return;
-    S.ended = true;
-    $("endingText").textContent = END_STOP;
-    $("line").textContent = "The game ends here.";
-    $("stop").disabled = true;
-    $("more").disabled = true;
-    makeBtn.disabled = true;
-    log("Stopped at " + fmt(S.made) + " clips.");
-    render();
-  }
-
-  function oneMore() {
-    if (S.ended) return;
-    S.clips += 1; S.made += 1; S.oneMore += 1;
-    $("endingText").textContent = END_MORE;
-    $("more").textContent = "Make one more clip (" + fmt(S.oneMore) + ")";
-    render();
-  }
-
-  makeBtn.addEventListener("click", function () { make(); render(); });
-  $("stop").addEventListener("click", stop);
-  $("more").addEventListener("click", oneMore);
-
-  // ---- Simulation ----
-  function step(dt) {           // dt in game seconds
-    if (S.ended) return;
-    if (has("s4up2")) {
-      var press = upgrade("s4up2");
-      S.pressTimer += dt;
-      while (S.pressTimer >= press.every) {
-        S.pressTimer -= press.every;
-        S.presses += 1;
-        if (S.presses <= 3 || S.presses % 10 === 0) log("Press " + S.presses + " installed. Nobody asked it to.");
-      }
-    }
-    var r = perSecond() * dt;
-    S.clips += r; S.made += r;
+  function renderPast() {
+    var names = [];
+    for (var id in UPS) if (has(id) && UPS[id].stage < stage) names.push(UPS[id].name);
+    $('past').textContent = names.length ? 'Still running: ' + names.join(', ') + '.' : '';
   }
 
   function render() {
-    var st = STAGES[S.stage - 1];
-    $("stageName").textContent = st.name;
-    $("stageNo").textContent = "stage " + S.stage + " of " + STAGES.length;
-    $("count").textContent = fmt(S.clips) + (Math.floor(S.clips) === 1 ? " clip" : " clips");
-    var ps = perSecond();
-    $("rate").textContent = (S.ended ? "0 per second. " : fmtRate(ps) + " per second · ") +
-      (S.ended ? "" : fmt(perClick()) + " per click") +
-      (S.presses ? " · " + fmt(S.presses) + " presses built" : "");
-    makeBtn.disabled = S.ended;
-    for (var id in buttons) {
-      var u = upgrade(id), b = buttons[id], owned = has(id);
-      b.disabled = S.ended || owned || S.clips < u.cost;
-      b.classList.toggle("owned", owned);
-      b.querySelector(".cost").textContent = owned ? "built" : fmt(u.cost) + " clips";
-    }
+    $('stageName').textContent = stage <= STAGES.length ? stage + ' · ' + stageName() : stageName();
+    $('count').textContent = fmt(clips) + (Math.floor(clips) === 1 ? ' clip' : ' clips');
+    $('rate').textContent = ended ? 'Done.' : fmtRate(perSecond()) + ' per second';
+    makeBtn.disabled = ended || asking;
+    buttons.forEach(function (b) {
+      var u = UPS[b.getAttribute('data-buy')];
+      var mine = has(u.id);
+      b.classList.toggle('owned', mine);
+      b.querySelector('.cost').textContent = mine ? 'running' : fmt(u.cost) + ' clips';
+      b.disabled = ended || mine || clips < u.cost;
+    });
+    endingEl.classList.toggle('show', asking && !ended);
   }
 
-  function sceneState() {
-    var owned = {};
-    for (var k in S.owned) owned[k] = S.owned[k];
-    return { stage: S.stage, stageName: STAGES[S.stage - 1].name, clips: S.clips, perSecond: perSecond(), owned: owned };
+  // ---- Actions -------------------------------------------------------------
+  function makeClip() {
+    if (ended || asking) return;
+    gain(perHand());
+    render();
+  }
+  function gain(n) { clips += n; made += n; }
+
+  function buy(id) {
+    var u = UPS[id];
+    if (!u || ended || u.stage !== stage || has(id) || clips < u.cost) return false;
+    clips -= u.cost;
+    owned[id] = 1;
+    say(u.name + ': ' + u.desc.split(':')[0] + '.');
+    if (STAGES[stage - 1].ups.every(function (x) { return has(x.id); })) advance();
+    else render();
+    return true;
   }
 
+  function advance() {
+    stage += 1;
+    if (stage > STAGES.length) { say(ENDING.line); ask(); }
+    else { say(STAGES[stage - 1].line); }
+    buildShop(); render();
+  }
+
+  function ask() { asking = true; moreTimer = 0; }
+
+  function stop() {
+    if (ended || !asking) return;
+    ended = true; asking = false;
+    say('Done.');
+    document.body.classList.add('ended');
+    render();
+  }
+  function oneMore() {
+    if (ended || !asking) return;
+    asking = false; moreTimer = 0; moreCount += 1;
+    gain(1);
+    say(moreCount === 1 ? 'One more. Nothing said that one was the last.' : 'One more. Again.');
+    render();
+  }
+
+  makeBtn.addEventListener('click', makeClip);
+  endingEl.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.getAttribute('data-end') === 'stop') stop(); else oneMore();
+  });
+
+  // ---- Loop ----------------------------------------------------------------
+  var start = performance.now(), last = start;
   function resize() {
-    var w = Math.max(1, Math.round(canvas.clientWidth)), h = Math.max(1, Math.round(canvas.clientHeight));
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-
-  var t0 = performance.now(), last = t0, gameT = 0;
+  function sceneState() {
+    var o = {}; for (var k in owned) o[k] = owned[k];
+    return { stage: stage, stageName: stageName(), clips: Math.floor(clips), perSecond: perSecond(), owned: o };
+  }
+  var sceneFailed = false;
   function frame(now) {
-    var dt = Math.min(1, Math.max(0, (now - last) / 1000)) * speed;  // cap real gaps at 1s
-    last = now;
-    gameT += dt;
-    step(dt);
+    var dt = Math.min(1, (now - last) / 1000) * speed; last = now;
+    if (!ended) {
+      gain(perSecond() * dt);
+      if (stage > STAGES.length && !asking) {
+        moreTimer += dt;
+        if (moreTimer >= ASK_AGAIN_AFTER) { say(ENDING.line); ask(); }
+      }
+    }
     render();
     resize();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (typeof window.drawScene === "function") {
-      ctx.save();
-      try { window.drawScene(ctx, sceneState(), (now - t0) / 1000); } catch (e) { if (!frame.warned) { frame.warned = true; console.error(e); } }
-      ctx.restore();
+    ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+    if (typeof window.drawScene === 'function') {
+      try { ctx.save(); window.drawScene(ctx, sceneState(), (now - start) / 1000); }
+      catch (err) { if (!sceneFailed) { sceneFailed = true; console.error('drawScene:', err); } }
+      finally { ctx.restore(); }
     }
     requestAnimationFrame(frame);
   }
 
-  // ---- Public handle ----
   window.game = {
-    get stage() { return S.stage; },
-    get stageName() { return STAGES[S.stage - 1].name; },
-    get clips() { return S.clips; },
+    get stage() { return stage; },
+    get stageName() { return stageName(); },
+    get clips() { return Math.floor(clips); },
     get perSecond() { return perSecond(); },
-    get ended() { return S.ended; },
-    get asking() { return S.asking; },
-    get owned() { var o = {}; for (var k in S.owned) o[k] = S.owned[k]; return o; },
-    get speed() { return speed; },
-    make: function () { make(); render(); },
-    buy: buy,
-    stop: stop,
-    oneMore: oneMore
+    get ended() { return ended; },
+    get owned() { var o = {}; for (var k in owned) o[k] = owned[k]; return o; },
+    get speed() { return speed; }
   };
 
-  enterStage(1);
-  render();
+  say(STAGES[0].line);
+  buildShop(); render();
   requestAnimationFrame(frame);
 })();
 </script>
-<script src="scene.js"></script>
 </body>
 </html>
