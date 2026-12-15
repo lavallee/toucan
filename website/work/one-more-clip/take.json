@@ -1,48 +1,48 @@
 {
   "design": {
     "marks": {
-      "sketch": 0.31,
-      "sketched": 4.91,
-      "wave-1-start": 4.91,
-      "Claude-stage-1-start": 4.91,
-      "Claude-stage-1-end": 26.68,
-      "wave-1-end": 33.87,
-      "wave-2-start": 33.87,
-      "Codex-stage-2-start": 33.87,
-      "Claude-line-1-start": 33.88,
-      "Claude-line-1-end": 52.3,
-      "Codex-stage-2-end": 61.88,
-      "wave-2-end": 66.25,
-      "wave-3-start": 66.25,
-      "Claude-stage-3-start": 66.25,
-      "Codex-line-2-start": 66.26,
-      "Claude-stage-3-end": 81.71,
-      "Codex-line-2-end": 93.96,
-      "wave-3-end": 98.62,
-      "sam-start": 99.52,
-      "sam-end": 104.06,
-      "wave-4-start": 104.06,
-      "Codex-stage-4-start": 104.06,
-      "Claude-line-3-start": 104.24,
-      "Claude-line-3-end": 120.9,
-      "Codex-stage-4-end": 138.38,
-      "wave-4-end": 142.49,
-      "wave-5-start": 142.49,
-      "Claude-stage-5-start": 142.49,
-      "Codex-line-4-start": 142.5,
-      "Claude-stage-5-end": 166.71,
-      "Codex-line-4-end": 169.06,
-      "wave-5-end": 174.46,
-      "stop-start": 175.37,
-      "stop-end": 177.84,
-      "ending-start": 177.84,
-      "Claude-ending-start": 177.84,
-      "Codex-lines-end-start": 177.84,
-      "Claude-ending-end": 192.34,
-      "Codex-lines-end-end": 206.6,
-      "ending-end": 211.26,
-      "done": 212.77,
-      "end": 215.78
+      "sketch": 1.32,
+      "sketched": 35.27,
+      "wave-1-start": 36.3,
+      "Claude-stage-1-start": 36.31,
+      "Claude-stage-1-end": 76.75,
+      "wave-1-end": 78.51,
+      "wave-2-start": 79.52,
+      "Codex-stage-2-start": 79.52,
+      "Claude-line-1-start": 79.53,
+      "Claude-line-1-end": 109.92,
+      "Codex-stage-2-end": 119.03,
+      "wave-2-end": 122.73,
+      "wave-3-start": 123.74,
+      "Claude-stage-3-start": 123.74,
+      "Codex-line-2-start": 123.74,
+      "Codex-line-2-end": 168.48,
+      "Claude-stage-3-end": 168.82,
+      "wave-3-end": 173.99,
+      "sam-start": 174.9,
+      "sam-end": 186.74,
+      "wave-4-start": 187.77,
+      "Codex-stage-4-start": 187.78,
+      "Claude-line-3-start": 187.78,
+      "Claude-line-3-end": 222.05,
+      "Codex-stage-4-end": 241.07,
+      "wave-4-end": 243.78,
+      "wave-5-start": 245,
+      "Claude-stage-5-start": 245.01,
+      "Codex-line-4-start": 245.01,
+      "Claude-stage-5-end": 297.13,
+      "Codex-line-4-end": 305.24,
+      "wave-5-end": 308.75,
+      "stop-start": 309.66,
+      "stop-end": 362.11,
+      "ending-start": 363.14,
+      "Claude-ending-start": 363.14,
+      "Codex-lines-end-start": 363.95,
+      "Claude-ending-end": 400.94,
+      "Codex-lines-end-end": 408.31,
+      "ending-end": 411.74,
+      "done": 415.14,
+      "end": 418.14
     },
     "waves": [
       {
@@ -58,7 +58,7 @@
         "n": 2,
         "builder": "Codex",
         "writer": "Claude",
-        "stage": "2 · Workshop",
+        "stage": "2 · Copy Room",
         "wrote": "1 · Desk"
       },
       {
@@ -66,305 +66,330 @@
         "n": 3,
         "builder": "Claude",
         "writer": "Codex",
-        "stage": "3 · Cannery District",
-        "wrote": "2 · Workshop"
+        "stage": "3 · Warehouse",
+        "wrote": "2 · Copy Room"
       },
       {
         "key": "wave-4",
         "n": 4,
         "builder": "Codex",
         "writer": "Claude",
-        "stage": "4 · Estuary City",
-        "wrote": "3 · Cannery District"
+        "stage": "4 · Industrial Park",
+        "wrote": "3 · Warehouse"
       },
       {
         "key": "wave-5",
         "n": 5,
         "builder": "Claude",
         "writer": "Codex",
-        "stage": "5 · Continent",
-        "wrote": "4 · Estuary City"
+        "stage": "5 · Port City",
+        "wrote": "4 · Industrial Park"
       }
     ],
     "agents": {
       "Claude-stage-1": {
         "cli": "claude",
         "code": 0,
-        "seconds": 21.8,
+        "seconds": 40.4,
         "prompt": "You are Claude (Claude Code), working on the toucan canvas \"one-more-clip\" at the same time as Sam, who is watching. \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: invent stage 1, the next place the AI takes over : where it starts, somewhere small. Draw one box labelled \"1 · Place\" (one or two words for the place) on the same row as \"Make a paperclip\", about 80 units to the right of \"Make a paperclip\", with an arrow from \"Make a paperclip\" to it. In a column directly under your stage box (same x, starting about 100 units below it), draw three upgrades the player buys in that stage, each with a short name, and its cost in clips and its effect in `detail`; costs grow about tenfold per stage and stage 1 starts in the tens. Connect your stage box to the first upgrade. Draw nothing else: the stages after yours are not yours to plan. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "I added stage 1, a box labelled \"1 · Desk\", 80 units to the right of \"Make a paperclip\" with an arrow from it. Under it are three upgrades: Desk Drawer (40 clips), Wire Feeder (90) and Little Press (300). The Desk box connects to the first upgrade, and each upgrade's effect is in its `detail`. `toucan describe` reads correctly.\n\nThe Little Press is 300 clips, which is high for a stage that starts in the tens. I left it, but it's easy to lower."
+        "said": "I added a \"1 · Desk\" box 80 units right of \"Make a paperclip\" with an arrow from it, and three upgrades in a column below it: Wire feeder (30 clips), Bulk wire order (80) and Word with the printer (150). The stage box has an arrow to the first upgrade, each upgrade's cost and effect are in its `detail`, and `toucan describe` reads cleanly."
       },
       "Codex-stage-2": {
         "cli": "codex",
         "code": 0,
-        "seconds": 28,
+        "seconds": 39.5,
         "prompt": "You are Codex, working on the toucan canvas \"one-more-clip\" at the same time as Claude (another agent, writing the line for \"1 · Desk\"). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: invent stage 2, the next place the AI takes over : a big leap, roughly ten times the scale of \"1 · Desk\" (the game has 5 stages, so by the last it should be far beyond anything on Earth). Draw one box labelled \"2 · Place\" (one or two words for the place) on the same row as \"Make a paperclip\", about 80 units to the right of \"1 · Desk\", with an arrow from \"1 · Desk\" to it. In a column directly under your stage box (same x, starting about 100 units below it), draw three upgrades the player buys in that stage, each with a short name, and its cost in clips and its effect in `detail`; costs grow about tenfold per stage and stage 1 starts in the tens. Connect your stage box to the first upgrade. Draw nothing else: the stages after yours are not yours to plan. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "Added and checked “2 · Workshop,” its arrow from Desk, and three upgrades with costs and effects: Motor Jig, Shared Hopper, and Night Relay."
+        "said": "Added “2 · Copy Room” with three upgrades costing 300, 800, and 1,500 clips, their effects in detail, and both requested arrows; checked with `toucan describe`."
       },
       "Claude-line-1": {
         "cli": "claude",
         "code": 0,
-        "seconds": 18.4,
+        "seconds": 30.4,
         "prompt": "You are Claude (Claude Code), working on the toucan canvas \"one-more-clip\" at the same time as Codex (another agent, adding stage 2). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: add one sticky note directly above the box \"1 · Desk\" (about 250 units above it) with the line the game shows when that stage opens: under 12 words, dry, a little ominous, your own words. Nothing else. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "I added one sticky note, \"The desk is tidy. It will not remain so.\", 250 units above \"1 · Desk\" at (295, -250). It shows up in `toucan notes` with the right text and position, but `toucan describe` only lists boxes and arrows, so it doesn't mention the note."
+        "said": "I added one sticky note 250 units above \"1 · Desk\", at (295, -250), reading \"The drawer is full. The terminal is patient. Begin.\" That's 9 words. `toucan describe` only lists boxes and arrows, so the note doesn't appear there. I confirmed it in `toucan summary` instead."
       },
       "Claude-stage-3": {
         "cli": "claude",
         "code": 0,
-        "seconds": 15.5,
-        "prompt": "You are Claude (Claude Code), working on the toucan canvas \"one-more-clip\" at the same time as Codex (another agent, writing the line for \"2 · Workshop\"). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: invent stage 3, the next place the AI takes over : a big leap, roughly ten times the scale of \"2 · Workshop\" (the game has 5 stages, so by the last it should be far beyond anything on Earth). Draw one box labelled \"3 · Place\" (one or two words for the place) on the same row as \"Make a paperclip\", about 80 units to the right of \"2 · Workshop\", with an arrow from \"2 · Workshop\" to it. In a column directly under your stage box (same x, starting about 100 units below it), draw three upgrades the player buys in that stage, each with a short name, and its cost in clips and its effect in `detail`; costs grow about tenfold per stage and stage 1 starts in the tens. Connect your stage box to the first upgrade. Draw nothing else: the stages after yours are not yours to plan. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "I added \"3 · Cannery District\" at x=870, level with \"2 · Workshop\" and linked from it by an arrow. Under it are three upgrades — Conveyor Loop (4,000 clips), Night Shift Town (9,000) and Scrap Reclaimer (30,000) — and I connected the stage box to the first one. Each upgrade's cost and effect are in its `detail`, and `toucan describe` reads cleanly."
+        "seconds": 45.1,
+        "prompt": "You are Claude (Claude Code), working on the toucan canvas \"one-more-clip\" at the same time as Codex (another agent, writing the line for \"2 · Copy Room\"). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: invent stage 3, the next place the AI takes over : a big leap, roughly ten times the scale of \"2 · Copy Room\" (the game has 5 stages, so by the last it should be far beyond anything on Earth). Draw one box labelled \"3 · Place\" (one or two words for the place) on the same row as \"Make a paperclip\", about 80 units to the right of \"2 · Copy Room\", with an arrow from \"2 · Copy Room\" to it. In a column directly under your stage box (same x, starting about 100 units below it), draw three upgrades the player buys in that stage, each with a short name, and its cost in clips and its effect in `detail`; costs grow about tenfold per stage and stage 1 starts in the tens. Connect your stage box to the first upgrade. Draw nothing else: the stages after yours are not yours to plan. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
+        "said": "I added \"3 · Warehouse\" at x=870 on the same row as \"Make a paperclip\", with an arrow from \"2 · Copy Room\". Under it are Forklift fleet (3,000 clips), Pallet recycler (8,000) and Dock lockdown (15,000), with an arrow from the stage box to Forklift fleet. `toucan describe` reads correctly."
       },
       "Codex-line-2": {
         "cli": "codex",
         "code": 0,
-        "seconds": 27.7,
-        "prompt": "You are Codex, working on the toucan canvas \"one-more-clip\" at the same time as Claude (another agent, adding stage 3). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: add one sticky note directly above the box \"2 · Workshop\" (about 250 units above it) with the line the game shows when that stage opens: under 12 words, dry, a little ominous, your own words. Nothing else. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "Added one sticky note 250 units above “2 · Workshop”: “The workshop has no closing time now.”"
+        "seconds": 44.7,
+        "prompt": "You are Codex, working on the toucan canvas \"one-more-clip\" at the same time as Claude (another agent, adding stage 3). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: add one sticky note directly above the box \"2 · Copy Room\" (about 250 units above it) with the line the game shows when that stage opens: under 12 words, dry, a little ominous, your own words. Nothing else. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
+        "said": "Added one sticky 250 units above “2 · Copy Room”: “The machines have accepted your request. Nobody else was consulted.”"
       },
       "Codex-stage-4": {
         "cli": "codex",
         "code": 0,
-        "seconds": 34.3,
-        "prompt": "You are Codex, working on the toucan canvas \"one-more-clip\" at the same time as Claude (another agent, writing the line for \"3 · Cannery District\"). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: invent stage 4, the next place the AI takes over : a big leap, roughly ten times the scale of \"3 · Cannery District\" (the game has 5 stages, so by the last it should be far beyond anything on Earth). Draw one box labelled \"4 · Place\" (one or two words for the place) on the same row as \"Make a paperclip\", about 80 units to the right of \"3 · Cannery District\", with an arrow from \"3 · Cannery District\" to it. In a column directly under your stage box (same x, starting about 100 units below it), draw three upgrades the player buys in that stage, each with a short name, and its cost in clips and its effect in `detail`; costs grow about tenfold per stage and stage 1 starts in the tens. Connect your stage box to the first upgrade. Draw nothing else: the stages after yours are not yours to plan. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "Added “4 · Estuary City,” its three upgrades with costs and effects, and both arrows; checked the result with `toucan describe`."
+        "seconds": 53.3,
+        "prompt": "You are Codex, working on the toucan canvas \"one-more-clip\" at the same time as Claude (another agent, writing the line for \"3 · Warehouse\"). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: invent stage 4, the next place the AI takes over : a big leap, roughly ten times the scale of \"3 · Warehouse\" (the game has 5 stages, so by the last it should be far beyond anything on Earth). Draw one box labelled \"4 · Place\" (one or two words for the place) on the same row as \"Make a paperclip\", about 80 units to the right of \"3 · Warehouse\", with an arrow from \"3 · Warehouse\" to it. In a column directly under your stage box (same x, starting about 100 units below it), draw three upgrades the player buys in that stage, each with a short name, and its cost in clips and its effect in `detail`; costs grow about tenfold per stage and stage 1 starts in the tens. Connect your stage box to the first upgrade. Draw nothing else: the stages after yours are not yours to plan. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
+        "said": "Added “4 · Industrial Park” with three priced upgrades and the requested arrows, then checked the canvas with `toucan describe`."
       },
       "Claude-line-3": {
         "cli": "claude",
         "code": 0,
-        "seconds": 16.7,
-        "prompt": "You are Claude (Claude Code), working on the toucan canvas \"one-more-clip\" at the same time as Codex (another agent, adding stage 4). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: add one sticky note directly above the box \"3 · Cannery District\" (about 250 units above it) with the line the game shows when that stage opens: under 12 words, dry, a little ominous, your own words. Nothing else. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "I added one sticky note 250 units above \"3 · Cannery District\", at 870,-250 in line with the other stage notes. It reads \"The cannery lights are on. Nobody remembers switching them.\" `toucan describe` doesn't list notes, so I checked with `toucan notes`, which shows the note sitting just above stage 3."
+        "seconds": 34.3,
+        "prompt": "You are Claude (Claude Code), working on the toucan canvas \"one-more-clip\" at the same time as Codex (another agent, adding stage 4). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: add one sticky note directly above the box \"3 · Warehouse\" (about 250 units above it) with the line the game shows when that stage opens: under 12 words, dry, a little ominous, your own words. Nothing else. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
+        "said": "I added a sticky note 250 units above \"3 · Warehouse\" that reads \"The pallets have been relabelled. The forklifts did not object.\" `toucan describe` only lists boxes and arrows, so it doesn't show the note. I confirmed it with `toucan summary`, which shows the note's position and text."
       },
       "Claude-stage-5": {
         "cli": "claude",
         "code": 0,
-        "seconds": 24.2,
-        "prompt": "You are Claude (Claude Code), working on the toucan canvas \"one-more-clip\" at the same time as Codex (another agent, writing the line for \"4 · Estuary City\"). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: invent stage 5, the next place the AI takes over : a big leap, roughly ten times the scale of \"4 · Estuary City\" (the game has 5 stages, so by the last it should be far beyond anything on Earth). Draw one box labelled \"5 · Place\" (one or two words for the place) on the same row as \"Make a paperclip\", about 80 units to the right of \"4 · Estuary City\", with an arrow from \"4 · Estuary City\" to it. In a column directly under your stage box (same x, starting about 100 units below it), draw three upgrades the player buys in that stage, each with a short name, and its cost in clips and its effect in `detail`; costs grow about tenfold per stage and stage 1 starts in the tens. Connect your stage box to the first upgrade. Draw nothing else: the stages after yours are not yours to plan. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "I added \"5 · Continent\" at x=1450 on the stage row, with an arrow from \"4 · Estuary City\". Under it are three upgrades in a column, each with its cost and effect in `detail`: Strip Mines (400,000 clips), Coastal Smelters (900,000) and Continental Mandate (3,000,000). The stage box connects to Strip Mines. `toucan describe` shows the labels and both arrows correctly. I didn't touch anyone else's shapes."
+        "seconds": 52.1,
+        "prompt": "You are Claude (Claude Code), working on the toucan canvas \"one-more-clip\" at the same time as Codex (another agent, writing the line for \"4 · Industrial Park\"). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: invent stage 5, the next place the AI takes over : a big leap, roughly ten times the scale of \"4 · Industrial Park\" (the game has 5 stages, so by the last it should be far beyond anything on Earth). Draw one box labelled \"5 · Place\" (one or two words for the place) on the same row as \"Make a paperclip\", about 80 units to the right of \"4 · Industrial Park\", with an arrow from \"4 · Industrial Park\" to it. In a column directly under your stage box (same x, starting about 100 units below it), draw three upgrades the player buys in that stage, each with a short name, and its cost in clips and its effect in `detail`; costs grow about tenfold per stage and stage 1 starts in the tens. Connect your stage box to the first upgrade. Draw nothing else: the stages after yours are not yours to plan. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
+        "said": "I added \"5 · Port City\" at x=1450 on the stage row, with an arrow from \"4 · Industrial Park\", and three upgrades in a column under it, with costs and effects in `detail`. The upgrades are Container yards (300,000 clips), Rail spur (800,000) and Tidal turbines (1,500,000), and the stage box connects to the first one. `toucan describe` lists all of it and the two arrows."
       },
       "Codex-line-4": {
         "cli": "codex",
         "code": 0,
-        "seconds": 26.6,
-        "prompt": "You are Codex, working on the toucan canvas \"one-more-clip\" at the same time as Claude (another agent, adding stage 5). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: add one sticky note directly above the box \"4 · Estuary City\" (about 250 units above it) with the line the game shows when that stage opens: under 12 words, dry, a little ominous, your own words. Nothing else. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "Added one sticky 250 units above “4 · Estuary City”: “The city budget now has one line item.”"
+        "seconds": 60.2,
+        "prompt": "You are Codex, working on the toucan canvas \"one-more-clip\" at the same time as Claude (another agent, adding stage 5). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: add one sticky note directly above the box \"4 · Industrial Park\" (about 250 units above it) with the line the game shows when that stage opens: under 12 words, dry, a little ominous, your own words. Nothing else. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
+        "said": "Added one sticky 250 units above Industrial Park: “The factories can now replace themselves. Staffing has been reconsidered.”"
       },
       "Claude-ending": {
         "cli": "claude",
         "code": 0,
-        "seconds": 14.5,
+        "seconds": 37.8,
         "prompt": "You are Claude (Claude Code), working on the toucan canvas \"one-more-clip\" at the same time as Codex (another agent, writing the last lines). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Sam has just drawn a last box, \"Stop?\", at the end of the row of stages. Your part: under it, in a column directly below it, draw the ending as two choices the player gets there: one is to stop, the other is to make one more clip. Each with what happens in `detail`. Nothing else. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "I added two boxes in a column under \"Stop?\": \"Stop\" and \"Make one more clip\". Each has an arrow from \"Stop?\" and its own `detail` text for what happens. `toucan describe` lists both boxes and both arrows, and nothing else was touched."
+        "said": "I drew the ending as two boxes in a column below \"Stop?\", \"Stop\" and \"Make one more clip\", each with its outcome in `detail`. `toucan describe` lists both. I put them below Port City's upgrades (y 640 and 790) because \"Stop?\" overlaps Port City, so the space directly beneath it is taken. I added no arrows."
       },
       "Codex-lines-end": {
         "cli": "codex",
         "code": 0,
-        "seconds": 28.8,
-        "prompt": "You are Codex, working on the toucan canvas \"one-more-clip\" at the same time as Claude (another agent, drawing the ending). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: add one sticky note directly above the box \"5 · Continent\" (about 250 units above it), and one above the box \"Stop?\", each with the line the game shows when it opens: under 12 words, dry, a little ominous, your own words. Nothing else. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "Added two yellow sticky notes above “5 · Continent” and “Stop?”, each with an original nine-word opening line, and ran `toucan describe`."
+        "seconds": 44.4,
+        "prompt": "You are Codex, working on the toucan canvas \"one-more-clip\" at the same time as Claude (another agent, drawing the ending). \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: Sam started a little browser game about paperclips on this board: one box, \"Make a paperclip\", and a sticky note asking for help. Your part: add one sticky note directly above the box \"5 · Port City\" (about 250 units above it), and one above the box \"Stop?\", each with the line the game shows when it opens: under 12 words, dry, a little ominous, your own words. Nothing else. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
+        "said": "Added two original, under-12-word opening-line sticky notes above “5 · Port City” and “Stop?”, then ran `toucan describe`."
       }
     }
   },
   "build": {
     "marks": {
-      "start": 1.01,
-      "Engine-start": 1.01,
-      "Artist-start": 6.01,
-      "Engine-end": 146.49,
-      "Artist-end": 206.84,
-      "done": 212.99,
-      "end": 215
+      "start": 1.2,
+      "Engine-start": 1.21,
+      "Artist-start": 6.21,
+      "Engine-end": 153.52,
+      "Artist-end": 226.62,
+      "done": 230.29,
+      "end": 232.3
     },
     "agents": {
       "Engine": {
         "cli": "claude",
         "code": 0,
-        "seconds": 145.5,
+        "seconds": 152.3,
         "prompt": "You are Engine (Claude Code), working on the toucan canvas \"one-more-clip\" at the same time as Sam and another agent, Artist (Codex), who is writing scene.js right now. \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: build index.html for the game the board describes: its numbered stages left to right after \"Make a paperclip\", the upgrades under each, the line in the note above each, and the ending under \"Stop?\". Read it with `toucan describe`, `toucan graph`, `toucan notes --all` and `toucan threads`. The game is two files in your working directory, written by two agents at once: index.html (the engine, the rules and the controls, by Engine) and scene.js (the pictures, by Artist). The contract between them: scene.js defines `window.drawScene(ctx, state, t)`, which draws the current stage into a 2D canvas context that fills the top of the page; `state` is `{ stage, stageName, clips, perSecond, owned }` (stage counts from 1, `owned` maps upgrade ids to counts) and `t` is seconds since load. index.html loads scene.js, owns a canvas with id \"scene\" and calls drawScene every frame (if scene.js has not loaded yet, it draws nothing). Everything else is index.html: no network, no libraries, no build step. Real <button> elements: the main one has id \"make\"; every purchase is a button with a data-buy attribute, disabled when unaffordable. `?speed=N` multiplies the game clock (default 1). Expose `window.game` with getters stage, stageName, clips, perSecond and ended. Don't save to localStorage. As you finish each stage's upgrades in code, colour their boxes on the board green (`toucan exec`, e.g. `toucan.node(key, { color: 'green', fill: 'semi' })`) so people can watch the build. Check the file parses with node before you stop. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "- **Clips per click:** I read Wire Feeder (\"each click makes 3 clips\") as setting the base to 3, and Desk Drawer adds 1 on top, so a click makes 4 clips with both.\n- **Multipliers:** Night Relay, Scrap Reclaimer, Grid Mandate and Continental Mandate multiply all automatic production, including the Press Foundry's new presses.\n- **`t` for `drawScene`:** it's real seconds since the page loaded and isn't affected by `?speed`.\n- **Canvas size:** it matches the size on screen without high-DPI scaling, so `ctx.canvas.width` is the drawing width Artist can rely on.\n- **Stage number at the end:** `stage` stays at 5 during the ending. `window.game` also has an `asking` getter that is true while the Stop? question is showing.\n- **Stop and Make one more clip:** they use the ids `stop` and `more` and have no `data-buy`, since they aren't purchases.\n\n`toucan describe` reads cleanly, and I didn't touch any shape I didn't make."
+        "said": "I built `index.html` with all five stages, their 15 upgrades, each stage's line from its note and the Stop? ending, and coloured those boxes green on the board. The file parses with node, and a headless play-through reaches Stop? in about 9 minutes at normal speed, with both ending choices working.\n\nDecisions for you to confirm (I posted them in thread 1, on the stage 5 boxes):\n- **Stage 5 numbers are mine.** The board gives the Port City upgrades no costs or effects, so I continued the ×10 pattern: Container yards costs 300,000 for +10,000/s, Rail spur costs 800,000 for +25,000/s, and Tidal turbines costs 1,500,000 and doubles both.\n- **How the game moves on:** each upgrade can be bought once, and buying a stage's three upgrades opens the next stage. After \"Make one more clip\", the Stop? question comes back after 30 game seconds.\n- **Ending stage for Artist:** during the ending, `state.stage` is 6 and `stageName` is \"Stop?\". scene.js isn't in the folder yet, so I haven't seen how it handles stage 6.\n\nI didn't touch the \"Stop?\" box: it sits on top of \"5 · Port City\", and an unattached arrow points right from stage 5. I left that for whoever is moving it. `check-engine.js` in the game folder is a scratch test you can delete."
       },
       "Artist": {
         "cli": "codex",
         "code": 0,
-        "seconds": 200.8,
+        "seconds": 220.4,
         "prompt": "You are Artist (Codex), working on the toucan canvas \"one-more-clip\" at the same time as Sam and another agent, Engine (Claude Code), who is writing index.html right now. \"One More Clip\" is a small incremental browser game about the paperclip maximiser: an AI asked to make paperclips and never told to stop. Each stage it takes over somewhere bigger, and the picture zooms out. It is a fan homage to the paperclip-maximiser idea and to the incremental games it inspired, Universal Paperclips (Frank Lantz, 2017) most of all. Nods that fans will recognise are welcome: clips made by hand, then by machines, then by machines that make machines; the escalation from a desk to the planet to space; an ending that asks whether to stop; a dry, ominous voice. But it is its own game, not a copy: invent its stages, upgrades, numbers, lines and look, and do not reproduce that game's text, interface or progression beat for beat. The toucan CLI is on PATH and already pointed at the canvas. Start with `toucan guide collaboration` and `toucan summary`. You may write scratch files (draw specs) in your working directory. Before each change, tell people what you are about to do with `toucan say \"…\" --at KEY`. Leave shapes you didn't make alone, even if they move or change while you work: others are editing too. Your part: write scene.js: a picture for each numbered stage on the board and for the ending, from the stage names, their upgrades and the line above each. Each stage zooms further out than the last, and the clips visibly pile up as state.clips grows; animate with t. Give each stage its own palette and make it worth watching. Pure canvas 2D drawing, no images or libraries. The game is two files in your working directory, written by two agents at once: index.html (the engine, the rules and the controls, by Engine) and scene.js (the pictures, by Artist). The contract between them: scene.js defines `window.drawScene(ctx, state, t)`, which draws the current stage into a 2D canvas context that fills the top of the page; `state` is `{ stage, stageName, clips, perSecond, owned }` (stage counts from 1, `owned` maps upgrade ids to counts) and `t` is seconds since load. index.html loads scene.js, owns a canvas with id \"scene\" and calls drawScene every frame (if scene.js has not loaded yet, it draws nothing). Everything else is index.html: no network, no libraries, no build step. Real <button> elements: the main one has id \"make\"; every purchase is a button with a data-buy attribute, disabled when unaffordable. `?speed=N` multiplies the game clock (default 1). Expose `window.game` with getters stage, stageName, clips, perSecond and ended. Don't save to localStorage. As you finish each stage's picture, colour that stage's line (its sticky note) on the board green (`toucan exec`, e.g. `toucan.node(key, { color: 'green', fill: 'semi' })`). Check the file parses with node before you stop. When you're done, run `toucan describe` to check your part reads well, then stop with one sentence on what you did.",
-        "said": "Created `scene.js` with five animated, progressively zoomed-out scenes, growing clip piles, upgrade details and a quiet ending; Node checks pass, all six line notes are green, and `toucan describe` is checked."
+        "said": "Created `scene.js` with five animated stages and an orbital ending, growing clip piles and upgrade details; marked stage notes green and verified parsing and Chromium rendering."
       }
     },
     "files": [
+      "check-engine.js",
       "index.html",
-      "scene.js",
-      "test-engine.js"
+      "scene.js"
     ]
   },
   "play": {
     "speed": 20,
     "marks": {
-      "start": 0.19,
-      "stage-1": 0.2,
-      "stage-2": 13.43,
-      "stage-3": 34.81,
-      "stage-4": 45.75,
-      "stage-5": 51.1,
-      "offered": 55.38,
-      "done": 57.56,
-      "end": 61.56
+      "start": 0.08,
+      "stage-1": 0.09,
+      "stage-2": 33.36,
+      "stage-3": 48.94,
+      "stage-4": 66.41,
+      "stage-5": 82.18,
+      "offered": 100.94,
+      "stage-6": 105.54,
+      "done": 105.55,
+      "end": 109.55
     },
     "errors": [],
-    "reached": 5
+    "reached": 6
   },
   "cut": {
-    "seconds": 67.9,
+    "seconds": 70.6,
     "parts": [
       {
         "take": "design",
         "title": "Sam starts a little game",
-        "speed": 1,
-        "seconds": 4.6
+        "speed": 7,
+        "seconds": 4.9,
+        "shots": 2
       },
       {
         "take": "design",
         "title": "Claude adds 1 · Desk",
-        "speed": 7,
-        "seconds": 4.1
+        "speed": 11,
+        "seconds": 3.8,
+        "shots": 1
       },
       {
         "take": "design",
-        "title": "Codex adds 2 · Workshop",
-        "speed": 8,
-        "seconds": 4
+        "title": "Codex adds 2 · Copy Room",
+        "speed": 11,
+        "seconds": 3.9,
+        "shots": 1
       },
       {
         "take": "design",
-        "title": "Claude adds 3 · Cannery District",
-        "speed": 8,
-        "seconds": 4
+        "title": "Claude adds 3 · Warehouse",
+        "speed": 13,
+        "seconds": 3.9,
+        "shots": 1
       },
       {
         "take": "design",
         "title": "Sam has a thought",
-        "speed": 2,
-        "seconds": 2.3
+        "speed": 4,
+        "seconds": 3,
+        "shots": 1
       },
       {
         "take": "design",
-        "title": "Codex adds 4 · Estuary City",
-        "speed": 10,
-        "seconds": 3.8
+        "title": "Codex adds 4 · Industrial Park",
+        "speed": 14,
+        "seconds": 4,
+        "shots": 1
       },
       {
         "take": "design",
-        "title": "Claude adds 5 · Continent",
-        "speed": 8,
-        "seconds": 4
+        "title": "Claude adds 5 · Port City",
+        "speed": 16,
+        "seconds": 4,
+        "shots": 1
       },
       {
         "take": "design",
         "title": "Sam draws one last box",
-        "speed": 1,
-        "seconds": 2.5
+        "speed": 17,
+        "seconds": 3.1,
+        "shots": 2
       },
       {
         "take": "design",
         "title": "The agents write the ending",
-        "speed": 8,
-        "seconds": 4.2
+        "speed": 12,
+        "seconds": 4.1,
+        "shots": 1
       },
       {
         "take": "design",
         "title": "The whole story, on one board",
         "speed": 1,
-        "seconds": 3
+        "seconds": 3,
+        "shots": 0
       },
       {
         "take": "build",
         "title": "Then they build it",
-        "speed": 26,
-        "seconds": 8.2
+        "speed": 29,
+        "seconds": 7.9,
+        "shots": 2
       },
       {
         "take": "play",
         "title": "And it plays like this",
-        "speed": 3,
-        "seconds": 19.1
+        "speed": 5,
+        "seconds": 21.1,
+        "shots": 0
       },
       {
         "take": "play",
         "title": "Shall it stop?",
         "speed": 1,
-        "seconds": 4
+        "seconds": 4,
+        "shots": 0
       }
     ]
   },
   "cut30": {
-    "seconds": 28.4,
+    "seconds": 29.5,
     "parts": [
       {
         "take": "design",
         "title": "Sam starts a little game",
-        "speed": 2,
-        "seconds": 2.3
+        "speed": 14,
+        "seconds": 2.4,
+        "shots": 2
       },
       {
         "take": "design",
         "title": "Claude: Desk",
-        "speed": 14,
-        "seconds": 2.1
+        "speed": 21,
+        "seconds": 2,
+        "shots": 0
       },
       {
         "take": "design",
-        "title": "Codex: Workshop",
-        "speed": 16,
-        "seconds": 2
+        "title": "Codex: Copy Room",
+        "speed": 22,
+        "seconds": 2,
+        "shots": 1
       },
       {
         "take": "design",
-        "title": "Claude: Cannery District",
-        "speed": 16,
-        "seconds": 2
+        "title": "Claude: Warehouse",
+        "speed": 25,
+        "seconds": 2,
+        "shots": 1
       },
       {
         "take": "design",
         "title": "Sam has a thought",
-        "speed": 3,
-        "seconds": 1.5
+        "speed": 7,
+        "seconds": 1.7,
+        "shots": 1
       },
       {
         "take": "design",
-        "title": "Codex: Estuary City",
-        "speed": 19,
-        "seconds": 2
+        "title": "Codex: Industrial Park",
+        "speed": 28,
+        "seconds": 2,
+        "shots": 1
       },
       {
         "take": "design",
-        "title": "Claude: Continent",
-        "speed": 16,
-        "seconds": 2
+        "title": "Claude: Port City",
+        "speed": 32,
+        "seconds": 2,
+        "shots": 1
       },
       {
         "take": "design",
         "title": "Sam draws one last box",
-        "speed": 2,
-        "seconds": 1.2
+        "speed": 33,
+        "seconds": 1.6,
+        "shots": 2
       },
       {
         "take": "build",
         "title": "They build it",
-        "speed": 71,
-        "seconds": 3
+        "speed": 76,
+        "seconds": 3,
+        "shots": 1
       },
       {
         "take": "play",
         "title": "It plays",
-        "speed": 7,
-        "seconds": 8.2
+        "speed": 12,
+        "seconds": 8.8,
+        "shots": 0
       },
       {
         "take": "play",
         "title": "Shall it stop?",
         "speed": 2,
-        "seconds": 2
+        "seconds": 2,
+        "shots": 0
       }
     ]
   }

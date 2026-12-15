@@ -35,7 +35,8 @@ const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => w
 const files = process.argv.length > 2 ? process.argv.slice(2).flatMap(walk) : execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter(Boolean)
 const hits = []
 for (const f of files) {
-	if (f === 'package-lock.json' || f === 'scripts/check-repo.mjs' || /\.(png|ico|woff2?|ttf)$/.test(f)) continue
+	// The One More Clip game is the agents' own writing, kept as they wrote it; its ports have harbors.
+	if (f === 'package-lock.json' || f === 'scripts/check-repo.mjs' || /\.(png|ico|woff2?|ttf)$/.test(f) || /^website\/work\/one-more-clip\/game-/.test(f)) continue
 	readFileSync(f, 'utf8').split('\n').forEach((line, i) => INTERNAL.test(line) && hits.push(`${f}:${i + 1}: ${line.trim().slice(0, 120)}`))
 }
 assert.deepEqual(hits, [], `internal names found:\n${hits.join('\n')}`)
