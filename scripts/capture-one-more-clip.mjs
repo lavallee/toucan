@@ -25,7 +25,7 @@ import { promisify } from 'node:util'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 if (!existsSync(join(ROOT, 'dist/index.html'))) throw new Error('build the app first: npm run build')
-const SCENES = ['design', 'build', 'play', 'cut']
+const SCENES = ['design', 'build', 'play', 'cut', 'cut30']
 const asked = process.argv.slice(2).filter((a) => SCENES.includes(a))
 const scenes = asked.length ? asked : SCENES
 const DIR = process.env.ONE_MORE_CLIP_DIR ?? join(homedir(), '.cache/toucan-one-more-clip')
@@ -415,7 +415,8 @@ async function play() {
 }
 
 // ---- the cut ------------------------------------------------------------------------------------------------------
-async function cut() {
+// `short`: the 30-second version, the same story with each beat cut to its bones.
+async function cut(short = false) {
 	const font = (await run('fc-match', ['-f', '%{file}', 'sans:bold']).catch(() => ({ stdout: '' }))).stdout.trim()
 	const ff = font ? `fontfile=${font}:` : ''
 	const esc = (s) => s.replace(/\\/g, '\\\\').replace(/:/g, '\\:').replace(/'/g, '\u2019').replace(/,/g, '\\,').replace(/%/g, '\\%')
@@ -426,10 +427,21 @@ async function cut() {
 	// The story in order: Sam starts small, each wave of agents adds the next, bigger stage, Sam has a thought, Sam
 	// draws the last box, the agents finish it, build it, and it plays.
 	const waves = facts.design.waves
-	const wavePart = (w) => ({ take: 'design', ...span(d, `${w.key}-start`, `${w.key}-end`, 4),
-		title: `${w.builder} adds ${w.stage}`,
-		sub: w.n === 1 ? 'Sam asked the agents to take it from there' : `while ${w.writer} writes the line for ${w.wrote}` })
-	const parts = [
+	const wavePart = (w) => short
+		? { take: 'design', ...span(d, `${w.key}-start`, `${w.key}-end`, 2), title: `${w.builder}: ${w.stage.replace(/^\d+ · /, '')}`, sub: w.n === 1 ? 'the agents take it from there' : '' }
+		: { take: 'design', ...span(d, `${w.key}-start`, `${w.key}-end`, 4),
+			title: `${w.builder} adds ${w.stage}`,
+			sub: w.n === 1 ? 'Sam asked the agents to take it from there' : `while ${w.writer} writes the line for ${w.wrote}` }
+	const parts = short ? [
+		{ take: 'design', ...span(d, 'sketch', 'sketched', 2.5), title: 'Sam starts a little game', sub: 'about paperclips' },
+		...waves.filter((w) => w.n <= 3).map(wavePart),
+		{ take: 'design', ...span(d, 'sam-start', 'sam-end', 1.6), title: 'Sam has a thought', sub: '' },
+		...waves.filter((w) => w.n > 3).map(wavePart),
+		{ take: 'design', ...span(d, 'stop-start', 'stop-end', 1.6), title: 'Sam draws one last box', sub: '' },
+		{ take: 'build', ...span(b, 'start', 'done', 3), title: 'They build it', sub: 'Claude and Codex, at once' },
+		{ take: 'play', ...span(p, 'start', 'done', 8.5), title: 'It plays', sub: '' },
+		{ take: 'play', ...span(p, 'done', 'end', 2.5), title: 'Shall it stop?', sub: '' },
+	] : [
 		{ take: 'design', ...span(d, 'sketch', 'sketched', 5), title: 'Sam starts a little game', sub: 'about paperclips. One box, by hand.' },
 		...waves.filter((w) => w.n <= 3).map(wavePart),
 		{ take: 'design', ...span(d, 'sam-start', 'sam-end', 3), title: 'Sam has a thought', sub: '' },
@@ -480,16 +492,17 @@ async function cut() {
 	]).join(',')
 	const inputs = ['design', 'build', 'play-board', 'play-game'].flatMap((n) => ['-i', join(RAW, `${n}.webm`)])
 	const encode = (chains, tag, text, file) => run('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', `${chains.join(';')};${parts.map((_, i) => `[${tag}${i}]setsar=1[${tag}s${i}]`).join(';')};${parts.map((_, i) => `[${tag}s${i}]`).join('')}concat=n=${parts.length}:v=1:a=0[cat];[cat]${text}[out]`, '-map', '[out]', '-r', '30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', '-movflags', '+faststart', file], { maxBuffer: 64 << 20 })
-	await encode(vert, 'v', vText, join(OUT, 'one-more-clip-9x16.mp4'))
-	await encode(wide, 'w', wText, join(OUT, 'one-more-clip-16x9.mp4'))
-	await run('ffmpeg', ['-y', '-loglevel', 'error', '-sseof', '-2', '-i', join(OUT, 'one-more-clip-9x16.mp4'), '-frames:v', '1', '-q:v', '3', join(OUT, 'one-more-clip-poster.jpg')])
-	facts.cut = { seconds: +t.toFixed(1), parts: cards.map((c) => ({ take: c.take, title: c.title, speed: c.speed, seconds: +(c.stop - c.start).toFixed(1) })) }
+	const base = short ? 'one-more-clip-30s' : 'one-more-clip'
+	await encode(vert, 'v', vText, join(OUT, `${base}-9x16.mp4`))
+	await encode(wide, 'w', wText, join(OUT, `${base}-16x9.mp4`))
+	if (!short) await run('ffmpeg', ['-y', '-loglevel', 'error', '-sseof', '-2', '-i', join(OUT, `${base}-9x16.mp4`), '-frames:v', '1', '-q:v', '3', join(OUT, 'one-more-clip-poster.jpg')])
+	facts[short ? 'cut30' : 'cut'] = { seconds: +t.toFixed(1), parts: cards.map((c) => ({ take: c.take, title: c.title, speed: c.speed, seconds: +(c.stop - c.start).toFixed(1) })) }
 	save()
-	console.log(`wrote ${OUT}/one-more-clip-9x16.mp4 and -16x9.mp4 (${t.toFixed(1)} s)`)
+	console.log(`wrote ${OUT}/${base}-9x16.mp4 and -16x9.mp4 (${t.toFixed(1)} s)`)
 }
 
 try {
-	if (scenes.some((s) => s !== 'cut')) {
+	if (scenes.some((s) => !s.startsWith('cut'))) {
 		// A new design starts from an empty board.
 		if (scenes.includes('design')) for (const d of [home, data]) rmSync(d, { recursive: true, force: true }), mkdirSync(d, { recursive: true })
 		await startServer()
@@ -504,7 +517,7 @@ try {
 	if (leaked()) throw new Error(`${leaked()} already exists on your own server; move it aside first`)
 	for (const s of scenes) {
 		console.log(`scene ${s}`)
-		await { design, build, play, cut }[s]()
+		await { design, build, play, cut, cut30: () => cut(true) }[s]()
 		if (leaked()) throw new Error(`an agent wrote to your own toucan server: ${leaked()}`)
 	}
 } catch (e) {
