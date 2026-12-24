@@ -5,6 +5,10 @@ All notable changes to toucan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- README credits shadcn/ui for the pattern that code blocks inside Markdown follow.
+
 ## [0.33.0] — 2026-12-13
 
 ### Added
