@@ -389,6 +389,9 @@ uses, and lanes that take a long arrow round the outside) follows [open-diagram]
 Luke Deasy. So does a check that says how to clear each thing it finds, and `toucan describe`, which says a diagram in plain words and puts them inside an exported SVG. Reading open-diagram's examples beside toucan's own
 showed where a dense picture went wrong here without the check noticing. The ideas are his; toucan's code is its own.
 
+Code blocks inside Markdown follow the pattern in [shadcn/ui](https://ui.shadcn.com/docs/components/radix/code-block#markdown)'s
+documentation (MIT).
+
 ## Licences
 
 Toucan’s original code and documentation are released under the [MIT License](LICENSE). Third-party dependencies are licensed by their respective owners.
