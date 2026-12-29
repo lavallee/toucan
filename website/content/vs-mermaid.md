@@ -7,8 +7,6 @@ description: Honest comparison of toucan vs. Mermaid, Excalidraw, tldraw, and D2
 
 ::: html
 <link rel="stylesheet" href="assets/admiralty.css">
-<script src="assets/site-nav.js"></script>
-<script defer src="assets/site-footer.js"></script>
 :::
 
 Diagramming tools solve different jobs. **Toucan** is a local live canvas (running on Node 22+ with either tldraw or Excalidraw as the canvas engine) built specifically for **simultaneous human and coding-agent co-editing** over CLI and MCP.

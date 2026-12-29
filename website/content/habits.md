@@ -6,8 +6,6 @@ description: When should the chat offer to turn repeated work into a routine?
 
 ::: html
 <link rel="stylesheet" href="assets/admiralty.css">
-<script src="assets/site-nav.js"></script>
-<script defer src="assets/site-footer.js"></script>
 :::
 
 **From a repeated request to a button.**

@@ -6,8 +6,6 @@ kicker: Reference
 
 ::: html
 <link rel="stylesheet" href="assets/admiralty.css">
-<script src="assets/site-nav.js"></script>
-<script defer src="assets/site-footer.js"></script>
 :::
 
 Each row says where you find it: in the app, or as a `toucan` command an agent (or you) runs. Names link to where it's shown or explained, and "(tldraw)" marks what works on the tldraw engine only.
@@ -49,7 +47,7 @@ Each row says where you find it: in the app, or as a `toucan` command an agent (
 | [Comment threads](tour.html#start-parallel-comment-threads) | Comment on a shape, several shapes or a region and go back and forth until someone closes it. Each thread has its own agent, so several are worked at once. | **Comment · Threads**; CLI: `threads new TEXT --on KEY --ask` · `threads reply N TEXT` | 0.5.0 |
 | [Screenshot review](extending.html#screenshot-review) | Compare screenshot revisions and pin feedback to an exact image. The original producer can reply with an updated screenshot. | **Review**; CLI: `review post` · `review inbox` · `review reply` | 0.17.0 |
 | [Whole-app review matrix](extending.html#screenshot-review) | Build-linked multi-route × multi-viewport (390px / 1440px) capture boards with revision diffing, spatial browsing modes (Overview / Compare / Open), and opt-in live local dev preview frames. | **Review**; CLI: `review matrix` | 0.30.0 |
-| Voting dots and review timer | Per-actor voting dots and reaction stamps with bounded caps and tallying, plus a quick review timer (2m / 5m / 10m / 15m). | **Review rituals** | 0.32.0 |
+| Voting dots and review timer (tldraw) | Per-actor voting dots and reaction stamps with bounded caps and tallying, plus a quick review timer (2m / 5m / 10m / 15m). | **Review rituals** | 0.32.0 |
 | [Notes into threads](agents.html#threads-comments-on-shapes-and-regions) (tldraw) | Bring sticky notes into threads, keeping their replies and resolutions. | **Threads panel**; CLI: `threads adopt-notes` | 0.5.0 |
 | [Proposals](tour.html#take-it-or-leave-it) | An agent's suggestion arrives dashed, with Accept and Reject above the canvas. Nothing is final until you say so. | **Proposal bar: Accept all / Reject all**; CLI: `import --propose` · `proposals accept\|reject` | 0.2.0 |
 | [Agent at work](agents.html#what-people-see-presence-and-undo) | While an agent works, every tab shows a status pill with what it's doing, a soft ring round the canvas, and its cursor on the shape it touched. | **On the canvas**; CLI: `say TEXT [--at KEY,KEY]` · `--agent NAME` | 0.9.0 |

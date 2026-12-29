@@ -69,7 +69,7 @@
     "test:mcp-app": "node scripts/mcp-app-demo.mjs",
     "check": "node scripts/check-repo.mjs",
     "docs:version": "node scripts/docs-version.mjs --write",
-    "docs": "npm run docs:version && node scripts/build-features.mjs && artoo build website",
+    "docs": "npm run docs:version && node scripts/build-features.mjs && artoo build website && node scripts/apply-shell.mjs",
     "prepack": "npm run build",
     "test:install": "node scripts/install-check.mjs"
   },

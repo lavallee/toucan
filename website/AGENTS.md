@@ -39,6 +39,6 @@ Open `ARTOO_REFERENCE.md` only when you need the full vendored class vocabulary,
 
 For collection redesigns, follow the [Lyra Forge project-pages style guide](../docs/project-pages-style-guide.md). It covers the page inventory, content roles, visual system, media controls and acceptance checks.
 
-Use the shared Admiralty stylesheet for every page, including generated pages and the explorer. Keep the visible release link in step with `package.json`. Run `npm run docs:version` for each version bump and commit the link with the release. `npm run check` rejects a stale version or destination.
+Use the shared Admiralty stylesheet for every page, including generated pages and the explorer. Keep the version in the shared header in step with `package.json`. Run `npm run docs:version` for each version bump and commit the change with the release. `npm run check` rejects a stale version.
 
-Collection pages use the same header on every route. Load `assets/site-nav.js` alongside the Admiralty stylesheet before the deferred footer, including in page generators. Keep homepage chapter links below the shared header when scrolling. When changing navigation, compare the control positions across pages and open a menu after scrolling at both phone and desktop widths.
+Every page has the shared Lyra Forge header and footer. `artoo build` does not know about them: `node scripts/apply-shell.mjs` puts `shell/head.html`, `shell/header.html` and `shell/footer.html` into each built page, and `npm run docs` and the Pages workflow run it after the build. Do not edit those partials or `site/lf/` by hand. They are copied from the kit repository: sync it into `site/explorer.html` and `site/lf/`, then run `node scripts/apply-shell.mjs --update`.

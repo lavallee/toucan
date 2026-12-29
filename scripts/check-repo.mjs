@@ -37,7 +37,9 @@ const hits = []
 for (const f of files) {
 	// The One More Clip game is the agents' own writing, kept as they wrote it; its ports have harbors.
 	if (f === 'package-lock.json' || f === 'scripts/check-repo.mjs' || /\.(png|ico|woff2?|ttf)$/.test(f) || /^website\/work\/one-more-clip\/game-/.test(f)) continue
-	readFileSync(f, 'utf8').split('\n').forEach((line, i) => INTERNAL.test(line) && hits.push(`${f}:${i + 1}: ${line.trim().slice(0, 120)}`))
+	// The vendored shell names the repository path it is copied from.
+	const vendored = /^website\/site\/lf\/lyra-shell\.(css|js)$/.test(f)
+	readFileSync(f, 'utf8').split('\n').forEach((line, i) => !(vendored && line.includes('Source: lavallee/kit ')) && INTERNAL.test(line) && hits.push(`${f}:${i + 1}: ${line.trim().slice(0, 120)}`))
 }
 assert.deepEqual(hits, [], `internal names found:\n${hits.join('\n')}`)
 console.log(`ok  no internal names in ${files.length} files`)

@@ -6,8 +6,6 @@ description: Commands and conventions for an agent working on a shared canvas.
 
 ::: html
 <link rel="stylesheet" href="assets/admiralty.css">
-<script src="assets/site-nav.js"></script>
-<script defer src="assets/site-footer.js"></script>
 :::
 
 [`AGENTS.md`](https://github.com/lavallee/toucan/blob/main/AGENTS.md) gives agents the everyday rules

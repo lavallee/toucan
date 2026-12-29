@@ -3,9 +3,14 @@
   font: 15px/1.5 var(--font-ui); color: var(--ink);
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground); }
-.bar { position: fixed; inset: 0 0 auto 0; z-index: 3; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 14px; background: var(--paper); border-bottom: 1px solid var(--line); }
-.brand { font-weight: 650; color: var(--ink); text-decoration: none; }
+body { margin: 0; }
+/* The site header and the canvas fill the first screen between them. The site footer comes after it, so the page scrolls
+   to it from the header, the toolbar or the scrollbar, and never covers the canvas. */
+.explorer-screen { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 480px; }
+.explorer { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--ground); }
+/* The drawings are light, so the ground under them stays light at night and only the panels turn. */
+[data-theme="dark"] { --ink: #f4f7f8; --paper: #13294a; --ground: #0b1e36; --line: #2a4568; --muted: #a9bdd4; --accent: #f06aa8; }
+.bar { position: absolute; inset: 0 0 auto 0; z-index: 3; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 14px; background: var(--paper); border-bottom: 1px solid var(--line); }
 .maps { display: flex; gap: 2px; }
 .maps button { font: inherit; white-space: nowrap; padding: 4px 10px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
 .maps button[aria-current="true"] { background: var(--shallows); color: var(--ink); font-weight: 550; }
@@ -15,13 +20,13 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground
 .action-btn:hover { background: var(--ground); }
 .action-btn.primary { border-color: var(--accent); color: var(--accent); font-weight: 550; }
 .back { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
-.stage { position: fixed; inset: 49px 0 0 0; overflow: hidden; cursor: grab; touch-action: none; outline: none; }
+.stage { position: absolute; inset: 49px 0 0 0; overflow: hidden; background: var(--shallows); cursor: grab; touch-action: none; outline: none; }
 .stage.dragging { cursor: grabbing; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .world svg { display: block; overflow: visible; max-width: none; }
 .mark { position: absolute; left: 0; top: 0; border: 2.5px solid var(--accent); border-radius: 4px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--magenta) 22%, transparent); pointer-events: none; }
-.frame-label { position: absolute; left: 0; top: 0; padding: 1px 7px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--ink); background: var(--ground); border-radius: 4px; transform-origin: 0 100%; pointer-events: none; }
-.card { position: fixed; z-index: 3; top: 62px; right: 14px; width: 340px; max-height: calc(100vh - 150px); overflow: auto; padding: 14px 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px color-mix(in srgb, var(--navy) 12%, transparent); }
+.frame-label { position: absolute; left: 0; top: 0; padding: 1px 7px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--navy); background: var(--shallows); border-radius: 4px; transform-origin: 0 100%; pointer-events: none; }
+.card { position: absolute; z-index: 3; top: 62px; right: 14px; width: 340px; max-height: calc(100% - 150px); overflow: auto; padding: 14px 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px color-mix(in srgb, var(--navy) 12%, transparent); }
 .card h2 { margin: 0 24px 6px 0; font-size: 16px; line-height: 1.3; }
 .detail { margin: 0 0 10px; white-space: pre-line; }
 .detail:empty { display: none; }
@@ -34,10 +39,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground
 .walk button { flex: 1 1 100%; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; }
 .walk button:hover { background: var(--ground); }
 .walk .next { text-align: right; }
-.controls { position: fixed; z-index: 3; left: 14px; bottom: 14px; display: flex; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.controls { position: absolute; z-index: 3; left: 14px; bottom: 14px; display: flex; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .controls button { font: inherit; min-width: 36px; height: 34px; padding: 0 10px; border: 0; background: none; color: var(--ink); cursor: pointer; }
 .controls button:hover { background: var(--ground); }
-.cmd-panel { position: fixed; z-index: 3; right: 14px; bottom: 14px; width: min(560px, calc(100vw - 160px)); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px color-mix(in srgb, var(--navy) 12%, transparent); overflow: hidden; }
+.cmd-panel { position: absolute; z-index: 3; right: 14px; bottom: 14px; width: min(560px, calc(100vw - 160px)); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px color-mix(in srgb, var(--navy) 12%, transparent); overflow: hidden; }
 .cmd-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--ground); font-size: 12.5px; }
 .cmd-tabs { display: flex; gap: 2px; }
 .cmd-tabs button { font: inherit; font-size: 12.5px; padding: 2px 8px; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
@@ -46,10 +51,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground
 .cmd-note code { font-family: var(--font-numeric); font-size: 11.5px; }
 .cmd-copy { font: inherit; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: var(--ink); cursor: pointer; }
 .cmd-copy:hover { background: var(--ground); }
-.cmd-pre { margin: 0; padding: 8px 12px; overflow: auto; max-height: 38vh; font: 12px/1.45 var(--font-numeric); color: var(--ink); background: var(--paper); }
-.hint { position: fixed; z-index: 2; left: 136px; bottom: 14px; max-width: calc(100vw - 150px); margin: 0; padding: 0 10px; pointer-events: none; color: var(--muted); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmd-pre { margin: 0; padding: 8px 12px; overflow: auto; max-height: 30vh; font: 12px/1.45 var(--font-numeric); color: var(--ink); background: var(--paper); }
+.hint { position: absolute; z-index: 2; left: 136px; bottom: 14px; max-width: calc(100vw - 150px); margin: 0; padding: 0 10px; pointer-events: none; color: var(--muted); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hint.shifted { display: none; }
-.coedit-panel { position: fixed; z-index: 4; top: 62px; right: 14px; width: 380px; max-height: calc(100vh - 210px); overflow: auto; padding: 14px 16px; background: var(--paper); border: 1.5px solid var(--stbd); border-radius: 10px; box-shadow: 0 8px 28px color-mix(in srgb, var(--navy) 14%, transparent); }
+.coedit-panel { position: absolute; z-index: 4; top: 62px; right: 14px; width: 380px; max-height: calc(100% - 210px); overflow: auto; padding: 14px 16px; background: var(--paper); border: 1.5px solid var(--stbd); border-radius: 10px; box-shadow: 0 8px 28px color-mix(in srgb, var(--navy) 14%, transparent); }
 .coedit-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .coedit-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; border: 1.5px dashed var(--stbd); background: color-mix(in srgb, var(--stbd) 10%, var(--paper)); color: var(--ink); font: 600 12px/1.3 var(--font-numeric); }
 .coedit-badge.committed { border-style: solid; background: color-mix(in srgb, var(--stbd) 18%, var(--paper)); }
@@ -61,7 +66,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground
 .coedit-payload { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--ground); }
 .coedit-payload-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 10px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .coedit-payload-head code { font-family: var(--font-numeric); font-size: 11.5px; color: var(--ink); }
-.coedit-label { margin: 6px 10px 2px; font: 600 11px/1.2 var(--font-numeric); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.coedit-label { margin: 6px 10px 2px; font: 600 11px/1.2 var(--font-numeric); color: var(--muted); }
 .coedit-pre { margin: 0; padding: 4px 10px 8px; overflow-x: auto; font: 11.5px/1.45 var(--font-numeric); color: var(--ink); background: var(--paper); border-bottom: 1px solid var(--line); }
 .coedit-pre:last-child { border-bottom: 0; }
 .coedit-actions { display: flex; gap: 8px; }
@@ -86,11 +91,12 @@ kbd { font: inherit; font-size: 12px; padding: 0 5px; border: 1px solid var(--li
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (max-width: 720px) {
   .blurb, .hint, .back, .cmd-note { display: none; }
-  .bar { gap: 6px; padding: 6px 8px; }
-  .maps { overflow-x: auto; }
+  .bar { flex-wrap: wrap; gap: 6px; padding: 6px 8px; }
+  .maps { flex: 1 0 100%; overflow-x: auto; }
+  .stage { inset: 84px 0 0 0; }
   .maps button { padding: 4px 7px; font-size: 14px; }
   .card { top: auto; right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 45vh; }
-  .coedit-panel { top: 56px; right: 8px; left: 8px; width: auto; max-height: 55vh; }
+  .coedit-panel { top: 92px; right: 8px; left: 8px; width: auto; max-height: 55vh; }
   .cmd-panel { left: 8px; right: 8px; bottom: 8px; width: auto; }
-  .controls { bottom: auto; top: 58px; left: 8px; }
+  .controls { bottom: auto; top: 92px; left: 8px; }
 }

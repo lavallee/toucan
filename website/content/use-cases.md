@@ -5,9 +5,7 @@ description: See how a radio producer cuts two minutes, an editor handles a repo
 
 ::: html
 <link rel="stylesheet" href="assets/admiralty.css">
-<script src="assets/site-nav.js"></script>
 <script defer src="assets/demo-playback.js"></script>
-<script defer src="assets/site-footer.js"></script>
 :::
 
 ## Cut a radio episode

@@ -1,18 +1,14 @@
 ---
 label: Home
 description: One local canvas (tldraw or Excalidraw) that you and your coding agents edit live. Draw it yourself and ask for a tune-up, or let the agent draft and clean it up by hand.
-image: https://lavallee.github.io/toucan/assets/home/spectrum-draft-agent.jpg
-image_alt: A checkout flow the agent drew on a toucan canvas from one sentence in the chat panel.
 ---
 # A canvas you and your agents share.
 
 ::: html
-<link rel="icon" href="assets/lyra-forge-favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="text/plain" href="llms.txt" title="LLM-friendly documentation">
 <link rel="stylesheet" href="assets/admiralty.css">
 <link rel="stylesheet" href="assets/admiralty-oss.css">
 <style>
-  body:has(.toucan-adm-home) > .site-nav,
   body:has(.toucan-adm-home) main.article > nav[aria-label="Breadcrumb"],
   body:has(.toucan-adm-home) main.article > .article-header,
   body:has(.toucan-adm-home) main.article > .toc,
@@ -25,22 +21,25 @@ image_alt: A checkout flow the agent drew on a toucan canvas from one sentence i
     padding: 0 !important;
     display: block !important;
   }
-  .toucan-adm-home .adm-ver a { color: inherit; text-decoration: none; }
-  .toucan-adm-home .adm-ver a:hover { color: var(--white); text-decoration: underline; }
   .toucan-adm-home .adm-hero-band code { color: var(--white); background: var(--night); padding: 1px 5px; border-radius: 3px; }
   .toucan-adm-home .adm-main code { color: var(--ink); background: var(--surface-tint); padding: 1px 5px; border-radius: 3px; }
   .toucan-adm-home .adm-main .adm-source code { color: var(--ink); background: var(--surface); padding: 1px 5px; border-radius: 3px; }
 
   /* Hero: the agent installs it, so the prompt comes first. */
   .tc-start { display: grid; gap: 10px; max-width: 760px; margin: 28px 0 8px; }
-  .tc-start-label { font: 500 12px/1.2 var(--data); color: var(--mist); letter-spacing: .04em; text-transform: uppercase; }
-  .tc-prompt { display: flex; gap: 10px; align-items: flex-start; background: var(--night); border: 1px solid var(--rule-d); border-left: 3px solid var(--magenta-d); border-radius: var(--radius); padding: 12px 12px 12px 16px; }
+  .tc-start-label { font: 500 12px/1.2 var(--data); color: var(--mist); }
+  .tc-prompt { display: flex; gap: 10px; align-items: flex-start; background: var(--night); border: 1px solid var(--rule-d); border-radius: var(--radius); padding: 12px 12px 12px 16px; }
   .tc-prompt p { margin: 0; flex: 1; min-width: 0; color: var(--white); font: 400 16px/1.5 var(--text); }
   .tc-or { font-size: 14.5px; color: var(--mist); margin: 6px 0 0; }
   .tc-or a { color: var(--white); }
   .toucan-adm-home .adm-cmdbar { display: flex; max-width: 760px; min-width: 0; }
   .toucan-adm-home .adm-cmdbar code { flex: 1; min-width: 0; overflow-x: auto; background: transparent; padding: 0; }
   .toucan-adm-home .adm-copy-btn { flex: none; }
+
+  .tc-cta { margin: 20px 0 0; }
+  .toucan-adm-home .adm-main .tc-routes a { text-decoration: none; }
+  .toucan-adm-home code { border: 0; }
+  .toucan-adm-home .adm-main :is(p, li, dt, dd, .tc-job div) > a { text-decoration: underline; }
 
   /* The spectrum: who does the drawing. */
   .tc-spectrum { margin-top: 40px; background: var(--night); border: 1px solid var(--rule-d); border-radius: 6px; }
@@ -105,7 +104,7 @@ image_alt: A checkout flow the agent drew on a toucan canvas from one sentence i
   .tc-close h2 { color: var(--white); margin: 0; }
   .tc-close .tc-prompt { max-width: 760px; }
   .tc-routes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 6px; }
-  .tc-routes h3 { font: 500 12px/1.2 var(--data); color: var(--mist); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 8px; }
+  .tc-routes h3 { font: 500 12px/1.2 var(--data); color: var(--mist); margin: 0 0 8px; }
   .tc-routes ul { list-style: none; margin: 0; padding: 0; }
   .tc-routes li { margin: 0 0 6px; }
   .tc-routes a { color: var(--white); }
@@ -132,29 +131,7 @@ image_alt: A checkout flow the agent drew on a toucan canvas from one sentence i
 <div class="toucan-adm-home">
   <div class="adm-hero-band">
     <div class="adm-wrap">
-      <nav class="adm-nav" aria-label="Primary">
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-          <a class="adm-brand" href="index.html">
-            <img src="assets/lyra-forge-favicon.svg" alt="" width="28" height="28">
-            <span class="adm-brand-name">toucan</span>
-          </a>
-          <span class="adm-ver"><a data-release href="https://github.com/lavallee/toucan/releases/tag/v0.33.0">Toucan v0.33.0</a></span>
-        </div>
-        <div class="adm-nav-links">
-          <a href="quickstart.html">Quick start</a>
-          <a href="tour.html">Canvas guide</a>
-          <a href="use-cases.html">Examples</a>
-          <a href="explorer.html">Explorer</a>
-          <a href="gallery.html">Templates</a>
-          <a href="vs-mermaid.html">Compare</a>
-          <a href="https://github.com/lavallee/toucan">GitHub</a>
-          <a href="llms.txt">llms.txt</a>
-          <button class="adm-theme-btn" type="button" id="theme-toggle" aria-label="Toggle day or night reading theme">Night</button>
-        </div>
-      </nav>
-
       <header class="adm-hero">
-        <p class="adm-eyebrow">Lyra Forge OSS · A local canvas for people and coding agents</p>
         <h1>A canvas you and your agents share.</h1>
         <p class="adm-lede">Draw it all yourself and ask the agent for a tune-up, or describe it in a sentence and tidy up what the agent draws. Either way it's one live canvas on your machine (tldraw or Excalidraw) that your hands, your browser tabs and any coding agent edit at once, and nobody's edits overwrite anyone else's.</p>
 
@@ -164,7 +141,11 @@ image_alt: A checkout flow the agent drew on a toucan canvas from one sentence i
             <p id="agent-prompt">Install toucan from https://github.com/lavallee/toucan and draw how this project fits together.</p>
             <button class="adm-copy-btn" type="button" data-copy-from="agent-prompt">Copy</button>
           </div>
-          <p class="tc-or">It installs toucan, opens the canvas in your browser and starts drawing. Works with Claude Code, Codex and any agent with a shell or MCP. <a href="quickstart.html">Install it yourself instead →</a></p>
+          <p class="tc-or">It installs toucan, opens the canvas in your browser and starts drawing. Works with Claude Code, Codex and any agent with a shell or MCP.</p>
+        </div>
+        <div class="adm-cta-row tc-cta">
+          <a class="adm-btn-primary" href="quickstart.html">Install it yourself</a>
+          <a class="adm-btn-ghost" href="explorer.html">Explore a sample canvas</a>
         </div>
 
         <section class="tc-spectrum" aria-label="Who does the drawing?">
@@ -388,54 +369,9 @@ image_alt: A checkout flow the agent drew on a toucan canvas from one sentence i
     </div>
   </div>
 
-  <footer class="adm-footer" aria-label="Lyra Forge OSS family">
-    <div class="adm-wrap">
-      <div class="adm-footer-top">
-        <a class="adm-footer-brand" href="https://lyra-forge.com">
-          <img src="assets/lyra-forge-favicon.svg" alt="" width="24" height="24">
-          <span>Lyra Forge OSS</span>
-        </a>
-        <ul class="adm-siblings" aria-label="Tier 1 open source tools">
-          <li><a href="https://lavallee.github.io/somm/">somm</a></li>
-          <li><a href="https://lavallee.github.io/milton/">milton</a></li>
-          <li><a href="https://lavallee.github.io/vizier/">vizier</a></li>
-          <li><a href="https://lavallee.github.io/artoo/">artoo</a></li>
-          <li><a href="https://lavallee.github.io/daymark/">daymark</a></li>
-          <li><a href="https://lavallee.github.io/spindle/">spindle</a></li>
-          <li><a href="https://lavallee.github.io/toucan/" aria-current="page">toucan</a></li>
-          <li><a href="https://lavallee.github.io/flip/">flip</a></li>
-          <li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li>
-          <li><a href="https://lavallee.github.io/leyline/">leyline</a></li>
-        </ul>
-      </div>
-      <div class="adm-footer-meta">
-        <span>MIT License (dependencies licensed separately, including tldraw SDK) · Built by <a href="https://github.com/lavallee">Marc Lavallee</a></span>
-        <span>
-          <a href="https://lyra-forge.com">lyra-forge.com</a> ·
-          <a href="https://lavallee.github.io/">lavallee.github.io</a> ·
-          <a href="https://github.com/lavallee/toucan">GitHub</a> ·
-          <a href="llms.txt">llms.txt</a>
-        </span>
-      </div>
-    </div>
-  </footer>
 </div>
 <script>
 (function () {
-  var root = document.documentElement;
-  var btn = document.getElementById("theme-toggle");
-  var saved = null;
-  try { saved = localStorage.getItem("adm-theme"); } catch (e) {}
-  if (saved === "dark") { root.setAttribute("data-theme", "dark"); btn.textContent = "Day"; }
-  if (btn) {
-    btn.addEventListener("click", function () {
-      var dark = root.getAttribute("data-theme") === "dark";
-      if (dark) root.removeAttribute("data-theme"); else root.setAttribute("data-theme", "dark");
-      btn.textContent = dark ? "Night" : "Day";
-      try { localStorage.setItem("adm-theme", dark ? "light" : "dark"); } catch (e) {}
-    });
-  }
-
   function copy(button, text) {
     if (!navigator.clipboard || !navigator.clipboard.writeText) return;
     navigator.clipboard.writeText(text).then(function () {
