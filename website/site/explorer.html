@@ -5,31 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Explorer — toucan</title>
 <meta name="description" content="Click through real toucan canvases in your browser: a story map, a map of ideas and a system diagram, with shareable #state= links and reproducible CLI/MCP commands.">
-<link rel="icon" href="assets/lyra-forge-favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="text/plain" href="llms.txt" title="LLM-friendly documentation">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lyra Forge OSS">
 <meta property="og:title" content="Interactive Explorer — toucan">
 <meta property="og:description" content="Click through real toucan canvases in your browser with serverless #state= sharing and reproducible CLI/MCP commands.">
 <meta property="og:url" content="https://lavallee.github.io/toucan/explorer.html">
-<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="assets/explore.css">
 <link rel="stylesheet" href="assets/admiralty.css">
 <link rel="stylesheet" href="assets/admiralty-oss.css">
 <style>
-  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--shallows); font-family: var(--text); }
+  body { margin: 0; font-family: var(--text); }
   .bar {
     background: var(--navy);
     color: var(--white);
     border-bottom: 1px solid var(--rule-d);
-  }
-  .bar .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--white);
-    font: 400 22px/1 var(--display);
-    text-decoration: none;
   }
   .bar .maps button { color: var(--mist); }
   .bar .maps button:hover { color: var(--white); }
@@ -67,24 +57,39 @@
   }
   .bar .back { color: var(--mist); text-decoration: none; }
   .bar .back:hover { color: var(--white); text-decoration: underline; }
-  .bar .explorer-links summary { color: var(--mist); }
-  .bar .explorer-links summary:hover { color: var(--white); }
-  .bar .explorer-links .toucan-footer {
-    background: var(--night);
-    color: var(--mist);
-    border: 1px solid var(--rule-d);
-  }
-  .bar .explorer-links .toucan-footer a { color: var(--mist); }
-  .bar .explorer-links .toucan-footer a[aria-current="page"] { color: var(--magenta-d); }
 </style>
-<script defer src="assets/site-footer.js"></script>
+<!-- lf:head -->
+<link rel="icon" type="image/svg+xml" href="lf/favicon.svg">
+<meta property="og:image" content="https://lavallee.github.io/toucan/lf/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lavallee.github.io/toucan/lf/card.png">
+<link rel="stylesheet" href="lf/lyra-shell.css">
+<script src="lf/lyra-shell.js"></script>
+<!-- /lf:head -->
 </head>
 <body>
-<header class="bar">
-  <a class="brand" href="index.html">
-    <img src="assets/lyra-forge-favicon.svg" alt="" width="22" height="22">
-    <span>toucan</span>
-  </a>
+<div class="explorer-screen">
+<!-- lf:header -->
+<header class="lf-bar">
+  <div class="lf-wrap">
+   <nav class="lf-nav" aria-label="Primary">
+    <div class="lf-id"><a class="lf-brand" href="index.html"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">toucan</span></a> <span class="lf-ver">v0.33.0</span></div>
+    <div class="lf-links">
+      <a href="quickstart.html">Quickstart</a>
+      <a href="explorer.html" aria-current="page">Demo</a>
+      <a href="tour.html">Guide</a>
+      <a href="vs-mermaid.html">Compare</a>
+      <a href="https://github.com/lavallee/toucan">GitHub</a>
+    </div>
+    <button type="button" class="lf-theme" aria-label="Switch between light and dark">Dark</button>
+   </nav>
+  </div>
+</header>
+<!-- /lf:header -->
+<div class="explorer">
+<div class="bar">
   <nav class="maps" aria-label="Maps"></nav>
   <p class="blurb" id="blurb"></p>
   <div class="bar-actions">
@@ -93,7 +98,7 @@
     <button type="button" class="action-btn primary" id="share-link">Share link</button>
   </div>
   <a class="back" href="explore.html">Sample canvases</a>
-</header>
+</div>
 <main class="stage" id="stage" tabindex="0" aria-label="Canvas. Drag to move, scroll to zoom, select a box to read it.">
   <div class="world" id="world"></div>
   <div class="mark" id="mark" hidden></div>
@@ -150,9 +155,29 @@
 </div>
 <p class="hint" id="hint">Select a box to read it. <kbd>←</kbd> <kbd>→</kbd> walk along it. A static copy of a real canvas: in toucan you could also edit it, and so could an agent.</p>
 <noscript><p class="hint">This page needs JavaScript. The <a href="gallery.html">diagram templates</a> and <a href="tour.html">canvas guide</a> don't.</p></noscript>
+</div>
+</div>
 <script src="assets/explore/odyssey.js"></script>
 <script src="assets/explore/meditations.js"></script>
 <script src="assets/explore/shop.js"></script>
 <script src="assets/explore.js"></script>
+<!-- lf:footer -->
+<footer class="lf-foot">
+ <div class="lf-wrap">
+  <div class="lf-foot-top">
+   <a class="lf-brand lf-id" href="https://lyra-forge.com/open-source/"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">Lyra Forge open source</span></a>
+   <div class="lf-project"><a href="use-cases.html">Examples</a><a href="explore.html">Sample canvases</a><a href="gallery.html">Templates</a><a href="features.html">Features</a><a href="agents.html">CLI reference</a><a href="extending.html">Extending</a><a href="how-it-works.html">Architecture</a><a href="https://github.com/lavallee/toucan">Source</a><a href="https://github.com/lavallee/toucan/blob/main/CHANGELOG.md">Changelog</a><a href="https://raw.githubusercontent.com/lavallee/toucan/main/llms.txt">llms.txt</a><a href="https://github.com/lavallee/toucan/blob/main/LICENSE">MIT license</a></div>
+  </div>
+  <nav class="lf-family" aria-label="Lyra Forge open-source tools">
+   <div><h2>Collaborate</h2><ul><li><a href="https://lavallee.github.io/toucan/" aria-current="page">toucan</a></li><li><a href="https://lavallee.github.io/leyline/">leyline</a></li><li><a href="https://lavallee.github.io/artoo/">artoo</a></li><li><a href="https://lavallee.github.io/vizier/">vizier</a></li><li><a href="https://lavallee.github.io/des/">des</a></li></ul></div>
+   <div><h2>Research &amp; data</h2><ul><li><a href="https://lavallee.github.io/flip/">flip</a></li><li><a href="https://lavallee.github.io/flip-genealogy/">flip-genealogy</a></li><li><a href="https://kickstand.fyi/">kickstand</a></li></ul></div>
+   <div><h2>Work &amp; knowledge</h2><ul><li><a href="https://lavallee.github.io/daymark/">daymark</a></li><li><a href="https://lavallee.github.io/eno/">eno</a></li></ul></div>
+   <div><h2>Agent skills</h2><ul><li><a href="https://lavallee.github.io/spindle/">spindle</a></li><li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li></ul></div>
+   <div><h2>Infrastructure</h2><ul><li><a href="https://lavallee.github.io/somm/">somm</a></li><li><a href="https://lavallee.github.io/gipper/">gipper</a></li><li><a href="https://lavallee.github.io/milton/">milton</a></li><li><a href="https://lavallee.github.io/chip/">chip</a></li></ul></div>
+  </nav>
+  <div class="lf-foot-meta"><span>toucan is made by <a href="https://lavallee.github.io/">Marc Lavallee</a> at <a href="https://lyra-forge.com/">Lyra Forge</a>.</span><a href="https://github.com/lyra-forge/marketplace">Plugins for Claude Code and Codex</a></div>
+ </div>
+</footer>
+<!-- /lf:footer -->
 </body>
 </html>

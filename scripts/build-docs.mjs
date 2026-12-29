@@ -404,7 +404,7 @@ function writeGallery() {
 	const seen = new Set()
 	const page = [
 		'# Diagram templates',
-		'', '::: html', '<link rel="stylesheet" href="assets/admiralty.css">', '<script src="assets/site-nav.js"></script>', '<script defer src="assets/site-footer.js"></script>', ':::',
+		'', '::: html', '<link rel="stylesheet" href="assets/admiralty.css">', ':::',
 		'',
 		'Choose a starting layout for your own canvas. Each preview includes the command to create an editable copy.',
 		'',

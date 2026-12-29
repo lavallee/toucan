@@ -27,11 +27,15 @@ jobs:
       - name: Build the artifact
         run: artoo build website
 
+      - name: Put the shared header and footer on every page
+        run: node scripts/apply-shell.mjs
+
       - name: Firewall and coherence checks
         run: |
           artoo status website
           artoo doctor .
           artoo verify website
+          node scripts/apply-shell.mjs --check
 
       - name: Inject GTM/GA analytics snippet
         run: node scripts/inject-analytics.mjs website/site

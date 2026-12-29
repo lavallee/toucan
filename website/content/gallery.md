@@ -2,8 +2,6 @@
 
 ::: html
 <link rel="stylesheet" href="assets/admiralty.css">
-<script src="assets/site-nav.js"></script>
-<script defer src="assets/site-footer.js"></script>
 :::
 
 Choose a starting layout for your own canvas. Each preview includes the command to create an editable copy.

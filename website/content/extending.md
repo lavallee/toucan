@@ -6,8 +6,6 @@ description: Build a routine, register a plugin, or connect an external source t
 
 ::: html
 <link rel="stylesheet" href="assets/admiralty.css">
-<script src="assets/site-nav.js"></script>
-<script defer src="assets/site-footer.js"></script>
 :::
 
 toucan stays small; the things specific to your work live outside it.

@@ -6,8 +6,6 @@ description: Walk through finished drawings in your browser.
 
 ::: html
 <link rel="stylesheet" href="assets/admiralty.css">
-<script src="assets/site-nav.js"></script>
-<script defer src="assets/site-footer.js"></script>
 :::
 
 Open a read-only canvas in your browser. Drag to pan, scroll to zoom, and select a box to read its details. Use the arrow keys to follow the drawing. To make an editable canvas of your own, [choose a diagram template](gallery.html).

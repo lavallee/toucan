@@ -13,7 +13,7 @@ Semantic versioning. The version in `package.json` must match both plugin manife
 ## Checklist
 
 1. Start from a clean `main`; read every change since the previous tag.
-2. After bumping the package and manifests, run `npm run docs:version` and commit the updated homepage link with the release. Its visible number and tag URL must match `package.json`; `npm run check` enforces both. Move `Unreleased` entries under the new heading.
+2. After bumping the package and manifests, run `npm run docs:version` and commit the updated site header with the release. The version it shows must match `package.json`; `npm run check` enforces it. Move `Unreleased` entries under the new heading.
 3. Commit `chore(release): X.Y.Z`. In a clean worktree at that commit, run `npm ci` with Node 22, then
    `npm run check && npm test && npm run typecheck && npm run build`, `npm run docs`, and
    `gitleaks git --log-opts HEAD --redact .` to scan the release history. Run `npm pack`, rename the tarball to

@@ -6,8 +6,6 @@ description: Install Toucan, open your first canvas and connect an agent.
 
 ::: html
 <link rel="stylesheet" href="assets/admiralty.css">
-<script src="assets/site-nav.js"></script>
-<script defer src="assets/site-footer.js"></script>
 :::
 
 ## Install

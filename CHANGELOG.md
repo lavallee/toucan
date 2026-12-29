@@ -7,6 +7,7 @@ All notable changes to toucan are recorded here. The format follows
 
 ### Documentation
 
+- The site uses the shared Lyra Forge header, footer, type and colours on every page, including the explorer.
 - README credits shadcn/ui for the pattern that code blocks inside Markdown follow.
 
 ## [0.33.0] — 2026-12-13

@@ -19,7 +19,7 @@ const out = [
 	'kicker: Reference',
 	'---',
 	'# Feature index',
-	'', '::: html', '<link rel="stylesheet" href="assets/admiralty.css">', '<script src="assets/site-nav.js"></script>', '<script defer src="assets/site-footer.js"></script>', ':::',
+	'', '::: html', '<link rel="stylesheet" href="assets/admiralty.css">', ':::',
 	'',
 	`Each row says where you find it: in the app, or as a \`toucan\` command an agent (or you) runs. Names link to where it's shown or explained, and "(tldraw)" marks what works on the tldraw engine only.`,
 	'',
